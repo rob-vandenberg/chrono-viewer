@@ -28,9 +28,10 @@
 #include <QTemporaryFile>
 
 // --- Version ------------------------------------------------------------
-// settings.cpp 1.0.13
+// settings.cpp 1.0.14
 
 // --- Version history ----------------------------------------------------
+// v1.0.14: Open picture and Open folder each keep their own place and record
 // v1.0.13: --reset skips reading the file at startup, and nothing more
 // v1.0.12: The language the program speaks
 // v1.0.11: Every radio button has its own command line, Custom and the associated player included
@@ -101,6 +102,7 @@ constexpr auto kLastProgramFolder = "videos/the_last_program_folder";
 // Every window of the program keeps its own geometry under this and a name
 // of our own.
 constexpr auto kWindowsOwnGeometry = "windows";
+constexpr auto kThePickers = "pickers";
 
 
 // Reading a yes-or-no, in the one place that says how. A value of the wrong
@@ -829,5 +831,45 @@ QString Settings::theLastProgramFolder() const
 void Settings::setTheLastProgramFolder(const QString &folder)
 {
     write(QLatin1String(kLastProgramFolder), folder);
+    m_settings->sync();
+}
+
+namespace {
+QString thePickersKey(const QString &picker, const char *what)
+{
+    return QLatin1String(kThePickers) + QLatin1Char('/') + picker + QLatin1Char('/') + QLatin1String(what);
+}
+} // namespace
+
+QRect Settings::thePlaceOfThePicker(const QString &picker) const
+{
+    const QString key = thePickersKey(picker, "place");
+    if (picker.isEmpty() || !mayRead(key))
+        return QRect();
+    const QRect place = m_settings->value(key).toRect();
+    return place.isValid() && !place.isEmpty() ? place : QRect();
+}
+
+void Settings::setThePlaceOfThePicker(const QString &picker, const QRect &place)
+{
+    if (picker.isEmpty())
+        return;
+    write(thePickersKey(picker, "place"), place);
+    m_settings->sync();
+}
+
+QByteArray Settings::theRecordOfThePicker(const QString &picker) const
+{
+    const QString key = thePickersKey(picker, "record");
+    if (picker.isEmpty() || !mayRead(key))
+        return QByteArray();
+    return m_settings->value(key).toByteArray();
+}
+
+void Settings::setTheRecordOfThePicker(const QString &picker, const QByteArray &record)
+{
+    if (picker.isEmpty())
+        return;
+    write(thePickersKey(picker, "record"), record);
     m_settings->sync();
 }

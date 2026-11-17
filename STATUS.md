@@ -2,6 +2,13 @@
 
 ## Now
 
+**Version 1.1.31** (`decisions/D-024.md`): **Open picture and Open folder first open at 880 by 640**, the list of
+places **200 wide on Windows and 160 on Linux**, at 100% and growing with the program's size; **Open folder never
+shows Size, Open picture does**; and **each keeps its own record** of place, size, list width and columns
+(`pickers/open_folder`, `pickers/open_picture`), put back exactly — no longer a title bar lower at every opening —
+and held to the monitor. `REQUIREMENTS.md` 6.5.1.1.1 in the owner's words. `test_main_window` 147 and 1 skipped,
+`test_places_here` 16, `test_settings` 64. Three reviewer rounds; the third found nothing real.
+
 **Version 1.1.30**: **the list of places in every picker opens as wide as its widest entry**, on Linux and Windows,
 never more than a third of the picker (`PlacesHere::showEveryPlaceWhole`). Measured on Linux: 151 pixels for a widest
 entry of 130, with and without a remembered size. `test_places_here` 16.

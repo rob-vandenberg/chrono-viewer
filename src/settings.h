@@ -34,9 +34,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// settings.h 1.0.12
+// settings.h 1.0.13
 
 // --- Version history ----------------------------------------------------
+// v1.0.13: Open picture and Open folder each keep their own place and record
 // v1.0.12: --reset skips reading the file at startup, and nothing more
 // v1.0.11: The language the program speaks
 // v1.0.10: Every radio button has its own command line, Custom and the associated player included
@@ -275,6 +276,16 @@ public:
     // Nothing where that window has never been moved.
     QByteArray theGeometryOf(const QString &window) const;
     void setTheGeometryOf(const QString &window, const QByteArray &geometry);
+
+    // **Open picture and Open folder each keep their own record** (6.5.1.1):
+    // the place and size of the window inside its frame, and Qt's own record
+    // of the picker — the width of the list of places, each column's width
+    // and which columns show. The two never share anything; nothing where
+    // that picker has never been closed.
+    QRect thePlaceOfThePicker(const QString &picker) const;
+    void setThePlaceOfThePicker(const QString &picker, const QRect &place);
+    QByteArray theRecordOfThePicker(const QString &picker) const;
+    void setTheRecordOfThePicker(const QString &picker, const QByteArray &record);
 
 private:
     std::unique_ptr<QSettings> m_settings;

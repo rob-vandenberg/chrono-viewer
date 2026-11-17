@@ -20,6 +20,7 @@
 #include "view_scale.h"
 #include <QSignalSpy>
 #include "a_sheet.h"
+#include "file_pickers.h"
 #include "main_window.h"
 
 #include "message_line.h"
@@ -60,6 +61,11 @@
 #include <QMessageBox>
 #include <QTest>
 #include <QTimer>
+#include <QFileDialog>
+#include <QHeaderView>
+#include <QListView>
+#include <QSplitter>
+#include <QTreeView>
 
 #include <functional>
 
@@ -320,6 +326,8 @@ private slots:
     void the_mark_in_the_bar_is_as_tall_as_the_bar();
     void the_mark_in_the_status_bar_is_no_wider_than_itself();
     void the_mark_in_the_bar_follows_the_program_size();
+    void open_folder_and_open_picture_first_open_at_their_first_size();
+    void each_picker_keeps_its_own_record();
     void a_folder_with_its_sub_folders_stays_whole_when_its_first_picture_shows();
     void a_picture_outside_the_folder_still_changes_the_folder();
     void two_clicks_on_the_mark_play_the_video_once();
@@ -3862,6 +3870,108 @@ void TestMainWindow::the_mark_in_the_bar_follows_the_program_size()
     QTRY_VERIFY(mark->height() > wasThisTall);
     QTRY_COMPARE(mark->height(), window.statusBar()->contentsRect().height() - 2);
     QCOMPARE(mark->width(), mark->height());
+}
+
+namespace {
+// What one of the two pickers looked like while it was open, and what it
+// was left at, measured while it is on the screen and then closed.
+struct APickerSeen
+{
+    QSize size;
+    QRect place;
+    int places = -1;
+    bool sizesShown = false;
+};
+
+APickerSeen whileItIsOpen(const std::function<void()> &open,
+                          const std::function<void(QFileDialog *)> &change = {})
+{
+    APickerSeen seen;
+    QTimer::singleShot(0, [&] {
+        auto *picker = qobject_cast<QFileDialog *>(QApplication::activeModalWidget());
+        if (picker == nullptr)
+            return;
+        QTRY_VERIFY(picker->isVisible());
+        seen.size = picker->size();
+        seen.place = picker->geometry();
+        if (auto *list = picker->findChild<QListView *>(QStringLiteral("sidebar")))
+            seen.places = list->width();
+        if (auto *details = picker->findChild<QTreeView *>(QStringLiteral("treeView")))
+            seen.sizesShown = !details->header()->isSectionHidden(1);
+        if (change)
+            change(picker);
+        picker->reject();
+    });
+    open();
+    return seen;
+}
+
+// 880 by 640 (6.5.1.1.1), never larger than the screen the test runs on:
+// the offscreen screen is only 800 wide.
+QSize theFirstSizeHere()
+{
+    const QRect room = QGuiApplication::primaryScreen()->availableGeometry();
+    return QSize(qMin(880, room.width()), qMin(640, room.height()));
+}
+} // namespace
+
+void TestMainWindow::open_folder_and_open_picture_first_open_at_their_first_size()
+{
+    // 6.5.1.1, by the owner's word of 17 November 2026: both first open at
+    // 880 by 640, the list of places at its first width, and only Open
+    // picture shows the Size column. Offscreen there is no frame, so the
+    // whole window is the window itself.
+    Settings settings;
+    const APickerSeen folder = whileItIsOpen([&] {
+        FilePickers::askForAFolder(nullptr, settings, m_where);
+    });
+    const APickerSeen picture = whileItIsOpen([&] {
+        FilePickers::askForAPicture(nullptr, settings, m_where);
+    });
+
+#ifdef Q_OS_WIN
+    const int thePlaces = 200;
+#else
+    const int thePlaces = 160;
+#endif
+    QCOMPARE(folder.size, theFirstSizeHere());
+    QCOMPARE(picture.size, theFirstSizeHere());
+    QCOMPARE(folder.places, thePlaces);
+    QCOMPARE(picture.places, thePlaces);
+    QVERIFY(!folder.sizesShown);
+    QVERIFY(picture.sizesShown);
+}
+
+void TestMainWindow::each_picker_keeps_its_own_record()
+{
+    // Each of the two remembers where and how large it was left and how wide
+    // its list of places was — exactly there, never a title bar lower — and
+    // the other is not touched by it. (The place fits the offscreen screen,
+    // which is 800 wide.)
+    Settings settings;
+    whileItIsOpen([&] { FilePickers::askForAFolder(nullptr, settings, m_where); },
+                  [](QFileDialog *picker) {
+                      picker->setGeometry(40, 30, 700, 500);
+                      auto *divider = picker->findChild<QSplitter *>(QStringLiteral("splitter"));
+                      divider->setSizes({240, divider->width() - 240});
+                  });
+
+    const APickerSeen folderAgain = whileItIsOpen([&] {
+        FilePickers::askForAFolder(nullptr, settings, m_where);
+    });
+    const APickerSeen folderOnceMore = whileItIsOpen([&] {
+        FilePickers::askForAFolder(nullptr, settings, m_where);
+    });
+    const APickerSeen picture = whileItIsOpen([&] {
+        FilePickers::askForAPicture(nullptr, settings, m_where);
+    });
+
+    QCOMPARE(folderAgain.place, QRect(40, 30, 700, 500));
+    QCOMPARE(folderOnceMore.place, QRect(40, 30, 700, 500));
+    QCOMPARE(folderAgain.places, 240);
+    QVERIFY(!folderAgain.sizesShown);
+    QCOMPARE(picture.size, theFirstSizeHere());
+    QVERIFY(picture.places != 240);
 }
 
 void TestMainWindow::a_folder_with_its_sub_folders_stays_whole_when_its_first_picture_shows()

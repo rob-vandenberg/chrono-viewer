@@ -513,6 +513,14 @@ come back where it was left. Ours do: they are in this program's theme, at this 
 where it was left (6.6.1.1). They open at the folder of the picture on the screen, and with no picture open, at the
 last folder the person picked — which is what a program started from the menu has to go on.
 
+6.5.1.1.1 **Open folder and Open picture** (the owner's words of 17 November 2026):
+1. Both get a default width of 880 pixels and a default height of 640 pixels.
+2. The initial width of the left sidebar is 200 pixels on Windows and 160 pixels on Linux.
+3. The Open folder dialog does not show the Size column. The Open file dialog does show the Size column.
+4. All widths, heights, location, sidebar width, column widths and column visibilities are saved separately for
+   the Open file and the Open folder dialogs. They are identical only after the first install or after a `--reset`,
+   and only because both start from the same initial values; internally they are stored separately.
+
 6.5.2 **View**: Zoom in (Plus), Zoom out (Minus), Actual size (Ctrl+1), Fit to window (Ctrl+2), Reset (Ctrl+0),
 Turn right (R), Turn left (Shift+R), Full screen (F11), Thumbnail strip (T), Folder view (Shift+T), then the four
 views — Large icons, Medium icons, Small icons, Details (9.0.1) — then Sort by: Name, Date modified, Type, Size,
