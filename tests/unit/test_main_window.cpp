@@ -22,6 +22,7 @@
 #include "a_sheet.h"
 #include "file_pickers.h"
 #include "main_window.h"
+#include "video_start.h"
 
 #include "message_line.h"
 #include "program_scale.h"
@@ -344,6 +345,9 @@ private slots:
     void the_mark_goes_when_the_next_picture_carries_nothing();
     void play_video_on_a_picture_that_carries_nothing_says_nothing();
     void play_video_with_no_picture_open_says_how_to_open_one();
+    void the_busy_mark_shows_while_a_player_starts_and_goes_when_its_window_comes();
+    void the_busy_mark_goes_when_the_video_cannot_be_started();
+    void the_busy_mark_goes_after_ten_seconds_at_most();
     void play_video_answers_to_both_enter_keys();
     void a_double_click_on_the_same_picture_does_not_read_the_file_again();
     void the_busy_mark_goes_where_the_messages_go();
@@ -4443,6 +4447,83 @@ void TestMainWindow::play_video_with_no_picture_open_says_how_to_open_one()
     QCOMPARE(messageIn(window),
              QStringLiteral("No picture open (%1 to open one)")
                  .arg(QKeySequence(Qt::CTRL | Qt::Key_O).toString(QKeySequence::NativeText)));
+}
+
+void TestMainWindow::the_busy_mark_shows_while_a_player_starts_and_goes_when_its_window_comes()
+{
+    // By the owner's word of 17 November 2026: from the moment a video is
+    // handed to its player until the
+    // player's window takes the focus, the busy mark and the busy pointer
+    // say something is happening. No player is started here (OR-11): the
+    // window's own steps are driven as a start would drive them.
+    Settings settings;
+    settings.setShowTheStatusBar(true);
+    MainWindow window(settings);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    auto *busy = window.findChild<QWidget *>(QStringLiteral("the_busy_mark"));
+    QVERIFY(busy != nullptr);
+
+    QVERIFY(QMetaObject::invokeMethod(&window, "showThatTheVideoIsStarting"));
+    QVERIFY(window.aVideoIsStarting());
+    QVERIFY(busy->isVisible());
+    QVERIFY(QGuiApplication::overrideCursor() != nullptr);
+    QCOMPARE(QGuiApplication::overrideCursor()->shape(), Qt::BusyCursor);
+
+    // The player was started: it is on its way, so the mark stays.
+    QVERIFY(QMetaObject::invokeMethod(&window, "onTheVideoWasAskedFor", Q_ARG(quint64, 1),
+                                      Q_ARG(int, int(VideoStartResult::Started)),
+                                      Q_ARG(QString, QStringLiteral("/videos/a.mp4")),
+                                      Q_ARG(QString, QString())));
+    QVERIFY(window.aVideoIsStarting());
+
+    // Its window comes up and takes the focus: another window of the same
+    // kind stands in for the player's.
+    QWidget thePlayersWindow;
+    thePlayersWindow.show();
+    thePlayersWindow.activateWindow();
+    QTRY_VERIFY(!window.isActiveWindow());
+    QTRY_VERIFY(!window.aVideoIsStarting());
+    QVERIFY(!busy->isVisible());
+    QVERIFY(QGuiApplication::overrideCursor() == nullptr);
+}
+
+void TestMainWindow::the_busy_mark_goes_when_the_video_cannot_be_started()
+{
+    // By the owner's word of 17 November 2026: no player is coming, so the mark goes at once and the
+    // message says why (12.8.1). The sheet's video is from another machine.
+    const QString sheet = ASheet::aPictureCarryingOne(m_where, QStringLiteral("sheet.png"));
+    QVERIFY(!sheet.isEmpty());
+
+    Settings settings;
+    MainWindow window(settings);
+    window.show();
+    window.openThisPicture(sheet);
+    QTRY_VERIFY(!window.view()->pictureSize().isEmpty());
+
+    window.playTheVideo();
+    QTRY_VERIFY(messageIn(window).startsWith(QStringLiteral("Video not found")));
+    QVERIFY(!window.aVideoIsStarting());
+    QVERIFY(QGuiApplication::overrideCursor() == nullptr);
+}
+
+void TestMainWindow::the_busy_mark_goes_after_ten_seconds_at_most()
+{
+    // By the owner's word of 17 November 2026: where a desktop never hands the focus to the player's window,
+    // ten seconds end it. The ten seconds are shortened here, so the test
+    // does not wait them out.
+    Settings settings;
+    MainWindow window(settings);
+    window.show();
+    auto *tenSeconds = window.findChild<QTimer *>(QStringLiteral("the_video_is_starting_timer"));
+    QVERIFY(tenSeconds != nullptr);
+    QCOMPARE(tenSeconds->interval(), 10000);
+
+    tenSeconds->setInterval(1);
+    QVERIFY(QMetaObject::invokeMethod(&window, "showThatTheVideoIsStarting"));
+    QVERIFY(QGuiApplication::overrideCursor() != nullptr);
+    QTRY_VERIFY(!window.aVideoIsStarting());
+    QVERIFY(QGuiApplication::overrideCursor() == nullptr);
 }
 
 void TestMainWindow::play_video_answers_to_both_enter_keys()

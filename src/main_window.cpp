@@ -56,6 +56,7 @@
 
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QImageReader>
@@ -79,9 +80,10 @@
 #include <QWindow>
 
 // --- Version ------------------------------------------------------------
-// main_window.cpp 1.0.27
+// main_window.cpp 1.0.28
 
 // --- Version history ----------------------------------------------------
+// v1.0.28: The busy mark and the busy pointer while a video player starts
 // v1.0.27: A folder opened with its sub-folders stays whole, and the play button stands on the bar as tall as it
 // v1.0.26: Save the rotation
 // v1.0.25: Edit > Settings… is called Preferences…
@@ -112,6 +114,9 @@
 // v1.0.0: Initial release
 
 namespace {
+
+// How long the busy mark says a video player is starting, at most (the owner's word of 17 November 2026).
+constexpr int kAtMostThisLongStarting = 10000;
 
 // Watching a folder tells the program only that something in it changed, so
 // the folder is read again (8.7.2). A folder that changes often says so many
@@ -222,6 +227,7 @@ MainWindow::MainWindow(Settings &settings, QWidget *parent)
     , m_message(new WordsThatFit(Qt::ElideRight, this))
     , m_line(new MessageLine(m_view))
     , m_messageTimer(new QTimer(this))
+    , m_theVideoIsStarting(new QTimer(this))
     , m_listAgain(new QTimer(this))
     , m_believeTheGeometry(new QTimer(this))
     , m_busy(new QLabel(this))
@@ -346,6 +352,13 @@ MainWindow::MainWindow(Settings &settings, QWidget *parent)
     // A name a machine reads, so that a test can hold the eight seconds and
     // what happens at the end of them without waiting eight seconds
     // (16.7.4).
+    // **At most ten seconds of "starting"** (the owner's word of 17 November 2026): where a desktop does
+    // not hand the focus to a new window, this is what ends it.
+    m_theVideoIsStarting->setObjectName(QStringLiteral("the_video_is_starting_timer"));
+    m_theVideoIsStarting->setSingleShot(true);
+    m_theVideoIsStarting->setInterval(kAtMostThisLongStarting);
+    connect(m_theVideoIsStarting, &QTimer::timeout, this, &MainWindow::stopShowingThatTheVideoIsStarting);
+
     m_messageTimer->setObjectName(QStringLiteral("what_is_said_timer"));
     m_messageTimer->setSingleShot(true);
     m_messageTimer->setInterval(kHowLongAMessageStands);
@@ -504,7 +517,13 @@ MainWindow::MainWindow(Settings &settings, QWidget *parent)
     theFirstLook->start();
 }
 
-MainWindow::~MainWindow() = default;
+MainWindow::~MainWindow()
+{
+    // The busy pointer belongs to the whole program; a window closed while a
+    // player was starting gives it back (the owner's word of 17 November 2026).
+    if (m_theBusyPointerIsUp)
+        QGuiApplication::restoreOverrideCursor();
+}
 
 void MainWindow::makeTheActions()
 {
@@ -1365,9 +1384,45 @@ void MainWindow::sayItAgain(const WhatIsBeingSaid &saying)
 
 void MainWindow::showTheBusyMark(bool being)
 {
-    // The mark stands wherever the messages are going (10.3.1).
-    m_busy->setVisible(being && theStatusBarIsOnTheScreen());
-    m_line->showTheBusyMark(being && !theStatusBarIsOnTheScreen());
+    // The mark stands wherever the messages are going (10.3.1), while a
+    // picture is being read and while a video player is starting (the owner's word of 17 November 2026).
+    const bool shown = being || m_theVideoIsStarting->isActive();
+    m_busy->setVisible(shown && theStatusBarIsOnTheScreen());
+    m_line->showTheBusyMark(shown && !theStatusBarIsOnTheScreen());
+}
+
+bool MainWindow::aVideoIsStarting() const
+{
+    return m_theVideoIsStarting->isActive();
+}
+
+void MainWindow::showThatTheVideoIsStarting()
+{
+    m_thePlayerWasStarted = false;
+    m_theVideoIsStarting->start();
+    if (!m_theBusyPointerIsUp) {
+        QGuiApplication::setOverrideCursor(Qt::BusyCursor);
+        m_theBusyPointerIsUp = true;
+    }
+    showTheBusyMark(somethingIsBeingRead());
+}
+
+void MainWindow::stopShowingThatTheVideoIsStarting()
+{
+    m_theVideoIsStarting->stop();
+    if (m_theBusyPointerIsUp) {
+        QGuiApplication::restoreOverrideCursor();
+        m_theBusyPointerIsUp = false;
+    }
+    showTheBusyMark(somethingIsBeingRead());
+}
+
+void MainWindow::stopShowingItUnlessThePlayerIsComing()
+{
+    // A video dropped before its player was started never comes; one whose
+    // player has started is still on its way, whatever the person does here.
+    if (!m_thePlayerWasStarted)
+        stopShowingThatTheVideoIsStarting();
 }
 
 const Folder &MainWindow::folder() const
@@ -1459,6 +1514,7 @@ void MainWindow::followTheWindowIntoOrOutOfFullScreen()
     // The person has gone into or out of full screen, so a video still being
     // looked for is dropped and no video starts (12.3.1.2).
     m_video.nobodyWantsItAnyMore();
+    stopShowingItUnlessThePlayerIsComing();
 
     // **Asked before anything moves**, because where a message is being
     // said is what says where to read it from: with the status bar off it
@@ -1497,6 +1553,12 @@ void MainWindow::followTheWindowIntoOrOutOfFullScreen()
 void MainWindow::changeEvent(QEvent *event)
 {
     QMainWindow::changeEvent(event);
+
+    // **The player's window has come up and taken the focus**, which is the
+    // sign that it is there: the busy mark has said enough (the owner's word of 17 November 2026).
+    if (event->type() == QEvent::ActivationChange && !isActiveWindow()
+        && m_theVideoIsStarting->isActive())
+        stopShowingThatTheVideoIsStarting();
 
     // The window may be taken into or out of full screen by something that
     // is not this program — a desktop's own shortcut, or anything that
@@ -2030,6 +2092,7 @@ void MainWindow::startThisVideo(const QString &video, double seconds, quint64 re
     // **The player is whatever Settings > Videos names** (12.7.1), with the
     // line of words the person wrote for it. In one place, so that a
     // double-click and Play video can never come to differ.
+    showThatTheVideoIsStarting();
     m_video.start(video, seconds, request, m_settings.thePlayerWanted());
 }
 
@@ -2050,10 +2113,18 @@ void MainWindow::onTheVideoWasAskedFor(quint64 request,
 {
     Q_UNUSED(request)
 
+    // No player is coming, whatever is said about it below: the start failed,
+    // or the desktop is showing its own window instead (the owner's word of
+    // 17 November 2026).
+    if (VideoStartResult(result) != VideoStartResult::Started)
+        stopShowingThatTheVideoIsStarting();
+
     switch (VideoStartResult(result)) {
     case VideoStartResult::Started:
         // The video is running. Nothing is said: the person asked for a video
-        // and they have one.
+        // and they have one. **The busy mark stays** until its window takes
+        // the focus, or for ten seconds at most (the owner's word of 17 November 2026).
+        m_thePlayerWasStarted = true;
         return;
 
     case VideoStartResult::NotOnThisMachine:
@@ -2162,6 +2233,7 @@ void MainWindow::showPicture(const QString &path)
         m_theDoubleClickWhenWeKnow = false;
         letGoOfAWaitingPlay();
         m_video.nobodyWantsItAnyMore();
+        stopShowingItUnlessThePlayerIsComing();
     }
 
     // The place in the folder moves the moment the person asks for a
@@ -2210,8 +2282,10 @@ void MainWindow::onLoaded(const QString &path, const QImage &image)
     // Another picture is on the screen, so a video still being looked for
     // belongs to a picture the person has left: it is dropped and no video
     // starts (12.3.1.2).
-    if (path != m_pictureOnScreen)
+    if (path != m_pictureOnScreen) {
         m_video.nobodyWantsItAnyMore();
+        stopShowingItUnlessThePlayerIsComing();
+    }
 
     m_pictureOnScreen = path;
     m_view->showImage(image);

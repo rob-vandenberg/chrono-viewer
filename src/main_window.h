@@ -38,9 +38,10 @@
 #include <QStringList>
 
 // --- Version ------------------------------------------------------------
-// main_window.h 1.0.20
+// main_window.h 1.0.21
 
 // --- Version history ----------------------------------------------------
+// v1.0.21: The busy mark and the busy pointer while a video player starts
 // v1.0.20: The play button stands on the status bar over a place the row keeps for it
 // v1.0.19: Save the rotation
 // v1.0.18: Edit > Preferences…
@@ -245,6 +246,10 @@ public:
     // mark of 7.7 says.
     bool somethingIsBeingRead() const;
 
+    // **A video player is starting** (the owner's word of 17 November 2026): the busy mark and the busy
+    // pointer are up for it.
+    bool aVideoIsStarting() const;
+
 protected:
     void changeEvent(QEvent *event) override;
     void closeEvent(QCloseEvent *event) override;
@@ -256,6 +261,16 @@ protected:
     void mousePressEvent(QMouseEvent *event) override;
     void dragEnterEvent(QDragEnterEvent *event) override;
     void dropEvent(QDropEvent *event) override;
+
+private slots:
+    // Slots so that a test can drive them without starting a player
+    // (OR-11); nothing outside this window calls them.
+    void showThatTheVideoIsStarting();
+    void stopShowingThatTheVideoIsStarting();
+    void onTheVideoWasAskedFor(quint64 request,
+                               int result,
+                               const QString &video,
+                               const QString &reason);
 
 private:
     void makeTheActions();
@@ -349,6 +364,7 @@ private:
     void applyRememberedGeometry();
     void rememberGeometry();
     void stopSayingItIsBeingRead();
+    void stopShowingItUnlessThePlayerIsComing();
     void noteTheGeometry();
     void onLoaded(const QString &path, const QImage &image);
     void onFailed(const QString &path, LoadFailure failure, const QString &reason);
@@ -417,10 +433,6 @@ private:
     static QString theKindOfVideo(const QString &video);
     void sayItCannotBeDone(const QString &what, const QString &andThen);
 
-    void onTheVideoWasAskedFor(quint64 request,
-                              int result,
-                              const QString &video,
-                              const QString &reason);
 
     // Where the folder ends, and the folder that holds nothing at all: the
     // one place those words are written (8.5.4).
@@ -464,6 +476,15 @@ private:
     // the status bar is not on the screen (10.3.1).
     MessageLine *m_line = nullptr;
     QTimer *m_messageTimer = nullptr;
+
+    // **While a video player is starting** (the owner's word of 17 November 2026): from the moment a video
+    // is handed to it until this window loses the focus to it, the start
+    // fails or is dropped, or ten seconds have gone by. A player is another
+    // program and nothing says when its window appears; taking the focus is
+    // the sign it gives on both systems.
+    QTimer *m_theVideoIsStarting = nullptr;
+    bool m_thePlayerWasStarted = false;   // its answer came back as started
+    bool m_theBusyPointerIsUp = false;
     QMenu *m_recent = nullptr;
     QMenu *m_rightClick = nullptr;
 

@@ -2,6 +2,11 @@
 
 ## Now
 
+**Version 1.1.32**: **while a video player starts**, the busy mark (in the status bar, or over the picture in full
+screen) and the system's busy pointer show, from the moment the video is handed to the player until our window
+loses the focus to the player's window, the start fails or is dropped, or 10 seconds have gone by. By the owner's
+word of 17 November 2026. `test_main_window` 150 and 1 skipped. One reviewer round found nothing real.
+
 **Version 1.1.31** (`decisions/D-024.md`): **Open picture and Open folder first open at 880 by 640**, the list of
 places **200 wide on Windows and 160 on Linux**, at 100% and growing with the program's size; **Open folder never
 shows Size, Open picture does**; and **each keeps its own record** of place, size, list width and columns
