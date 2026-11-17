@@ -1,0 +1,122 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Chrono Viewer, a picture viewer.
+# Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
+#
+# --- Version ------------------------------------------------------------
+# nfpm.yaml 1.0.0
+#
+# --- Version history ----------------------------------------------------
+# v1.0.0: Initial release
+#
+# The .deb and the .rpm of Chrono Viewer, made by build-release.sh from the program folder the builder image made
+# (REQUIREMENTS.md 17.1). Paths are relative to the project folder.
+#
+# **The packaging tool writes only the dependencies listed here** (17.1.2.2): nothing is worked out from the shipped
+# files, because a tool doing that would see Qt's own libraries inside the package and the package would install
+# nowhere. The list is what Qt itself needs from a machine (17.1.2.1), in each system's own names; zlib is the one
+# library the program itself takes from the machine (17.1.2.0). The checks in bare containers find anything missing.
+name: chrono-viewer
+arch: amd64
+platform: linux
+version: ${VERSION}
+release: 1
+section: graphics
+priority: optional
+maintainer: Rob Vandenberg <RobVandenberg64@gmail.com>
+description: |
+  Chrono Viewer: a picture viewer.
+  Open pictures, zoom, go through a folder, full screen; it also opens Photoshop, GIMP and other formats ordinary
+  viewers refuse. A double-click on a thumbnail of a thumbnail sheet starts the video at that thumbnail's moment.
+vendor: Rob Vandenberg
+homepage: https://github.com/rob-vandenberg/chrono-viewer
+license: AGPL-3.0-only
+
+contents:
+  - src: build-release/chrono-viewer
+    dst: /opt/chrono-viewer
+    type: tree
+  - src: /opt/chrono-viewer/chrono-viewer
+    dst: /usr/bin/chrono-viewer
+    type: symlink
+  - src: packaging/chrono-viewer.desktop
+    dst: /usr/share/applications/chrono-viewer.desktop
+  - src: packaging/chrono-viewer.metainfo.xml
+    dst: /usr/share/metainfo/io.github.rob_vandenberg.chrono_viewer.metainfo.xml
+  - src: packaging/icons/chrono-viewer.svg
+    dst: /usr/share/icons/hicolor/scalable/apps/chrono-viewer.svg
+  - src: LICENSE
+    dst: /usr/share/doc/chrono-viewer/LICENSE
+
+overrides:
+  deb:
+    depends:
+      - zlib1g
+      - ca-certificates
+      - libssl3 | libssl3t64
+      - libgssapi-krb5-2
+      - libglib2.0-0 | libglib2.0-0t64
+      - libfontconfig1
+      - libfreetype6
+      - libdbus-1-3
+      - libegl1
+      - libopengl0
+      - libgl1
+      - libxkbcommon0
+      - libxkbcommon-x11-0
+      - libx11-6
+      - libx11-xcb1
+      - libxcb1
+      - libxcb-cursor0
+      - libxcb-icccm4
+      - libxcb-image0
+      - libxcb-keysyms1
+      - libxcb-randr0
+      - libxcb-render0
+      - libxcb-render-util0
+      - libxcb-shape0
+      - libxcb-shm0
+      - libxcb-sync1
+      - libxcb-xfixes0
+      - libxcb-xinput0
+      - libxcb-xkb1
+      - libxcb-util1
+      - libwayland-client0
+      - libwayland-cursor0
+      - libwayland-egl1
+  rpm:
+    depends:
+      - libz.so.1()(64bit)
+      - ca-certificates
+      - libssl.so.3()(64bit)
+      - libgssapi_krb5.so.2()(64bit)
+      - libglib-2.0.so.0()(64bit)
+      - libgthread-2.0.so.0()(64bit)
+      - libfontconfig.so.1()(64bit)
+      - libfreetype.so.6()(64bit)
+      - libdbus-1.so.3()(64bit)
+      - libEGL.so.1()(64bit)
+      - libOpenGL.so.0()(64bit)
+      - libGL.so.1()(64bit)
+      - libxkbcommon.so.0()(64bit)
+      - libxkbcommon-x11.so.0()(64bit)
+      - libX11.so.6()(64bit)
+      - libX11-xcb.so.1()(64bit)
+      - libxcb.so.1()(64bit)
+      - libxcb-cursor.so.0()(64bit)
+      - libxcb-icccm.so.4()(64bit)
+      - libxcb-image.so.0()(64bit)
+      - libxcb-keysyms.so.1()(64bit)
+      - libxcb-randr.so.0()(64bit)
+      - libxcb-render.so.0()(64bit)
+      - libxcb-render-util.so.0()(64bit)
+      - libxcb-shape.so.0()(64bit)
+      - libxcb-shm.so.0()(64bit)
+      - libxcb-sync.so.1()(64bit)
+      - libxcb-xfixes.so.0()(64bit)
+      - libxcb-xinput.so.0()(64bit)
+      - libxcb-xkb.so.1()(64bit)
+      - libxcb-util.so.1()(64bit)
+      - libwayland-client.so.0()(64bit)
+      - libwayland-cursor.so.0()(64bit)
+      - libwayland-egl.so.1()(64bit)

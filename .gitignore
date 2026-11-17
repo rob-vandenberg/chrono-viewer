@@ -1,0 +1,36 @@
+# Private, never in git (OR-9). The assistant's own files are kept out by .git/info/exclude, which is never
+# pushed, so that no pushed file names them (OR-7).
+OWNER-RULES.md
+TODO.md
+HANDOVER.md
+OWNER-CHECKS.txt
+scratchpad/
+
+# Built things: made from what is committed, so never committed themselves
+build/
+build-*/
+cmake-build-*/
+dist/
+
+# Machines and editors
+*.user
+*.autosave
+.DS_Store
+Thumbs.db
+
+# The quick package script: for trying the program on this machine only,
+# never a release, and no part of what is published (OR-9).
+build-release-fast.sh
+
+# The release build: private, like the other chrono programs' (it is run by the owner alone).
+build-release.sh
+
+# The push script: private, like the other chrono programs'.
+gitpush.sh
+
+# A spare of the owner's own icon drawing, kept on this machine and nowhere
+# else. `REQUIREMENTS.md` 17.0 names the three icons this program ships and
+# says those three and no more, and nothing in the build or the packaging
+# refers to this one. **The owner closed the question of it on 17 November
+# 2026: it is settled, it is not a loose end, and no chat raises it again.**
+packaging/icons/chrono-viewer-2.svg

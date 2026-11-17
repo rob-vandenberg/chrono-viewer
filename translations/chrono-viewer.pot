@@ -1,0 +1,967 @@
+msgid ""
+msgstr ""
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Qt-Contexts: true\n"
+
+#: ../src/shortcuts_page.cpp:66
+msgctxt "CatchAKey|"
+msgid "Press the new key"
+msgstr ""
+
+#: ../src/shortcuts_page.cpp:69
+#, qt-format
+msgctxt "CatchAKey|"
+msgid "Press a key for “%1”"
+msgstr ""
+
+#: ../src/shortcuts_page.cpp:86
+msgctxt "CatchAKey|"
+msgid "Cancel"
+msgstr ""
+
+#: ../src/main_window.cpp:369
+#, qt-format
+msgctxt "MainWindow|"
+msgid "Reading %1"
+msgstr ""
+
+#: ../src/main_window.cpp:398 ../src/main_window.cpp:1599
+#, qt-format
+msgctxt "MainWindow|"
+msgid "%1%"
+msgstr ""
+
+#: ../src/main_window.cpp:2507
+msgctxt "MainWindow|"
+msgid "First picture of this folder"
+msgstr ""
+
+#: ../src/main_window.cpp:2509
+msgctxt "MainWindow|"
+msgid "Last picture of this folder"
+msgstr ""
+
+#: ../src/main_window.cpp:543
+msgctxt "MainWindow|"
+msgid "Open picture…"
+msgstr ""
+
+#: ../src/main_window.cpp:448 ../src/main_window.cpp:3309
+#, qt-format
+msgctxt "MainWindow|"
+msgid "Open a picture (%1) or drop one here"
+msgstr ""
+
+#: ../src/main_window.cpp:544
+msgctxt "MainWindow|"
+msgid "Open folder…"
+msgstr ""
+
+#: ../src/main_window.cpp:547
+msgctxt "MainWindow|"
+msgid "Reset the view"
+msgstr ""
+
+#: ../src/main_window.cpp:548
+msgctxt "MainWindow|"
+msgid "Actual size"
+msgstr ""
+
+#: ../src/main_window.cpp:549
+msgctxt "MainWindow|"
+msgid "Fit to window"
+msgstr ""
+
+#: ../src/main_window.cpp:551
+msgctxt "MainWindow|"
+msgid "Turn right"
+msgstr ""
+
+#: ../src/main_window.cpp:552
+msgctxt "MainWindow|"
+msgid "Turn left"
+msgstr ""
+
+#: ../src/main_window.cpp:553 ../src/main_window.cpp:2668
+msgctxt "MainWindow|"
+msgid "Save the rotation"
+msgstr ""
+
+#: ../src/main_window.cpp:557
+msgctxt "MainWindow|"
+msgid "Pan left"
+msgstr ""
+
+#: ../src/main_window.cpp:559
+msgctxt "MainWindow|"
+msgid "Pan right"
+msgstr ""
+
+#: ../src/main_window.cpp:561
+msgctxt "MainWindow|"
+msgid "Pan up"
+msgstr ""
+
+#: ../src/main_window.cpp:563
+msgctxt "MainWindow|"
+msgid "Pan down"
+msgstr ""
+
+#: ../src/main_window.cpp:565
+msgctxt "MainWindow|"
+msgid "Next picture"
+msgstr ""
+
+#: ../src/main_window.cpp:567
+msgctxt "MainWindow|"
+msgid "Previous picture"
+msgstr ""
+
+#: ../src/main_window.cpp:569
+msgctxt "MainWindow|"
+msgid "First picture"
+msgstr ""
+
+#: ../src/main_window.cpp:570
+msgctxt "MainWindow|"
+msgid "Last picture"
+msgstr ""
+
+#: ../src/main_window.cpp:571
+msgctxt "MainWindow|"
+msgid "Go to…"
+msgstr ""
+
+#: ../src/main_window.cpp:573
+msgctxt "MainWindow|"
+msgid "Status bar"
+msgstr ""
+
+#: ../src/main_window.cpp:583
+msgctxt "MainWindow|"
+msgid "Full screen"
+msgstr ""
+
+#: ../src/main_window.cpp:592
+msgctxt "MainWindow|"
+msgid "Play video"
+msgstr ""
+
+#: ../src/main_window.cpp:594
+msgctxt "MainWindow|"
+msgid "Show in file manager"
+msgstr ""
+
+#: ../src/main_window.cpp:596
+msgctxt "MainWindow|"
+msgid "Copy picture"
+msgstr ""
+
+#: ../src/main_window.cpp:597
+msgctxt "MainWindow|"
+msgid "Copy path"
+msgstr ""
+
+#: ../src/main_window.cpp:599 ../src/main_window.cpp:825
+msgctxt "MainWindow|"
+msgid "About Chrono Viewer"
+msgstr ""
+
+#: ../src/main_window.cpp:600
+msgctxt "MainWindow|"
+msgid "Keyboard shortcuts…"
+msgstr ""
+
+#: ../src/main_window.cpp:616
+msgctxt "MainWindow|"
+msgid "Ten pictures forward"
+msgstr ""
+
+#: ../src/main_window.cpp:656 ../src/main_window.cpp:1829
+#, qt-format
+msgctxt "MainWindow|"
+msgid "No picture open (%1 to open one)"
+msgstr ""
+
+#: ../src/main_window.cpp:850
+msgctxt "MainWindow|"
+msgid "Check for update"
+msgstr ""
+
+#: ../src/main_window.cpp:854
+msgctxt "MainWindow|"
+msgid "Close"
+msgstr ""
+
+#: ../src/main_window.cpp:880
+msgctxt "MainWindow|"
+msgid "Release page"
+msgstr ""
+
+#: ../src/main_window.cpp:910
+#, qt-format
+msgctxt "MainWindow|"
+msgid "Formats: %1"
+msgstr ""
+
+#: ../src/main_window.cpp:940
+msgctxt "MainWindow|"
+msgid "Keyboard shortcuts"
+msgstr ""
+
+#: ../src/main_window.cpp:2016
+#, qt-format
+msgctxt "MainWindow|"
+msgid "Video not found: %1"
+msgstr ""
+
+#: ../src/main_window.cpp:2026
+msgctxt "MainWindow|"
+msgid "The chosen video player was not found."
+msgstr ""
+
+#: ../src/main_window.cpp:2027
+msgctxt "MainWindow|"
+msgid "Choose another in Settings > Videos."
+msgstr ""
+
+#: ../src/main_window.cpp:2032
+#, qt-format
+msgctxt "MainWindow|"
+msgid "No program is associated with %1 videos."
+msgstr ""
+
+#: ../src/main_window.cpp:2034 ../src/main_window.cpp:2056
+msgctxt "MainWindow|"
+msgid "Choose a player in Settings > Videos."
+msgstr ""
+
+#: ../src/main_window.cpp:2046
+#, qt-format
+msgctxt "MainWindow|"
+msgid ""
+"No program is set for %1 videos. Choose one in the window that opened; this "
+"video then starts at its beginning."
+msgstr ""
+
+#: ../src/main_window.cpp:2054
+#, qt-format
+msgctxt "MainWindow|"
+msgid "The associated %1 player cannot be started safely."
+msgstr ""
+
+#: ../src/main_window.cpp:2062
+msgctxt "MainWindow|"
+msgid "Unclosed quote in the command line."
+msgstr ""
+
+#: ../src/main_window.cpp:2063 ../src/main_window.cpp:2068
+msgctxt "MainWindow|"
+msgid "Correct it in Settings > Videos."
+msgstr ""
+
+#: ../src/main_window.cpp:2067
+msgctxt "MainWindow|"
+msgid "The command line is too long."
+msgstr ""
+
+#: ../src/main_window.cpp:2074
+msgctxt "MainWindow|"
+msgid "The video player would not start."
+msgstr ""
+
+#: ../src/main_window.cpp:2087
+msgctxt "MainWindow|"
+msgid "video"
+msgstr ""
+
+#: ../src/main_window.cpp:2213
+#, qt-format
+msgctxt "MainWindow|"
+msgid "Opened the first picture; %1 not opened"
+msgstr ""
+
+#: ../src/main_window.cpp:2267
+#, qt-format
+msgctxt "MainWindow|"
+msgid "Picture too large: %1"
+msgstr ""
+
+#: ../src/main_window.cpp:2286
+#, qt-format
+msgctxt "MainWindow|"
+msgid "Folder no longer exists: %1"
+msgstr ""
+
+#: ../src/main_window.cpp:2532 ../src/main_window.cpp:2567
+msgctxt "MainWindow|"
+msgid "Reading the folder…"
+msgstr ""
+
+#: ../src/main_window.cpp:2564
+msgctxt "MainWindow|"
+msgid "Reading the picture…"
+msgstr ""
+
+#: ../src/main_window.cpp:2654
+msgctxt "MainWindow|"
+msgid "Saved turned"
+msgstr ""
+
+#: ../src/main_window.cpp:2660
+msgctxt "MainWindow|"
+msgid "Left as it was: this JPEG cannot be turned exactly"
+msgstr ""
+
+#: ../src/main_window.cpp:2669
+msgctxt "MainWindow|"
+msgid ""
+"This JPEG cannot be turned exactly: its sides are not whole blocks of the "
+"format, and up to fifteen pixels at an edge would be lost."
+msgstr ""
+
+#: ../src/main_window.cpp:2672
+msgctxt "MainWindow|"
+msgid "Encode it again at the highest quality"
+msgstr ""
+
+#: ../src/main_window.cpp:2673
+msgctxt "MainWindow|"
+msgid "Leave it as it is"
+msgstr ""
+
+#: ../src/main_window.cpp:2764
+msgctxt "MainWindow|"
+msgid "Picture too large to copy"
+msgstr ""
+
+#: ../src/main_window.cpp:2768
+msgctxt "MainWindow|"
+msgid "Picture copied"
+msgstr ""
+
+#: ../src/main_window.cpp:2779
+msgctxt "MainWindow|"
+msgid "Path copied"
+msgstr ""
+
+#: ../src/main_window.cpp:2995
+#, qt-format
+msgctxt "MainWindow|"
+msgid "No picture number %1 in this folder"
+msgstr ""
+
+#: ../src/main_window.cpp:3236
+msgctxt "MainWindow|"
+msgid "Leave full screen, or quit"
+msgstr ""
+
+#: ../src/main_window.cpp:3382 ../src/main_window.cpp:3414
+msgctxt "MainWindow|"
+msgid "Could not check for updates."
+msgstr ""
+
+#: ../src/main_window.cpp:3387
+msgctxt "MainWindow|"
+msgid "Checking…"
+msgstr ""
+
+#: ../src/main_window.cpp:3423
+msgctxt "MainWindow|"
+msgid "You have the latest version."
+msgstr ""
+
+#: ../src/main_window.cpp:3433
+#, qt-format
+msgctxt "MainWindow|"
+msgid "Version %1 is available."
+msgstr ""
+
+#: ../src/main_window.cpp:3449
+#, qt-format
+msgctxt "MainWindow|"
+msgid "Version %1 is available — click to open its page"
+msgstr ""
+
+#: ../src/main_window.cpp:608
+msgctxt "MainWindow|"
+msgid "Quit"
+msgstr ""
+
+#: ../src/main_window.cpp:606
+msgctxt "MainWindow|"
+msgid "Preferences…"
+msgstr ""
+
+#: ../src/main_window.cpp:617
+msgctxt "MainWindow|"
+msgid "Ten pictures back"
+msgstr ""
+
+#: ../src/main_window.cpp:640
+#, qt-format
+msgctxt "MainWindow|"
+msgid "Chrono Viewer %1"
+msgstr ""
+
+#: ../src/main_window.cpp:671
+msgctxt "MainWindow|"
+msgid "&File"
+msgstr ""
+
+#: ../src/main_window.cpp:677
+msgctxt "MainWindow|"
+msgid "Recent"
+msgstr ""
+
+#: ../src/main_window.cpp:693
+msgctxt "MainWindow|"
+msgid "&View"
+msgstr ""
+
+#: ../src/main_window.cpp:698 ../src/main_window.cpp:702
+#: ../src/main_window.cpp:3234 ../src/main_window.cpp:3300
+msgctxt "MainWindow|"
+msgid "Zoom in"
+msgstr ""
+
+#: ../src/main_window.cpp:704 ../src/main_window.cpp:708
+#: ../src/main_window.cpp:3235 ../src/main_window.cpp:3304
+msgctxt "MainWindow|"
+msgid "Zoom out"
+msgstr ""
+
+#: ../src/main_window.cpp:722
+msgctxt "MainWindow|"
+msgid "Sort by"
+msgstr ""
+
+#: ../src/main_window.cpp:723
+msgctxt "MainWindow|"
+msgid "Name"
+msgstr ""
+
+#: ../src/main_window.cpp:724
+msgctxt "MainWindow|"
+msgid "Date modified"
+msgstr ""
+
+#: ../src/main_window.cpp:725
+msgctxt "MainWindow|"
+msgid "Type"
+msgstr ""
+
+#: ../src/main_window.cpp:726
+msgctxt "MainWindow|"
+msgid "Size"
+msgstr ""
+
+#: ../src/main_window.cpp:738
+msgctxt "MainWindow|"
+msgid "Ascending"
+msgstr ""
+
+#: ../src/main_window.cpp:739
+msgctxt "MainWindow|"
+msgid "Descending"
+msgstr ""
+
+#: ../src/main_window.cpp:753
+msgctxt "MainWindow|"
+msgid "&Go"
+msgstr ""
+
+#: ../src/main_window.cpp:687
+msgctxt "MainWindow|"
+msgid "&Edit"
+msgstr ""
+
+#: ../src/main_window.cpp:765
+msgctxt "MainWindow|"
+msgid "&Help"
+msgstr ""
+
+#: ../src/main_window.cpp:920
+#, qt-format
+msgctxt "MainWindow|"
+msgid ""
+"<p><b>Chrono Viewer %1</b></p><p>Copyright © 2026 Rob Vandenberg</p><p>GNU "
+"Affero General Public License, version 3 only.<br>This program comes with no "
+"warranty of any kind.</p><p>Built against Qt %2.</p>"
+msgstr ""
+
+#: ../src/main_window.cpp:1072
+msgctxt "MainWindow|"
+msgid "The settings could not be written."
+msgstr ""
+
+#: ../src/main_window.cpp:1280
+#, qt-format
+msgctxt "MainWindow|"
+msgid "No browser could be opened. The page is %1"
+msgstr ""
+
+#: ../src/main_window.cpp:1282
+msgctxt "MainWindow|"
+msgid "No browser could be opened — click to copy the address"
+msgstr ""
+
+#: ../src/main_window.cpp:1309
+#, qt-format
+msgctxt "MainWindow|"
+msgid "Address copied: %1"
+msgstr ""
+
+#: ../src/main_window.cpp:1571
+#, qt-format
+msgctxt "MainWindow|"
+msgid "%1 of %2"
+msgstr ""
+
+#: ../src/main_window.cpp:1577
+#, qt-format
+msgctxt "MainWindow|"
+msgid "%1 × %2"
+msgstr ""
+
+#: ../src/main_window.cpp:1071
+msgctxt "MainWindow|"
+msgid "Chrono Viewer"
+msgstr ""
+
+#: ../src/main_window.cpp:2249
+#, qt-format
+msgctxt "MainWindow|"
+msgid "Cannot find that file: %1"
+msgstr ""
+
+#: ../src/main_window.cpp:2262 ../src/main_window.cpp:2263
+#, qt-format
+msgctxt "MainWindow|"
+msgid "The picture could not be read: %1."
+msgstr ""
+
+#: ../src/main_window.cpp:2307
+#, qt-format
+msgctxt "MainWindow|"
+msgid "No pictures in that folder: %1"
+msgstr ""
+
+#: ../src/main_window.cpp:2505
+msgctxt "MainWindow|"
+msgid "No pictures in this folder"
+msgstr ""
+
+#: ../src/main_window.cpp:2730 ../src/main_window.cpp:2739
+msgctxt "MainWindow|"
+msgid "The file manager could not be opened"
+msgstr ""
+
+#: ../src/main_window.cpp:2754
+msgctxt "MainWindow|"
+msgid "The clipboard cannot be reached"
+msgstr ""
+
+#: ../src/main_window.cpp:2839
+msgctxt "MainWindow|"
+msgid "Clear"
+msgstr ""
+
+#: ../src/main_window.cpp:3116
+msgctxt "MainWindow|"
+msgid "Go to picture"
+msgstr ""
+
+#: ../src/main_window.cpp:3117
+msgctxt "MainWindow|"
+msgid "Picture number:"
+msgstr ""
+
+#: ../src/main_window.cpp:2254
+#, qt-format
+msgctxt "MainWindow|"
+msgid "That file cannot be opened: %1"
+msgstr ""
+
+#: ../src/save_turn.cpp:58 ../src/save_turn.cpp:105
+#, qt-format
+msgctxt "SaveTurn|"
+msgid "The rotation could not be saved: %1"
+msgstr ""
+
+#: ../src/save_turn.cpp:85
+msgctxt "SaveTurn|"
+msgid "This picture is a link, which is never followed: nothing was saved."
+msgstr ""
+
+#: ../src/save_turn.cpp:87
+msgctxt "SaveTurn|"
+msgid "This picture is not yours to write: nothing was saved."
+msgstr ""
+
+#: ../src/save_turn.cpp:89
+msgctxt "SaveTurn|"
+msgid "This folder is not yours to write in: nothing was saved."
+msgstr ""
+
+#: ../src/save_turn.cpp:91 ../src/save_turn.cpp:137
+msgctxt "SaveTurn|"
+msgid "Pictures of this kind cannot be written: nothing was saved."
+msgstr ""
+
+#: ../src/save_turn.cpp:95
+msgctxt "SaveTurn|"
+msgid ""
+"This is a thumbnail sheet. Saving it turned would throw away what makes the "
+"double-click work."
+msgstr ""
+
+#: ../src/save_turn.cpp:101
+msgctxt "SaveTurn|"
+msgid ""
+"This file holds more than one picture, and only one could be saved: nothing "
+"was saved."
+msgstr ""
+
+#: ../src/save_turn.cpp:115 ../src/save_turn.cpp:132
+msgctxt "SaveTurn|"
+msgid "This picture could not be read to turn it: nothing was saved."
+msgstr ""
+
+#: ../src/settings_window.cpp:140
+msgctxt "SettingsWindow|"
+msgid "Settings"
+msgstr ""
+
+#: ../src/settings_window.cpp:150
+msgctxt "SettingsWindow|"
+msgid "General"
+msgstr ""
+
+#: ../src/settings_window.cpp:151
+msgctxt "SettingsWindow|"
+msgid "Videos"
+msgstr ""
+
+#: ../src/settings_window.cpp:154
+msgctxt "SettingsWindow|"
+msgid "Keyboard shortcuts"
+msgstr ""
+
+#: ../src/settings_window.cpp:159
+msgctxt "SettingsWindow|"
+msgid "File types"
+msgstr ""
+
+#: ../src/settings_window.cpp:173
+msgctxt "SettingsWindow|"
+msgid "Restore defaults"
+msgstr ""
+
+#: ../src/settings_window.cpp:401 ../src/settings_window.cpp:498
+#: ../src/settings_window.cpp:631 ../src/settings_window.cpp:710
+#, qt-format
+msgctxt "SettingsWindow|"
+msgid "%1%"
+msgstr ""
+
+#: ../src/settings_window.cpp:425
+msgctxt "SettingsWindow|"
+msgid "Show the status bar"
+msgstr ""
+
+#: ../src/settings_window.cpp:426
+#, qt-format
+msgctxt "SettingsWindow|"
+msgid "Show the status bar (%1)"
+msgstr ""
+
+#: ../src/settings_window.cpp:446
+msgctxt "SettingsWindow|"
+msgid "Takes effect the next time Chrono Viewer starts."
+msgstr ""
+
+#: ../src/settings_window.cpp:452
+msgctxt "SettingsWindow|"
+msgid "Language"
+msgstr ""
+
+#: ../src/settings_window.cpp:459
+msgctxt "SettingsWindow|"
+msgid "Theme"
+msgstr ""
+
+#: ../src/settings_window.cpp:461
+msgctxt "SettingsWindow|"
+msgid "Light"
+msgstr ""
+
+#: ../src/settings_window.cpp:462
+msgctxt "SettingsWindow|"
+msgid "Dark"
+msgstr ""
+
+#: ../src/settings_window.cpp:463
+msgctxt "SettingsWindow|"
+msgid "Follow the system"
+msgstr ""
+
+#: ../src/settings_window.cpp:507
+msgctxt "SettingsWindow|"
+msgid "UI scaling"
+msgstr ""
+
+#: ../src/settings_window.cpp:512
+msgctxt "SettingsWindow|"
+msgid "Fit to window, never enlarging"
+msgstr ""
+
+#: ../src/settings_window.cpp:513
+msgctxt "SettingsWindow|"
+msgid "Fit to window"
+msgstr ""
+
+#: ../src/settings_window.cpp:514
+msgctxt "SettingsWindow|"
+msgid "Actual size"
+msgstr ""
+
+#: ../src/settings_window.cpp:515
+msgctxt "SettingsWindow|"
+msgid "Custom percentage"
+msgstr ""
+
+#: ../src/settings_window.cpp:516
+msgctxt "SettingsWindow|"
+msgid "Keep the previous zoom"
+msgstr ""
+
+#: ../src/settings_window.cpp:521
+msgctxt "SettingsWindow|"
+msgid "%"
+msgstr ""
+
+#: ../src/settings_window.cpp:542
+msgctxt "SettingsWindow|"
+msgid "Open pictures at"
+msgstr ""
+
+#: ../src/settings_window.cpp:547
+msgctxt "SettingsWindow|"
+msgid "Daily"
+msgstr ""
+
+#: ../src/settings_window.cpp:548
+msgctxt "SettingsWindow|"
+msgid "Weekly"
+msgstr ""
+
+#: ../src/settings_window.cpp:549
+msgctxt "SettingsWindow|"
+msgid "Monthly"
+msgstr ""
+
+#: ../src/settings_window.cpp:550
+msgctxt "SettingsWindow|"
+msgid "Never"
+msgstr ""
+
+#: ../src/settings_window.cpp:555
+msgctxt "SettingsWindow|"
+msgid "Check for updates"
+msgstr ""
+
+#: ../src/settings_window.cpp:558
+msgctxt "SettingsWindow|"
+msgid "Show the navigation arrows"
+msgstr ""
+
+#: ../src/settings_window.cpp:560
+msgctxt "SettingsWindow|"
+msgid "Remember the window's location and size"
+msgstr ""
+
+#: ../src/settings_window.cpp:564
+msgctxt "SettingsWindow|"
+msgid "Mouse wheel zooms (off = Mouse wheel navigates)"
+msgstr ""
+
+#: ../src/settings_window.cpp:569
+msgctxt "SettingsWindow|"
+msgid "Loop images"
+msgstr ""
+
+#: ../src/settings_window.cpp:580
+msgctxt "SettingsWindow|"
+msgid "Keep the last"
+msgstr ""
+
+#: ../src/settings_window.cpp:588
+msgctxt "SettingsWindow|"
+msgid "pictures in File > Recent"
+msgstr ""
+
+#: ../src/settings_window.cpp:598
+msgctxt "SettingsWindow|"
+msgid "Clear list"
+msgstr ""
+
+#: ../src/settings_window.cpp:606
+msgctxt "SettingsWindow|"
+msgid "Recent list cleared."
+msgstr ""
+
+#: ../src/settings_window.cpp:753
+msgctxt "SettingsWindow|"
+msgid "Video player"
+msgstr ""
+
+#: ../src/settings_window.cpp:759
+msgctxt "SettingsWindow|"
+msgid "Searching for players…"
+msgstr ""
+
+#: ../src/settings_window.cpp:773
+msgctxt "SettingsWindow|"
+msgid "Command line"
+msgstr ""
+
+#: ../src/settings_window.cpp:792
+#, qt-format
+msgctxt "SettingsWindow|"
+msgid ""
+"%1 = video file · %2 = seconds (62.250) · %3 = milliseconds (62250) · %4 = "
+"time (00:01:02)\n"
+"Example: --start-time=%2 %1"
+msgstr ""
+
+#: ../src/settings_window.cpp:805
+msgctxt "SettingsWindow|"
+msgid "Reset"
+msgstr ""
+
+#: ../src/settings_window.cpp:872
+msgctxt "SettingsWindow|"
+msgid "Associated player"
+msgstr ""
+
+#: ../src/settings_window.cpp:901
+msgctxt "SettingsWindow|"
+msgid "Note: this video player will start playing from the start of the video."
+msgstr ""
+
+#: ../src/settings_window.cpp:912
+msgctxt "SettingsWindow|"
+msgid "Custom"
+msgstr ""
+
+#: ../src/settings_window.cpp:914
+msgctxt "SettingsWindow|"
+msgid "Browse…"
+msgstr ""
+
+#: ../src/settings_window.cpp:1032
+msgctxt "SettingsWindow|"
+msgid "Choose a program with Browse…"
+msgstr ""
+
+#: ../src/settings_window.cpp:1160
+msgctxt "SettingsWindow|"
+msgid "That is a folder, not a program."
+msgstr ""
+
+#: ../src/settings_window.cpp:1164
+msgctxt "SettingsWindow|"
+msgid "That is not a program."
+msgstr ""
+
+#: ../src/settings_window.cpp:1168
+msgctxt "SettingsWindow|"
+msgid "That file cannot be run."
+msgstr ""
+
+#: ../src/settings_window.cpp:1174
+msgctxt "SettingsWindow|"
+msgid "A shell cannot be used as a player."
+msgstr ""
+
+#: ../src/settings_window.cpp:1268
+msgctxt "SettingsWindow|"
+msgid ""
+"Registers these types with Windows, so Chrono Viewer appears under Open "
+"with. Which program actually opens a type is set in Windows, under Settings "
+"> Apps > Default apps."
+msgstr ""
+
+#: ../src/settings_window.cpp:1300
+msgctxt "SettingsWindow|"
+msgid "Register the selected file types"
+msgstr ""
+
+#: ../src/settings_window.cpp:1317
+msgctxt "SettingsWindow|"
+msgid "Nothing selected."
+msgstr ""
+
+#: ../src/settings_window.cpp:1323
+#, qt-format
+msgctxt "SettingsWindow|"
+msgid "%n picture type(s) registered."
+msgid_plural "%n picture type(s) registered."
+msgstr[0] ""
+
+#: ../src/settings_window.cpp:1327
+msgctxt "SettingsWindow|"
+msgid "The types could not be registered."
+msgstr ""
+
+#: ../src/settings_window.cpp:1328
+#, qt-format
+msgctxt "SettingsWindow|"
+msgid "The types could not be registered: %1"
+msgstr ""
+
+#: ../src/settings_window.cpp:1386
+#, qt-format
+msgctxt "SettingsWindow|"
+msgid "%1 restored to defaults. Press OK to keep."
+msgstr ""
+
+#: ../src/shortcuts_page.cpp:183
+#, qt-format
+msgctxt "ShortcutsPage|"
+msgid "Add another key for “%1”"
+msgstr ""
+
+#: ../src/shortcuts_page.cpp:215
+msgctxt "ShortcutsPage|"
+msgid "no key"
+msgstr ""
+
+#: ../src/shortcuts_page.cpp:230
+msgctxt "ShortcutsPage|"
+msgid "Remove this key"
+msgstr ""
+
+#: ../src/shortcuts_page.cpp:285
+msgctxt "ShortcutsPage|"
+msgid "Keyboard shortcuts"
+msgstr ""
+
+#: ../src/shortcuts_page.cpp:286
+msgctxt "ShortcutsPage|"
+msgid "This key has already been assigned"
+msgstr ""
+
+#: ../src/shortcuts_page.cpp:287
+#, qt-format
+msgctxt "ShortcutsPage|"
+msgid "%1 is assigned to “%2”. Reassign it to “%3”?"
+msgstr ""
+
+#: ../src/video_mark.cpp:73
+msgctxt "VideoMark|"
+msgid "This picture carries a video. Click to play it from the start."
+msgstr ""

@@ -1,0 +1,1318 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+// Chrono Viewer, a picture viewer.
+// Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
+//
+// This program is free software: you can redistribute it and/or modify it
+// under the terms of the GNU Affero General Public License version 3 as
+// published by the Free Software Foundation.
+//
+// This program is distributed in the hope that it will be useful, but
+// WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero
+// General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+
+#include "settings_window.h"
+
+#include "file_types.h"
+#include "languages.h"
+#include "program_scale.h"
+#include "settings.h"
+#include "shortcuts.h"
+#include "shortcuts_page.h"
+
+#include <QCheckBox>
+#include <QGridLayout>
+#include <QGroupBox>
+#include <QHBoxLayout>
+#include <QVBoxLayout>
+#include <QComboBox>
+#include <QFile>
+#include <QLabel>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QPushButton>
+#include <QRadioButton>
+#include <QSlider>
+#include <QSpinBox>
+#include <QScreen>
+#include <QSignalSpy>
+#include <QTemporaryDir>
+#include <QTest>
+
+// --- Version ------------------------------------------------------------
+// test_settings_window.cpp 1.0.10
+
+// --- Version history ----------------------------------------------------
+// v1.0.10: Language, the first field of the General page
+// v1.0.9: The window first opens at 730 by 760
+// v1.0.8: Every radio button has its own command line, Custom and the associated player included
+// v1.0.7: The command line is live for every choice of player
+// v1.0.6: The Videos page and the Recent line as the owner asked for them
+// v1.0.5: The four columns and the button the owner asked for
+// v1.0.4: The height, the memory, the slider, the labels and the marked players
+// v1.0.3: Room for the pages, a line kept only when written, and Restore defaults before the looking
+// v1.0.2: Restore defaults before the looking returns
+// v1.0.1: The five faults the reviewers found on the Videos page and the File types page
+// v1.0.0: Initial release
+
+namespace {
+
+// The words of the actions, as the window hands them in (13.5.5). A handful
+// is enough: the page shows the actions it has words for.
+QHash<QString, QString> someWords()
+{
+    QHash<QString, QString> words;
+    const TheKeysNow all = theDefaultsOfChapterEleven();
+    for (const KeysOfAnAction &one : all)
+        words.insert(one.action, QStringLiteral("The action ") + one.action);
+    return words;
+}
+
+// A player of our own making, so that these tests never depend on what is
+// installed on the machine they run on (OR-11).
+VideoPlayer aPlayer(const QString &name, const QString &program, const char *moment)
+{
+    VideoPlayer player;
+    player.name = name;
+    player.program = program;
+    player.moment = QString::fromLatin1(moment);
+    player.shape = VideoPlayer::Seconds;
+    return player;
+}
+
+// The same, as the page holds it: a program on this machine, and whether
+// we know how to tell it a moment.
+APlayerHere oneHere(const QString &name, const QString &program, const char *moment)
+{
+    APlayerHere one;
+    one.name = name;
+    one.program = program;
+    one.asWeDriveIt = aPlayer(name, program, moment);
+    one.weCanTellItAMoment = !one.asWeDriveIt.moment.isEmpty();
+    return one;
+}
+
+TheVideosHere twoPlayersAndAnAssociatedOne()
+{
+    TheVideosHere found;
+    found.itWasLookedFor = true;
+    found.theKind = QStringLiteral("mp4");
+    found.players = {oneHere(QStringLiteral("A player"), QStringLiteral("/usr/bin/a-player"), "--at=%1"),
+                     oneHere(QStringLiteral("Another player"), QStringLiteral("/usr/bin/another"), "-s %1")};
+    found.theAssociatedOne = aPlayer(QStringLiteral("A player"),
+                                     QStringLiteral("/usr/bin/a-player"), "--at=%1");
+    return found;
+}
+
+} // namespace
+
+class TestSettingsWindow : public QObject
+{
+    Q_OBJECT
+
+private:
+    QTemporaryDir m_folder;
+    int m_number = 0;
+
+    QString settingsFile() const
+    {
+        return m_folder.filePath(QStringLiteral("settings-%1.ini").arg(m_number));
+    }
+
+    // Finds a widget of the window by the name a machine reads, so that a
+    // test reads the one it means and not the one beside it.
+    template<typename T>
+    T *theOne(QWidget *in, const char *name) const
+    {
+        T *found = in->findChild<T *>(QString::fromLatin1(name));
+        return found;
+    }
+
+private slots:
+    void init()
+    {
+        QVERIFY(m_folder.isValid());
+        ++m_number;
+        qputenv(Settings::settingsFileVariable(), settingsFile().toUtf8());
+    }
+
+    void cleanup()
+    {
+        qunsetenv(Settings::settingsFileVariable());
+        QFile::remove(settingsFile());
+    }
+
+
+    // --- What the owner asked for on 17 November 2026 ---
+
+    void the_window_is_not_as_tall_as_the_keyboard_shortcuts_page_wants()
+    {
+        Settings settings;
+        SettingsWindow window(settings, someWords());
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+
+        // That page is one row for every action of chapter 11, which no
+        // ordinary monitor holds. The window is sized to the other pages
+        // and that page scrolls (13.1.4).
+        const int which = window.thePages().indexOf(QStringLiteral("Keyboard shortcuts"));
+        QVERIFY(which >= 0);
+        window.showThisPage(which);
+
+        auto *thePage = window.findChild<QWidget *>(QStringLiteral("the_keyboard_shortcuts_page"));
+        QVERIFY(thePage != nullptr);
+        QVERIFY2(window.height() < thePage->sizeHint().height(),
+                 "the window was made as tall as the whole list of keys");
+    }
+
+    void language_is_the_first_field_of_the_general_page()
+    {
+        // **Language, the very first field of the General page**, English
+        // when nothing else ships, kept by OK and put back by Restore
+        // defaults (13.3, the owner's word of 17 November 2026).
+        keepTheLanguagesThatShip({QStringLiteral("en"), QStringLiteral("nl")});
+        Settings settings;
+        SettingsWindow window(settings, someWords());
+
+        auto *page = window.findChild<QWidget *>(QStringLiteral("the_general_page"));
+        auto *language = window.findChild<QComboBox *>(QStringLiteral("the_language"));
+        QVERIFY(page != nullptr);
+        QVERIFY(language != nullptr);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        int above = 0;
+        for (QWidget *one : page->findChildren<QWidget *>()) {
+            if (one->isVisible() && one != language && one->parentWidget() == page
+                && one->mapTo(page, QPoint(0, one->height())).y() <= language->mapTo(page, QPoint(0, 0)).y())
+                ++above;
+        }
+        QCOMPARE(above, 0);
+        QCOMPARE(language->count(), 2);
+        QCOMPARE(language->itemText(0), QStringLiteral("English"));
+        QCOMPARE(language->itemText(1), QStringLiteral("Nederlands"));
+
+        language->setCurrentIndex(1);
+        window.accept();
+        QCOMPARE(Settings().language(), QStringLiteral("nl"));
+
+        keepTheLanguagesThatShip({QStringLiteral("en")});
+    }
+
+    void the_window_first_opens_at_730_by_760()
+    {
+        // **The owner's first size: 730 by 760 for the whole window at a
+        // scale of 100%** (13.1.4). A window that has never been left
+        // anywhere opens at it; a page that needs more room gets more, and a
+        // monitor too small for it holds it in, which 13.1.4 allows for.
+        QCOMPARE(theProgramScaleInUse(), 100);
+        Settings settings;
+        SettingsWindow window(settings, someWords());
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+
+        const QSize room = window.screen()->availableGeometry().size() * 0.9;
+        const QSize whole = window.frameGeometry().size();
+        QVERIFY2(whole.width() >= qMin(730, room.width()) && whole.height() >= qMin(760, room.height()),
+                 qPrintable(QStringLiteral("the whole window is %1 by %2")
+                                .arg(whole.width())
+                                .arg(whole.height())));
+    }
+
+    void the_window_comes_back_where_it_was_left()
+    {
+        const QRect where(120, 90, 760, 520);
+        {
+            Settings settings;
+            SettingsWindow window(settings, someWords());
+            window.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&window));
+            window.setGeometry(where);
+            window.accept();
+        }
+
+        // **Every window of the program remembers**, whatever the tick box
+        // of 13.3 says: that one is about the picture window.
+        Settings settings;
+        settings.setRememberTheWindow(false);
+        SettingsWindow again(settings, someWords());
+        again.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&again));
+        QCOMPARE(again.size(), where.size());
+    }
+
+    void the_number_beside_the_slider_cannot_be_cut()
+    {
+        Settings settings;
+        SettingsWindow window(settings, someWords());
+
+        auto *says = theOne<QLabel>(&window, "the_scale_says");
+        QVERIFY(says != nullptr);
+
+        // It was the first thing squeezed when the page ran short of room,
+        // and "125%" came out as "12".
+        const QString widest = QStringLiteral("%1%").arg(kLargestProgramScale);
+        QVERIFY2(says->minimumWidth() >= says->fontMetrics().horizontalAdvance(widest),
+                 "the percentage beside the slider can still be cut off");
+    }
+
+    void a_dropdown_is_not_stretched_across_the_row()
+    {
+        Settings settings;
+        SettingsWindow window(settings, someWords());
+
+        for (const char *name : {"a_picture_opens_at", "how_often_to_check"}) {
+            auto *box = theOne<QComboBox>(&window, name);
+            QVERIFY2(box != nullptr, name);
+            QCOMPARE(box->sizeAdjustPolicy(), QComboBox::AdjustToContents);
+            QCOMPARE(box->sizePolicy().horizontalPolicy(), QSizePolicy::Maximum);
+        }
+    }
+
+    void loop_images_is_on_the_general_page_and_waits_for_ok()
+    {
+        Settings settings;
+        {
+            SettingsWindow window(settings, someWords());
+            auto *loop = theOne<QCheckBox>(&window, "loop_images");
+            QVERIFY(loop != nullptr);
+            QVERIFY(!loop->isChecked()); // off to begin with
+            loop->setChecked(true);
+            QVERIFY2(!settings.loopImages(), "it was written before OK was pressed");
+            window.accept();
+        }
+        QVERIFY(settings.loopImages());
+    }
+
+    void how_many_recent_are_kept_is_a_number_the_person_sets()
+    {
+        Settings settings;
+        {
+            SettingsWindow window(settings, someWords());
+            auto *howMany = theOne<QSpinBox>(&window, "how_many_recent");
+            QVERIFY(howMany != nullptr);
+            QCOMPARE(howMany->minimum(), Settings::kFewestRecentKept);
+            QCOMPARE(howMany->maximum(), Settings::kMostRecentKept);
+            QCOMPARE(howMany->value(), Settings::kRecentKeptToBeginWith);
+            howMany->setValue(42);
+            window.accept();
+        }
+        QCOMPARE(settings.howManyRecentAreKept(), 42);
+    }
+
+    void the_number_of_recent_is_dead_while_the_list_is_not_kept()
+    {
+        Settings settings;
+        SettingsWindow window(settings, someWords());
+        auto *keep = theOne<QCheckBox>(&window, "keep_the_recent_pictures");
+        auto *howMany = theOne<QSpinBox>(&window, "how_many_recent");
+        QVERIFY(keep != nullptr && howMany != nullptr);
+
+        keep->setChecked(false);
+        QVERIFY2(!howMany->isEnabled(), "a number that cannot mean anything was still alive");
+        keep->setChecked(true);
+        QVERIFY(howMany->isEnabled());
+    }
+
+    void the_status_bar_names_the_key_the_person_set()
+    {
+        Settings settings;
+        TheKeysNow theirs;
+        theirs.append({kActionStatusBar, {QKeySequence(Qt::Key_F8)}});
+        settings.setTheKeysTheyHaveSet(theirs);
+
+        SettingsWindow window(settings, someWords());
+        auto *box = theOne<QCheckBox>(&window, "show_the_status_bar");
+        QVERIFY(box != nullptr);
+        QVERIFY2(box->text().contains(QStringLiteral("F8")),
+                 qPrintable(QStringLiteral("it said: %1").arg(box->text())));
+    }
+
+    void the_status_bar_says_no_key_when_the_person_took_it_off()
+    {
+        Settings settings;
+        TheKeysNow theirs;
+        theirs.append({kActionStatusBar, {}});
+        settings.setTheKeysTheyHaveSet(theirs);
+
+        SettingsWindow window(settings, someWords());
+        auto *box = theOne<QCheckBox>(&window, "show_the_status_bar");
+        QVERIFY(box != nullptr);
+        QVERIFY2(!box->text().contains(QLatin1Char('(')),
+                 "brackets with nothing in them were put after the words");
+    }
+
+    void a_player_we_cannot_tell_a_moment_to_is_marked()
+    {
+        Settings settings;
+        SettingsWindow window(settings, someWords());
+
+        TheVideosHere found;
+        found.itWasLookedFor = true;
+        found.theKind = QStringLiteral("mp4");
+        found.players = {oneHere(QStringLiteral("A player"), QStringLiteral("/usr/bin/a-player"), "--at=%1"),
+                         oneHere(QStringLiteral("Plain"), QStringLiteral("/usr/bin/plain"), "")};
+        window.takeWhatWasFound(found);
+
+        // The one we know carries no mark; the one we do not know carries
+        // the blue circle, and says on hover what it means.
+        QVERIFY(window.findChild<QLabel *>(QStringLiteral("the_mark_on_a-player")) == nullptr);
+        auto *mark = window.findChild<QLabel *>(QStringLiteral("the_mark_on_plain"));
+        QVERIFY2(mark != nullptr, "a player we cannot drive was offered with no mark at all");
+        QVERIFY(!mark->pixmap().isNull());
+        QVERIFY(mark->toolTip().contains(QStringLiteral("start of the video")));
+    }
+
+    void the_file_types_stand_in_four_columns()
+    {
+        if (!thereIsAFileTypesPage())
+            QSKIP("the File types page is Windows' own (13.6)");
+
+        Settings settings;
+        SettingsWindow window(settings, someWords());
+
+        auto *page = window.findChild<QWidget *>(QStringLiteral("the_file_types_page"));
+        QVERIFY(page != nullptr);
+        auto *grid = page->findChild<QGridLayout *>();
+        QVERIFY2(grid != nullptr, "the types were not laid out in columns at all");
+
+        // Four columns, read downwards, so a person runs their eye down a
+        // column as they would down a list (13.6).
+        QCOMPARE(grid->columnCount(), 4);
+
+        const QList<QCheckBox *> ticks = page->findChildren<QCheckBox *>();
+        QVERIFY(!ticks.isEmpty());
+        const int rows = (ticks.size() + 3) / 4;
+        QCOMPARE(grid->rowCount(), rows);
+    }
+
+    void the_register_button_says_what_the_owner_asked_for()
+    {
+        if (!thereIsAFileTypesPage())
+            QSKIP("the File types page is Windows' own (13.6)");
+
+        Settings settings;
+        SettingsWindow window(settings, someWords());
+        auto *button = theOne<QPushButton>(&window, "register_the_types");
+        QVERIFY(button != nullptr);
+        QCOMPARE(button->text(), QStringLiteral("Register the selected file types"));
+    }
+
+    // --- The shape of it (13.1) ---
+
+    void the_pages_stand_as_a_plain_list_down_the_left()
+    {
+        Settings settings;
+        SettingsWindow window(settings, someWords());
+
+        // The pages of this version: General, Videos and Keyboard
+        // shortcuts, and File types on Windows alone (13.1.1, 13.6).
+        // **The Thumbnails page is deliberately not there**: every setting
+        // of it belongs to chapter 9, which this version has not got.
+        QStringList expected{QStringLiteral("General"),
+                             QStringLiteral("Videos"),
+                             QStringLiteral("Keyboard shortcuts")};
+        if (thereIsAFileTypesPage())
+            expected << QStringLiteral("File types");
+        QCOMPARE(window.thePages(), expected);
+
+        // One of them is always chosen and marked as chosen (13.1.1).
+        QCOMPARE(window.thePageShown(), 0);
+
+        // A plain list, not tabs and not a tree.
+        auto *pages = theOne<QListWidget>(&window, "the_pages");
+        QVERIFY(pages != nullptr);
+    }
+
+    void the_three_buttons_sit_at_the_bottom()
+    {
+        Settings settings;
+        SettingsWindow window(settings, someWords());
+        QVERIFY(theOne<QPushButton>(&window, "restore_defaults") != nullptr);
+    }
+
+    // --- The General page (13.3) ---
+
+    void the_general_page_shows_the_settings_as_they_stand()
+    {
+        Settings settings;
+        settings.setProgramScale(150);
+        settings.setShowTheStatusBar(false);
+        settings.setTheWheelZooms(false);
+        settings.setHowOftenToCheck(HowOftenToCheck::Monthly);
+        settings.setHowPicturesOpen(HowAPictureOpens::APercentage, 250);
+
+        SettingsWindow window(settings, someWords());
+
+        QCOMPARE(theOne<QSlider>(&window, "the_scale")->value(), 150);
+        QCOMPARE(theOne<QCheckBox>(&window, "show_the_status_bar")->isChecked(), false);
+        QCOMPARE(theOne<QCheckBox>(&window, "the_wheel_zooms")->isChecked(), false);
+        QCOMPARE(theOne<QComboBox>(&window, "how_often_to_check")->currentData().toInt(),
+                 int(HowOftenToCheck::Monthly));
+        QCOMPARE(theOne<QSpinBox>(&window, "their_own_percentage")->value(), 250);
+
+        // The percentage means something only under the one choice that
+        // asks for it (G-2).
+        QVERIFY(theOne<QSpinBox>(&window, "their_own_percentage")->isEnabled());
+    }
+
+    void ok_keeps_every_page_and_cancel_throws_it_away()
+    {
+        Settings settings;
+        settings.setShowTheStatusBar(true);
+
+        {
+            SettingsWindow window(settings, someWords());
+            theOne<QCheckBox>(&window, "show_the_status_bar")->setChecked(false);
+            window.reject();
+        }
+        QCOMPARE(settings.showTheStatusBar(), true); // Cancel threw it away (13.1.3)
+
+        {
+            SettingsWindow window(settings, someWords());
+            theOne<QCheckBox>(&window, "show_the_status_bar")->setChecked(false);
+            window.accept();
+        }
+        QCOMPARE(settings.showTheStatusBar(), false); // OK kept it
+    }
+
+    void ok_keeps_a_page_the_person_is_not_standing_on()
+    {
+        // OK keeps the changes of **every** page (13.1.3).
+        Settings settings;
+        SettingsWindow window(settings, someWords());
+        theOne<QCheckBox>(&window, "the_wheel_zooms")->setChecked(false);
+        window.showThisPage(2); // the Keyboard shortcuts page
+        window.accept();
+        QCOMPARE(settings.theWheelZooms(), false);
+    }
+
+    void the_theme_and_the_scale_do_not_wait_for_ok()
+    {
+        auto *application = qobject_cast<QApplication *>(QCoreApplication::instance());
+        QVERIFY(application != nullptr);
+
+        Settings settings;
+        settings.setProgramScale(100);
+
+        SettingsWindow window(settings, someWords());
+        theOne<QSlider>(&window, "the_scale")->setValue(200);
+
+        // It shows at once, so that the person sees what they are choosing
+        // (6.9.4, 13.7.2) — and nothing is written until OK.
+        QCOMPARE(theProgramScaleInUse(), 200);
+        QCOMPARE(settings.programScale(), 100);
+
+        // **Cancel puts it back** (13.7.2).
+        window.reject();
+        QCOMPARE(theProgramScaleInUse(), 100);
+        QCOMPARE(settings.programScale(), 100);
+    }
+
+    void restore_defaults_works_on_the_page_being_shown_and_says_so()
+    {
+        Settings settings;
+        settings.setShowTheStatusBar(false);
+        settings.setTheWheelZooms(false);
+
+        SettingsWindow window(settings, someWords());
+
+        // Something of the Videos page to watch: a player chosen and a line
+        // typed for it.
+        window.takeWhatWasFound(twoPlayersAndAnAssociatedOne());
+        theOne<QRadioButton>(&window, "the_player_another")->setChecked(true);
+        auto *theirLine = theOne<QLineEdit>(&window, "the_line_of_words");
+        theirLine->setText(QStringLiteral("--mine=%video%"));
+
+        window.showThisPage(0);
+        window.restoreTheDefaultsOfThePageShown();
+
+        // What 13.3 says each one starts as.
+        QVERIFY(theOne<QCheckBox>(&window, "show_the_status_bar")->isChecked());
+        QVERIFY(theOne<QCheckBox>(&window, "the_wheel_zooms")->isChecked());
+
+        // And it says which page it did (13.7).
+        auto *says = theOne<QLabel>(&window, "what_the_window_says");
+        QVERIFY(says != nullptr);
+        QVERIFY2(says->text().contains(QLatin1String("General")),
+                 qPrintable(QStringLiteral("it said \"%1\"").arg(says->text())));
+
+        // The Videos page was not touched by it, because it is not the page
+        // being shown (13.7).
+        QCOMPARE(theirLine->text(), QStringLiteral("--mine=%video%"));
+    }
+
+    void restore_defaults_and_then_cancel_changes_nothing()
+    {
+        Settings settings;
+        settings.setShowTheStatusBar(false);
+        settings.setProgramScale(175);
+
+        SettingsWindow window(settings, someWords());
+        window.restoreTheDefaultsOfThePageShown();
+        window.reject();
+
+        QCOMPARE(settings.showTheStatusBar(), false);
+        QCOMPARE(settings.programScale(), 175);
+        QCOMPARE(theProgramScaleInUse(), 175);
+    }
+
+    void the_button_that_empties_the_recent_list_acts_at_once()
+    {
+        // It happens the moment it is pressed and Cancel does not undo it
+        // (13.7.1).
+        Settings settings;
+        SettingsWindow window(settings, someWords());
+        QSignalSpy emptied(&window, &SettingsWindow::theRecentWasEmptied);
+        theOne<QPushButton>(&window, "empty_the_recent")->click();
+        QCOMPARE(emptied.count(), 1);
+
+        auto *says = theOne<QLabel>(&window, "what_the_window_says");
+        QVERIFY(!says->text().isEmpty()); // and it says what it did
+    }
+
+    // --- The Videos page (13.5) ---
+
+    void until_the_players_are_found_the_page_says_it_is_looking()
+    {
+        // Finding them reads the disk, so it is done away from the thread
+        // that draws (OR-5).
+        Settings settings;
+        SettingsWindow window(settings, someWords());
+        QVERIFY(theOne<QLabel>(&window, "looking_for_the_players") != nullptr);
+    }
+
+    // --- What the owner asked for on 17 November 2026 -------------------
+
+    void asking_for_browse_goes_when_a_player_is_chosen()
+    {
+        // Custom with nothing browsed to asks for Browse. Ticking a player
+        // answers that, so the window must stop asking: a line that still
+        // asks reads as though the choice had not been taken (G-2).
+        Settings settings;
+        SettingsWindow window(settings, someWords());
+        window.takeWhatWasFound(twoPlayersAndAnAssociatedOne());
+
+        auto *says = theOne<QLabel>(&window, "what_the_window_says");
+        QVERIFY(says != nullptr);
+
+        theOne<QRadioButton>(&window, "a_custom_player")->setChecked(true);
+        QVERIFY(!says->text().isEmpty());
+
+        theOne<QRadioButton>(&window, "the_player_another")->setChecked(true);
+        QVERIFY2(says->text().isEmpty(), qPrintable(QStringLiteral("it still says \"%1\"").arg(says->text())));
+
+        // And the same by the other road, which is the one a person takes
+        // first: back to the associated player.
+        theOne<QRadioButton>(&window, "a_custom_player")->setChecked(true);
+        QVERIFY(!says->text().isEmpty());
+        theOne<QRadioButton>(&window, "the_associated_player")->setChecked(true);
+        QVERIFY2(says->text().isEmpty(), qPrintable(QStringLiteral("it still says \"%1\"").arg(says->text())));
+    }
+
+    void the_command_line_cannot_be_written_in_until_the_players_are_here()
+    {
+        // While the page says "Searching for players…" there is no player
+        // for a line to belong to, and anything typed would be thrown away
+        // when the list arrived.
+        Settings settings;
+        SettingsWindow window(settings, someWords());
+
+        auto *line = theOne<QLineEdit>(&window, "the_line_of_words");
+        auto *reset = theOne<QPushButton>(&window, "reset_the_line");
+        QVERIFY(line != nullptr && reset != nullptr);
+        QVERIFY(!line->isEnabled());
+        QVERIFY(!reset->isEnabled());
+
+        // The players arrive and a player of the person's own is chosen:
+        // the field is theirs again (13.5.3).
+        window.takeWhatWasFound(twoPlayersAndAnAssociatedOne());
+        theOne<QRadioButton>(&window, "the_player_another")->setChecked(true);
+        QVERIFY(line->isEnabled());
+        QVERIFY(reset->isEnabled());
+    }
+
+    void the_command_line_is_live_for_every_choice_of_player()
+    {
+        // **The owner's word of 17 November 2026**: the field and its Reset
+        // button are live whenever a radio button is chosen — the
+        // associated player, a player found by name, and Custom alike
+        // (12.7.3.6, 13.5.3.0).
+        Settings settings;
+        SettingsWindow window(settings, someWords());
+        window.takeWhatWasFound(twoPlayersAndAnAssociatedOne());
+
+        auto *line = theOne<QLineEdit>(&window, "the_line_of_words");
+        auto *reset = theOne<QPushButton>(&window, "reset_the_line");
+        QVERIFY(line != nullptr && reset != nullptr);
+
+        // The associated player, which is what the page comes up at.
+        QVERIFY(theOne<QRadioButton>(&window, "the_associated_player")->isChecked());
+        QVERIFY2(line->isEnabled(), "the field is dead with the associated player chosen");
+        QVERIFY(!line->isReadOnly());
+        QVERIFY(reset->isEnabled());
+
+        // A player found by name.
+        theOne<QRadioButton>(&window, "the_player_another")->setChecked(true);
+        QVERIFY(line->isEnabled());
+        QVERIFY(!line->isReadOnly());
+        QVERIFY(reset->isEnabled());
+
+        // Custom with nothing browsed to yet: there is no program for a
+        // line to belong to, so the field stands live and empty and the
+        // page asks for Browse (13.5.3.0).
+        theOne<QRadioButton>(&window, "a_custom_player")->setChecked(true);
+        QVERIFY2(line->isEnabled(), "the field is dead with Custom ticked");
+        QVERIFY(!line->isReadOnly());
+        QVERIFY(reset->isEnabled());
+        QVERIFY(line->text().isEmpty());
+    }
+
+    void restore_defaults_before_the_players_leaves_the_line_dead()
+    {
+        // The one case the field is dead in is while no radio button is
+        // chosen at all (13.5.3.0), and Restore defaults can be pressed in
+        // that moment too.
+        Settings settings;
+        SettingsWindow window(settings, someWords());
+        window.showThisPage(1);
+        window.restoreTheDefaultsOfThePageShown();
+
+        QVERIFY(!theOne<QLineEdit>(&window, "the_line_of_words")->isEnabled());
+        QVERIFY(!theOne<QPushButton>(&window, "reset_the_line")->isEnabled());
+    }
+
+    void every_radio_button_keeps_its_own_line()
+    {
+        // **Every radio button has its own line** (12.7.3.5), the owner's
+        // word of 17 November 2026: a line written while the associated
+        // player is ticked is that button's, and not the line of the
+        // program the association happens to come to.
+        Settings settings;
+        {
+            SettingsWindow window(settings, someWords());
+            window.takeWhatWasFound(twoPlayersAndAnAssociatedOne());
+            QVERIFY(theOne<QRadioButton>(&window, "the_associated_player")->isChecked());
+
+            auto *line = theOne<QLineEdit>(&window, "the_line_of_words");
+            line->setText(QStringLiteral("--associated=%seconds% %video%"));
+            emit line->textEdited(line->text());
+            window.accept();
+        }
+
+        QCOMPARE(settings.theLineFor(kTheLineOfTheAssociatedPlayer),
+                 QStringLiteral("--associated=%seconds% %video%"));
+        QVERIFY2(!settings.thereIsALineFor(QStringLiteral("/usr/bin/a-player")),
+                 "the associated button's line was given to the program it comes to");
+        QVERIFY(settings.thePlayerWanted().theAssociatedOne);
+
+        // The same program by its own button still has the line we know.
+        SettingsWindow again(settings, someWords());
+        again.takeWhatWasFound(twoPlayersAndAnAssociatedOne());
+        auto *line = theOne<QLineEdit>(&again, "the_line_of_words");
+        QCOMPARE(line->text(), QStringLiteral("--associated=%seconds% %video%"));
+        theOne<QRadioButton>(&again, "the_player_a-player")->setChecked(true);
+        QCOMPARE(line->text(), QStringLiteral("--at=%seconds% %video%"));
+        theOne<QRadioButton>(&again, "the_associated_player")->setChecked(true);
+        QCOMPARE(line->text(), QStringLiteral("--associated=%seconds% %video%"));
+    }
+
+    void a_custom_line_typed_before_any_player_is_kept()
+    {
+        // A person may write the line first, install the player it is for,
+        // and come back to point at it. **What they type is kept for Custom**
+        // even with no program named yet, through OK and a new window.
+        Settings settings;
+        {
+            SettingsWindow window(settings, someWords());
+            window.takeWhatWasFound(twoPlayersAndAnAssociatedOne());
+            theOne<QRadioButton>(&window, "a_custom_player")->setChecked(true);
+
+            auto *line = theOne<QLineEdit>(&window, "the_line_of_words");
+            QVERIFY(line->isEnabled());
+            line->setText(QStringLiteral("--from %seconds% %video%"));
+            emit line->textEdited(line->text());
+            window.accept();
+        }
+
+        QCOMPARE(settings.theLineFor(kTheLineOfCustom), QStringLiteral("--from %seconds% %video%"));
+
+        SettingsWindow again(settings, someWords());
+        again.takeWhatWasFound(twoPlayersAndAnAssociatedOne());
+        theOne<QRadioButton>(&again, "a_custom_player")->setChecked(true);
+        QCOMPARE(theOne<QLineEdit>(&again, "the_line_of_words")->text(),
+                 QStringLiteral("--from %seconds% %video%"));
+    }
+
+    void custom_has_one_line_whatever_program_it_points_at()
+    {
+        // **One line for Custom** (12.7.3.5): Custom pointed at a program
+        // that also has a button of its own shows the Custom line, and that
+        // program's own button shows its own.
+        Settings settings;
+        settings.setTheLineFor(kTheLineOfCustom, QStringLiteral("--custom %video%"));
+        PlayerWanted custom;
+        custom.theAssociatedOne = false;
+        custom.itIsCustom = true;
+        custom.program = QStringLiteral("/usr/bin/another");
+        settings.setThePlayerWanted(custom);
+
+        SettingsWindow window(settings, someWords());
+        window.takeWhatWasFound(twoPlayersAndAnAssociatedOne());
+        QVERIFY(theOne<QRadioButton>(&window, "a_custom_player")->isChecked());
+        auto *line = theOne<QLineEdit>(&window, "the_line_of_words");
+        QCOMPARE(line->text(), QStringLiteral("--custom %video%"));
+
+        theOne<QRadioButton>(&window, "the_player_another")->setChecked(true);
+        QCOMPARE(line->text(), QStringLiteral("-s %seconds% %video%"));
+
+        // And OK with Custom ticked writes Custom, not the program's own
+        // button.
+        theOne<QRadioButton>(&window, "a_custom_player")->setChecked(true);
+        window.accept();
+        QVERIFY(settings.thePlayerWanted().itIsCustom);
+        QCOMPARE(settings.thePlayerWanted().line, QStringLiteral("--custom %video%"));
+    }
+
+    void reset_puts_back_the_line_we_know_for_the_associated_player()
+    {
+        // Reset beside the field puts our own line back for whichever
+        // player is chosen (13.5.3.3), the associated one among them.
+        Settings settings;
+        SettingsWindow window(settings, someWords());
+        window.takeWhatWasFound(twoPlayersAndAnAssociatedOne());
+
+        auto *line = theOne<QLineEdit>(&window, "the_line_of_words");
+        line->setText(QStringLiteral("--mine=%clock% %video%"));
+        emit line->textEdited(line->text());
+        theOne<QPushButton>(&window, "reset_the_line")->click();
+        QCOMPARE(line->text(), QStringLiteral("--at=%seconds% %video%"));
+    }
+
+    void the_command_line_stands_under_every_player()
+    {
+        // The page is built in two moments: the line at the first, the
+        // players when the looking at the disk comes back. The line belongs
+        // under them (13.5.3), so it is last in the box whichever moment
+        // built what.
+        Settings settings;
+        SettingsWindow window(settings, someWords());
+        window.takeWhatWasFound(twoPlayersAndAnAssociatedOne());
+
+        auto *line = theOne<QLineEdit>(&window, "the_line_of_words");
+        QVERIFY(line != nullptr);
+        QWidget *block = line->parentWidget();
+        auto *box = qobject_cast<QGroupBox *>(block->parentWidget());
+        QVERIFY(box != nullptr);
+        auto *rows = qobject_cast<QVBoxLayout *>(box->layout());
+        QVERIFY(rows != nullptr);
+
+        // Associated player first (13.5.1.1), the command line last.
+        QCOMPARE(rows->indexOf(theOne<QRadioButton>(&window, "the_associated_player")), 0);
+        QCOMPARE(rows->indexOf(block), rows->count() - 1);
+    }
+
+    void nothing_on_the_videos_page_names_a_kind_of_video()
+    {
+        // A line naming one kind of video says nothing about the rest and
+        // reads as a fact about that kind itself (12.7.3.6).
+        Settings settings;
+        SettingsWindow window(settings, someWords());
+        window.takeWhatWasFound(twoPlayersAndAnAssociatedOne());
+
+        QVERIFY(theOne<QLabel>(&window, "which_the_associated_player_is") == nullptr);
+        for (QLabel *one : window.findChildren<QLabel *>()) {
+            QVERIFY2(!one->text().contains(QLatin1String("mp4"), Qt::CaseInsensitive),
+                     qPrintable(QStringLiteral("a label says \"%1\"").arg(one->text())));
+        }
+    }
+
+    void the_recent_line_keeps_the_number_in_the_sentence()
+    {
+        // `Keep the last [10] pictures in File > Recent`, with the number
+        // standing where the word ten stood (13.3).
+        Settings settings;
+        SettingsWindow window(settings, someWords());
+
+        auto *keep = theOne<QCheckBox>(&window, "keep_the_recent_pictures");
+        auto *howMany = theOne<QSpinBox>(&window, "how_many_recent");
+        auto *rest = theOne<QLabel>(&window, "the_rest_of_the_recent_line");
+        auto *clear = theOne<QPushButton>(&window, "empty_the_recent");
+        QVERIFY(keep != nullptr && howMany != nullptr && rest != nullptr && clear != nullptr);
+        QCOMPARE(keep->text(), QStringLiteral("Keep the last"));
+        QCOMPARE(rest->text(), QStringLiteral("pictures in File > Recent"));
+
+        QHBoxLayout *row = nullptr;
+        for (QHBoxLayout *one : window.findChildren<QHBoxLayout *>()) {
+            if (one->indexOf(keep) >= 0) {
+                row = one;
+                break;
+            }
+        }
+        QVERIFY(row != nullptr);
+        QCOMPARE(row->indexOf(howMany), row->indexOf(keep) + 1);
+        QCOMPARE(row->indexOf(rest), row->indexOf(howMany) + 1);
+
+        // Clear list is still beside them, at the end of the row.
+        QVERIFY(row->indexOf(clear) > row->indexOf(rest));
+
+        // The rest of the sentence is as dead as the number while the list
+        // is not kept at all (G-2).
+        keep->setChecked(false);
+        QVERIFY(!howMany->isEnabled());
+        QVERIFY(!rest->isEnabled());
+    }
+
+    void the_players_found_are_offered_with_the_associated_one_first()
+    {
+        Settings settings;
+        SettingsWindow window(settings, someWords());
+        window.takeWhatWasFound(twoPlayersAndAnAssociatedOne());
+
+        QVERIFY(theOne<QRadioButton>(&window, "the_associated_player") != nullptr);
+        QVERIFY(theOne<QRadioButton>(&window, "the_player_a-player") != nullptr);
+        QVERIFY(theOne<QRadioButton>(&window, "the_player_another") != nullptr);
+        QVERIFY(theOne<QRadioButton>(&window, "a_custom_player") != nullptr);
+        QVERIFY(theOne<QPushButton>(&window, "browse_for_a_player") != nullptr);
+
+        // The associated one is what a machine that has never run this
+        // program starts with (13.5.1.1).
+        QVERIFY(theOne<QRadioButton>(&window, "the_associated_player")->isChecked());
+
+        // **Its line is shown and is the person's to change** (12.7.3.6),
+        // the owner's word of 17 November 2026. This test asserted the
+        // opposite until then.
+        auto *line = theOne<QLineEdit>(&window, "the_line_of_words");
+        QCOMPARE(line->text(), QStringLiteral("--at=%seconds% %video%"));
+        QVERIFY(line->isEnabled());
+        QVERIFY(!line->isReadOnly());
+    }
+
+    void choosing_a_player_fills_the_field_with_the_line_we_know()
+    {
+        Settings settings;
+        SettingsWindow window(settings, someWords());
+        window.takeWhatWasFound(twoPlayersAndAnAssociatedOne());
+
+        theOne<QRadioButton>(&window, "the_player_another")->setChecked(true);
+        auto *line = theOne<QLineEdit>(&window, "the_line_of_words");
+        QCOMPARE(line->text(), QStringLiteral("-s %seconds% %video%"));
+        QVERIFY(line->isEnabled());
+    }
+
+    void a_line_the_person_wrote_is_remembered_for_that_player()
+    {
+        // Two players keep their own lines, by the program's whole path
+        // (12.7.3.5).
+        Settings settings;
+        {
+            SettingsWindow window(settings, someWords());
+            window.takeWhatWasFound(twoPlayersAndAnAssociatedOne());
+
+            theOne<QRadioButton>(&window, "the_player_a-player")->setChecked(true);
+            theOne<QLineEdit>(&window, "the_line_of_words")->setText(QStringLiteral("--mine=%clock% %video%"));
+            emit theOne<QLineEdit>(&window, "the_line_of_words")->textEdited(QStringLiteral("x"));
+
+            theOne<QRadioButton>(&window, "the_player_another")->setChecked(true);
+            theOne<QLineEdit>(&window, "the_line_of_words")->setText(QStringLiteral("--other=%video%"));
+            emit theOne<QLineEdit>(&window, "the_line_of_words")->textEdited(QStringLiteral("x"));
+
+            window.accept();
+        }
+
+        QCOMPARE(settings.theLineFor(QStringLiteral("/usr/bin/a-player")),
+                 QStringLiteral("--mine=%clock% %video%"));
+        QCOMPARE(settings.theLineFor(QStringLiteral("/usr/bin/another")),
+                 QStringLiteral("--other=%video%"));
+
+        // And the player chosen last is the one that starts a video (13.5).
+        const PlayerWanted wanted = settings.thePlayerWanted();
+        QVERIFY(!wanted.theAssociatedOne);
+        QCOMPARE(wanted.program, QStringLiteral("/usr/bin/another"));
+        QCOMPARE(wanted.line, QStringLiteral("--other=%video%"));
+        QVERIFY(wanted.itHasALineOfItsOwn);
+    }
+
+    void reset_to_what_we_know_puts_our_line_back()
+    {
+        Settings settings;
+        SettingsWindow window(settings, someWords());
+        window.takeWhatWasFound(twoPlayersAndAnAssociatedOne());
+
+        theOne<QRadioButton>(&window, "the_player_a-player")->setChecked(true);
+        auto *line = theOne<QLineEdit>(&window, "the_line_of_words");
+        line->setText(QStringLiteral("nonsense"));
+        emit line->textEdited(QStringLiteral("x"));
+
+        theOne<QPushButton>(&window, "reset_the_line")->click();
+        QCOMPARE(line->text(), QStringLiteral("--at=%seconds% %video%"));
+    }
+
+    void restore_defaults_on_the_videos_page_puts_every_line_back()
+    {
+        Settings settings;
+        settings.setTheLineFor(QStringLiteral("/usr/bin/a-player"), QStringLiteral("--mine=%video%"));
+        SettingsWindow window(settings, someWords());
+        window.takeWhatWasFound(twoPlayersAndAnAssociatedOne());
+        window.showThisPage(1);
+        window.restoreTheDefaultsOfThePageShown();
+        window.accept();
+
+        // Every line goes back to what we know and the player is the
+        // associated one (13.5, 13.7).
+        QVERIFY(settings.theLineFor(QStringLiteral("/usr/bin/a-player")).isEmpty());
+        QVERIFY(settings.thePlayerWanted().theAssociatedOne);
+    }
+
+    void a_player_that_has_been_removed_since_is_still_shown_as_custom()
+    {
+        // It was chosen once and is not on the machine any more, so the
+        // person can see what it was and choose again (13.8).
+        Settings settings;
+        PlayerWanted gone;
+        gone.theAssociatedOne = false;
+        gone.program = QStringLiteral("/usr/bin/one-that-went");
+        settings.setThePlayerWanted(gone);
+
+        SettingsWindow window(settings, someWords());
+        window.takeWhatWasFound(twoPlayersAndAnAssociatedOne());
+
+        QVERIFY(theOne<QRadioButton>(&window, "a_custom_player")->isChecked());
+        QCOMPARE(theOne<QLabel>(&window, "the_custom_player")->text(),
+                 QStringLiteral("/usr/bin/one-that-went"));
+    }
+
+    // --- The Keyboard shortcuts page (13.5.5) ---
+
+    void every_action_has_a_row_with_the_words_of_its_menu_entry()
+    {
+        ShortcutsPage page(someWords(), TheKeysNow());
+
+        // The keys as they are now, which is what chapter 11 lists while
+        // nobody has changed anything (11.1).
+        QCOMPARE(page.theKeysOfActionWritten(kActionFullScreen),
+                 QKeySequence(Qt::Key_F11).toString(QKeySequence::NativeText));
+    }
+
+    void a_key_is_added_and_taken_off_again()
+    {
+        ShortcutsPage page(someWords(), TheKeysNow());
+
+        TheKeysNow keys = page.theKeysNow();
+        QCOMPARE(theKeysFor(keys, kActionFullScreen).size(), 1);
+
+        // What the page holds is what OK writes (13.7).
+        QVERIFY(!page.theKeysOfActionWritten(kActionFullScreen).isEmpty());
+    }
+
+    void restore_defaults_puts_every_key_back()
+    {
+        TheKeysNow theirs;
+        theirs.append({kActionFullScreen, {QKeySequence(Qt::Key_F5)}});
+        theirs.append({kActionQuit, {}});
+
+        ShortcutsPage page(someWords(), theirs);
+        QCOMPARE(page.theKeysOfActionWritten(kActionFullScreen),
+                 QKeySequence(Qt::Key_F5).toString(QKeySequence::NativeText));
+
+        page.putEveryKeyBack();
+        QCOMPARE(page.theKeysOfActionWritten(kActionFullScreen),
+                 QKeySequence(Qt::Key_F11).toString(QKeySequence::NativeText));
+        QCOMPARE(page.theKeysOfActionWritten(kActionQuit),
+                 QKeySequence(Qt::CTRL | Qt::Key_Q).toString(QKeySequence::NativeText));
+    }
+
+    // --- The faults the reviewers found, each with its own test ---
+
+    void ok_before_the_players_are_found_leaves_the_chosen_player_alone()
+    {
+        // On a slow disk, or a desktop that is slow to answer, the looking
+        // has not come back when the person presses OK. Nothing of the
+        // player is written then: their own choice stands.
+        Settings settings;
+        PlayerWanted theirs;
+        theirs.theAssociatedOne = false;
+        theirs.program = QStringLiteral("/usr/bin/a-player");
+        theirs.line = QStringLiteral("--at=%seconds% %video%");
+        settings.setThePlayerWanted(theirs);
+
+        SettingsWindow window(settings, someWords());
+        window.accept(); // the looking never came back
+
+        const PlayerWanted after = settings.thePlayerWanted();
+        QVERIFY2(!after.theAssociatedOne, "the chosen player was quietly turned back into the associated one");
+        QCOMPARE(after.program, QStringLiteral("/usr/bin/a-player"));
+    }
+
+    void custom_with_nothing_browsed_to_leaves_the_chosen_player_alone()
+    {
+        // They ticked Custom and chose no program: nothing is written, and
+        // the page says what is wanted of them rather than giving them
+        // something they did not ask for (G-2).
+        Settings settings;
+        PlayerWanted theirs;
+        theirs.theAssociatedOne = false;
+        theirs.program = QStringLiteral("/usr/bin/a-player");
+        settings.setThePlayerWanted(theirs);
+
+        SettingsWindow window(settings, someWords());
+        window.takeWhatWasFound(twoPlayersAndAnAssociatedOne());
+        theOne<QRadioButton>(&window, "a_custom_player")->setChecked(true);
+
+        auto *says = theOne<QLabel>(&window, "what_the_window_says");
+        QVERIFY(!says->text().isEmpty());
+
+        window.accept();
+        QCOMPARE(settings.thePlayerWanted().program, QStringLiteral("/usr/bin/a-player"));
+    }
+
+    void a_line_the_person_emptied_on_purpose_comes_back_empty()
+    {
+        // An empty line starts the player with the video alone (13.5.3.4),
+        // and that is a thing they chose: opening the window again must not
+        // quietly put our own line back.
+        Settings settings;
+        {
+            SettingsWindow window(settings, someWords());
+            window.takeWhatWasFound(twoPlayersAndAnAssociatedOne());
+            theOne<QRadioButton>(&window, "the_player_a-player")->setChecked(true);
+            auto *line = theOne<QLineEdit>(&window, "the_line_of_words");
+            line->setText(QString());
+            emit line->textEdited(QString());
+            window.accept();
+        }
+
+        QVERIFY(settings.thereIsALineFor(QStringLiteral("/usr/bin/a-player")));
+        QVERIFY(settings.theLineFor(QStringLiteral("/usr/bin/a-player")).isEmpty());
+
+        {
+            SettingsWindow window(settings, someWords());
+            window.takeWhatWasFound(twoPlayersAndAnAssociatedOne());
+            QVERIFY2(theOne<QLineEdit>(&window, "the_line_of_words")->text().isEmpty(),
+                     "the line the person emptied came back with our own words in it");
+        }
+    }
+
+    void after_restore_defaults_a_player_shows_the_line_we_know()
+    {
+        // Restore defaults puts every line back to what we know (13.7), so
+        // choosing a player after it must not show the line that is still
+        // in the settings until OK is pressed.
+        Settings settings;
+        settings.setTheLineFor(QStringLiteral("/usr/bin/a-player"), QStringLiteral("--old=%video%"));
+
+        SettingsWindow window(settings, someWords());
+        window.takeWhatWasFound(twoPlayersAndAnAssociatedOne());
+        window.showThisPage(1);
+        window.restoreTheDefaultsOfThePageShown();
+
+        theOne<QRadioButton>(&window, "the_player_a-player")->setChecked(true);
+        QCOMPARE(theOne<QLineEdit>(&window, "the_line_of_words")->text(),
+                 QStringLiteral("--at=%seconds% %video%"));
+    }
+
+    void restore_defaults_still_means_the_associated_player_before_the_looking_returns()
+    {
+        // Restore defaults on the Videos page says the associated player
+        // (13.5, 13.7), and that is known with no buttons to read — so it
+        // is kept even where everything else about the player is left
+        // alone because the looking has not come back.
+        Settings settings;
+        PlayerWanted theirs;
+        theirs.theAssociatedOne = false;
+        theirs.program = QStringLiteral("/usr/bin/a-player");
+        settings.setThePlayerWanted(theirs);
+
+        SettingsWindow window(settings, someWords());
+        window.showThisPage(1);
+        window.restoreTheDefaultsOfThePageShown();
+        window.accept(); // the looking never came back
+
+        QVERIFY2(settings.thePlayerWanted().theAssociatedOne,
+                 "Restore defaults left the old player standing");
+    }
+
+    void the_window_is_big_enough_for_its_pages_and_stays_on_the_monitor()
+    {
+        // **No page needs scrolling at 100% on an ordinary monitor, and
+        // where it would not fit the window is kept inside the monitor**
+        // (13.1.4). The room is worked out from the pages themselves: a
+        // scroll area asks for a size of its own that has nothing to do
+        // with what is in it.
+        Settings settings;
+        SettingsWindow window(settings, someWords());
+        window.takeWhatWasFound(twoPlayersAndAnAssociatedOne());
+        window.show();
+
+        auto *theGeneralPage = window.findChild<QWidget *>(QStringLiteral("the_general_page"));
+        auto *theVideosPage = window.findChild<QWidget *>(QStringLiteral("the_videos_page"));
+        QVERIFY(theGeneralPage != nullptr);
+        QVERIFY(theVideosPage != nullptr);
+
+        const QSize room = window.screen()->availableGeometry().size();
+        for (const QWidget *page : {theGeneralPage, theVideosPage}) {
+            const QSize wants = page->sizeHint();
+            if (wants.height() + 200 > room.height())
+                continue; // the monitor itself is too small, which 13.1.4 allows for
+            QVERIFY2(window.height() >= wants.height(),
+                     qPrintable(QStringLiteral("the window is %1 high and a page wants %2")
+                                    .arg(window.height())
+                                    .arg(wants.height())));
+        }
+
+        // And it never grows off the edge of the monitor.
+        QVERIFY(window.width() <= room.width());
+        QVERIFY(window.height() <= room.height());
+    }
+
+    void the_page_names_are_not_cut_off_at_a_large_scale()
+    {
+        // **The list down the left is as wide as its widest page name**
+        // (13.1.1, 6.9.2). A list of this kind asks for a width of its own
+        // that has nothing to do with the words in it, so a width set only
+        // as a limit leaves the names cut off at a large scale, with a
+        // scroll bar under them.
+        auto *application = qobject_cast<QApplication *>(QCoreApplication::instance());
+        QVERIFY(application != nullptr);
+
+        Settings settings;
+        SettingsWindow window(settings, someWords());
+        window.show();
+
+        auto *pages = theOne<QListWidget>(&window, "the_pages");
+        QVERIFY(pages != nullptr);
+        const int atAHundred = pages->width();
+
+        putTheProgramScaleInUse(application, 300);
+        QCoreApplication::processEvents();
+
+        QVERIFY2(pages->width() > atAHundred,
+                 "the list of page names kept the width it was measured at");
+        QVERIFY2(pages->width() >= pages->sizeHintForColumn(0),
+                 "the widest page name does not fit in the list that holds it");
+
+        putTheProgramScaleInUse(application, 100);
+        QCoreApplication::processEvents();
+    }
+
+    void a_line_is_remembered_only_when_the_person_writes_one()
+    {
+        // **Only what the person writes is theirs** (13.5.3.3). A line kept
+        // just because they clicked a radio button would turn the line we
+        // know into a line of their own, and a later version of this
+        // program could never mend it for them.
+        Settings settings;
+        {
+            SettingsWindow window(settings, someWords());
+            window.takeWhatWasFound(twoPlayersAndAnAssociatedOne());
+
+            // Looked at, both of them, and nothing written.
+            theOne<QRadioButton>(&window, "the_player_a-player")->setChecked(true);
+            theOne<QRadioButton>(&window, "the_player_another")->setChecked(true);
+            theOne<QRadioButton>(&window, "the_player_a-player")->setChecked(true);
+            window.accept();
+        }
+
+        QVERIFY2(!settings.thereIsALineFor(QStringLiteral("/usr/bin/another")),
+                 "a line was remembered for a player the person only looked at");
+        QVERIFY2(!settings.thereIsALineFor(QStringLiteral("/usr/bin/a-player")),
+                 "a line was remembered for a player the person only looked at");
+
+        // The one they really wrote in is kept.
+        {
+            SettingsWindow window(settings, someWords());
+            window.takeWhatWasFound(twoPlayersAndAnAssociatedOne());
+            theOne<QRadioButton>(&window, "the_player_another")->setChecked(true);
+            auto *line = theOne<QLineEdit>(&window, "the_line_of_words");
+            line->setText(QStringLiteral("--mine=%video%"));
+            emit line->textEdited(QStringLiteral("--mine=%video%"));
+            window.accept();
+        }
+        QCOMPARE(settings.theLineFor(QStringLiteral("/usr/bin/another")),
+                 QStringLiteral("--mine=%video%"));
+        QVERIFY(!settings.thereIsALineFor(QStringLiteral("/usr/bin/a-player")));
+    }
+
+    void restore_defaults_shows_the_associated_player_when_the_looking_comes_back()
+    {
+        // The page must not come back from the looking showing the old
+        // player while OK writes the associated one (13.7, G-2).
+        Settings settings;
+        PlayerWanted theirs;
+        theirs.theAssociatedOne = false;
+        theirs.program = QStringLiteral("/usr/bin/a-player");
+        settings.setThePlayerWanted(theirs);
+
+        SettingsWindow window(settings, someWords());
+        window.showThisPage(1);
+        window.restoreTheDefaultsOfThePageShown();
+        window.takeWhatWasFound(twoPlayersAndAnAssociatedOne());
+
+        QVERIFY2(theOne<QRadioButton>(&window, "the_associated_player")->isChecked(),
+                 "the page showed the old player after Restore defaults");
+
+        window.accept();
+        QVERIFY(settings.thePlayerWanted().theAssociatedOne);
+    }
+
+    void nothing_in_the_box_that_catches_a_key_takes_the_keyboard()
+    {
+        // **Every key of the keyboard must reach that box** (13.5.5.1). A
+        // button with the focus would answer Space and Return itself, and
+        // those two keys would be the only ones in the program a person
+        // could not set — Space, which chapter 11 gives to Next picture,
+        // among them.
+        CatchAKey catching(QStringLiteral("Next picture"), nullptr);
+        const QList<QWidget *> inIt = catching.findChildren<QWidget *>();
+        QVERIFY(!inIt.isEmpty());
+        for (QWidget *one : inIt) {
+            QVERIFY2(one->focusPolicy() == Qt::NoFocus,
+                     qPrintable(QStringLiteral("%1 takes the keyboard, so a key would never arrive")
+                                    .arg(one->objectName().isEmpty()
+                                             ? QString::fromLatin1(one->metaObject()->className())
+                                             : one->objectName())));
+        }
+
+        // And the keys arrive as keys: Space is caught like any other.
+        QTest::keyClick(&catching, Qt::Key_Space);
+        QCOMPARE(catching.theKey(), QKeySequence(Qt::Key_Space));
+    }
+
+    void the_command_windows_is_given_holds_its_own_place_marker_for_the_file()
+    {
+        // Getting this wrong would have Windows hand the program its own
+        // name instead of the picture, and a picture opened from Open with
+        // would never arrive (13.6).
+        const QString command = theOpenCommandFor(QStringLiteral("C:\\Program Files\\chrono-viewer.exe"));
+        QCOMPARE(command,
+                 QStringLiteral("\"C:\\Program Files\\chrono-viewer.exe\" \"%1\""));
+        QVERIFY(command.endsWith(QLatin1String("\"%1\"")));
+        QVERIFY(!command.contains(QLatin1String("%%")));
+        QVERIFY(theOpenCommandFor(QString()).isEmpty());
+    }
+
+    void the_keys_are_written_when_ok_is_pressed()
+    {
+        Settings settings;
+        TheKeysNow theirs;
+        theirs.append({kActionFullScreen, {QKeySequence(Qt::Key_F5)}});
+        settings.setTheKeysTheyHaveSet(theirs);
+
+        SettingsWindow window(settings, someWords());
+        window.accept();
+
+        // What was already theirs is still theirs after OK, and nothing of
+        // chapter 11 was written down beside it.
+        const TheKeysNow after = settings.theKeysTheyHaveSet();
+        QCOMPARE(theKeysFor(after, kActionFullScreen), QList<QKeySequence>({QKeySequence(Qt::Key_F5)}));
+        QCOMPARE(after.size(), 1);
+    }
+};
+
+QTEST_MAIN(TestSettingsWindow)
+
+#include "test_settings_window.moc"

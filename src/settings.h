@@ -1,0 +1,284 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+// Chrono Viewer, a picture viewer.
+// Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
+//
+// This program is free software: you can redistribute it and/or modify it
+// under the terms of the GNU Affero General Public License version 3 as
+// published by the Free Software Foundation.
+//
+// This program is distributed in the hope that it will be useful, but
+// WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero
+// General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+#pragma once
+
+#include "folder_order.h"
+#include "player_line.h"
+#include "shortcuts.h"
+#include "theme.h"
+#include "update_check.h"
+#include "view_scale.h"
+
+#include <QDateTime>
+#include <QRect>
+#include <QString>
+#include <QByteArray>
+#include <QStringList>
+
+#include <memory>
+
+// --- Version ------------------------------------------------------------
+// settings.h 1.0.11
+
+// --- Version history ----------------------------------------------------
+// v1.0.11: The language the program speaks
+// v1.0.10: Every radio button has its own command line, Custom and the associated player included
+// v1.0.9: Every line the person wrote, for the player a video is really started in
+// v1.0.8: A run may be started without reading the file, and the kind of video last played is gone
+// v1.0.7: How many recent are kept, Loop images, sub-folders, the last folders, and where each window was left
+// v1.0.6: Every setting of the settings window: the scale, the update check, the player and the keys
+// v1.0.5: File > Recent, one rule for a yes-or-no, and whether a write worked
+// v1.0.4: The theme the person chose
+// v1.0.3: The view's settings are kept under "view", since "General" is reserved
+// v1.0.2: What a picture opens at, and whether the wheel zooms
+// v1.0.1: What the folder is sorted on, and the edges that step through it
+// v1.0.0: Initial release
+
+class QSettings;
+
+// What the window was last left like. It is remembered, but it is not a
+// setting: it stands in no page of the settings dialog (13.9).
+struct WindowState
+{
+    bool remembered = false;
+    bool maximised = false;
+    QRect normalGeometry;
+    QString screenName;
+};
+
+// Everything the program remembers, in the machine's own place for a
+// program's settings, under the organisation Chrono and the program
+// Chrono Viewer (13.2). A test, and the check at release time, may be given
+// a settings file of their own by naming it in the environment (13.2.1).
+class Settings
+{
+public:
+    // The name of the environment variable of 13.2.1.
+    static const char *settingsFileVariable();
+
+    // **Whether this run reads the settings file at all.** `--reset` starts
+    // the program on the defaults without reading it (5.9); the file itself
+    // is left exactly as it is, and this run writes to it when it closes as
+    // any run does.
+    enum class Reading {
+        TheFile,
+        NothingAtAll,
+    };
+
+    explicit Settings(Reading reading = Reading::TheFile);
+    ~Settings();
+
+    Settings(const Settings &) = delete;
+    Settings &operator=(const Settings &) = delete;
+
+    // False when the file is damaged or comes from a newer version and
+    // cannot be read: every value then falls back to its default, and the
+    // program still starts (13.8). It says what the **file** is, and not
+    // what this run chose to do with it: after `--reset` on a file that is
+    // perfectly good, this is still true.
+    bool couldBeRead() const;
+
+    // Writes out what has been set, now, and says whether it worked.
+    // Everything here is written by itself soon enough, and by the
+    // destructor; this is for the deliberate acts whose result the person is
+    // waiting to see, and for finding out that the file cannot be written at
+    // all (14.7).
+    bool writeOutNow();
+
+    // Why it could not be written, in the system's own words — "Permission
+    // denied", "No space left on device" — or nothing where the system does
+    // not say. Qt itself only says that it failed, so the file is asked.
+    QString whyItCouldNotBeWritten() const;
+
+    WindowState windowState() const;
+    void setWindowState(const WindowState &state);
+
+    // What the folder is sorted on, and which way. Remembered, but not a
+    // setting of any page: it is what the person last did (13.9). By name,
+    // upwards, is what a machine that has never run this program starts
+    // with (8.2.0).
+    FolderSort folderSort() const;
+    SortDirection folderSortDirection() const;
+    void setFolderOrder(FolderSort sort, SortDirection direction);
+
+    // Whether the status bar is shown. Remembered always (6.4), and the
+    // setting of 13.3.
+    bool showTheStatusBar() const;
+    void setShowTheStatusBar(bool showing);
+
+    // The theme the person chose: Light, Dark or Follow the system (6.7).
+    // A setting of the General page (13.3), and Follow the system is what a
+    // machine that has never run this program starts with.
+    Theme theme() const;
+    void setTheme(Theme chosen);
+
+    // **How many pictures File > Recent holds** (6.5.9.2), in the one place
+    // that says so: the window keeps its own list while the program runs
+    // and holds it to this. The person sets it on the General page, from
+    // none at all to ninety-nine; ten is what a machine that has never run
+    // this program starts with.
+    static constexpr int kFewestRecentKept = 0;
+    static constexpr int kMostRecentKept = 99;
+    static constexpr int kRecentKeptToBeginWith = 10;
+    int howManyRecentAreKept() const;
+    void setHowManyRecentAreKept(int howMany);
+
+    // The last ten pictures of File > Recent, newest first, by their whole
+    // path (6.5.9.2). Remembered, but not a setting of any page (13.9).
+    QStringList recentPictures() const;
+    void setRecentPictures(const QStringList &paths);
+
+    // Whether they are kept at all. Turned off, nothing is added any more
+    // and File > Recent is empty and greyed (13.3).
+    bool keepTheRecentPictures() const;
+    void setKeepTheRecentPictures(bool keeping);
+
+    // What a picture opens at, and the percentage for the choice that asks
+    // for one (7.1). A setting of the General page (13.3).
+    HowAPictureOpens howPicturesOpen() const;
+    int theirOwnPercentage() const;
+    void setHowPicturesOpen(HowAPictureOpens how, int theirPercentage);
+
+    // The wheel zooms; set the other way it goes to the next and previous
+    // picture (13.3, 19.5).
+    bool theWheelZooms() const;
+    void setTheWheelZooms(bool it);
+
+    // Step through the folder by clicking the edges of the picture (7.11).
+    // A setting of the General page, on to begin with (13.3).
+    bool stepByClickingTheEdges() const;
+    void setStepByClickingTheEdges(bool on);
+
+
+    // **How large the program draws itself**, as a percentage, where 100%
+    // means the size the desktop itself uses (6.9.1). A setting of the
+    // General page, and one of the two that do not wait for OK (13.7.2).
+    int programScale() const;
+    void setProgramScale(int percent);
+
+    // **The language the program speaks** (13.3): the code of one of the
+    // languages that ship (languages.h). It starts as the system's own when
+    // we ship it, and English otherwise, and it takes effect at the next
+    // start.
+    QString language() const;
+    void setLanguage(const QString &code);
+
+    // Whether the window's place and size are remembered at all (13.3).
+    // Turned off, the window opens at 6.6.1 every time.
+    bool rememberTheWindow() const;
+    void setRememberTheWindow(bool remembering);
+
+    // How often the program asks by itself whether there is a newer version
+    // (16.8.2). A setting of the General page.
+    HowOftenToCheck howOftenToCheck() const;
+    void setHowOftenToCheck(HowOftenToCheck how);
+
+    // **When the last check got an answer it could read** (16.8.2), from
+    // which the next one is counted. Remembered, but not a setting of any
+    // page (13.9). A time that is missing, unreadable or in the future
+    // counts as never having checked, and that is the answer this gives
+    // (16.8.2.4).
+    QDateTime whenTheLastCheckWasAnswered() const;
+    void setWhenTheLastCheckWasAnswered(const QDateTime &when);
+
+    // Whether the program has ever run on this machine, which is what
+    // 16.8.2.1 waits for: a machine that has never run it does not ask
+    // until the second start.
+    bool theProgramHasRunHere() const;
+    void setTheProgramHasRunHere(bool ithas);
+
+    // The newest version already told about, so it is said once and not at
+    // every start (16.8.5). Remembered, not a setting (13.9).
+    QString theNewestAlreadyToldAbout() const;
+    void setTheNewestAlreadyToldAbout(const QString &version);
+
+    // **Which player starts a video, and the line of words it is given**
+    // (13.5, 12.7). The associated player is what a machine that has never
+    // run this program starts with (13.5.1.1).
+    PlayerWanted thePlayerWanted() const;
+    void setThePlayerWanted(const PlayerWanted &wanted);
+
+    // The line of words the person wrote for **one radio button of the
+    // Videos page** (12.7.3.5): a player found by name is named by its own
+    // whole path, so two players, or two copies of one player in different
+    // places, keep their own lines, and the associated player and Custom
+    // are named by `whichLineBelongsTo`. Nothing where they never wrote
+    // one.
+    QString theLineFor(const QString &program) const;
+    void setTheLineFor(const QString &program, const QString &line);
+
+    // **Whether a line was ever written for this player at all**, which is
+    // not the same question as whether it is empty: an empty line they
+    // wrote on purpose starts the player with the video alone (13.5.3.4).
+    bool thereIsALineFor(const QString &program) const;
+
+    // Every line the person has written, for Restore defaults on the Videos
+    // page (13.7): they all go, and the fields fill again with what we know.
+    void forgetEveryLine();
+
+    // **The keys the person has set** (11.1, 13.9), each action under a
+    // name a machine reads. An action that is not in the answer answers to
+    // what chapter 11 lists; one that is in it with no keys answers to
+    // nothing, which is allowed (11.1.3).
+    TheKeysNow theKeysTheyHaveSet() const;
+    void setTheKeysTheyHaveSet(const TheKeysNow &keys);
+
+    // Every key the person has set is forgotten, which is what Restore
+    // defaults on the Keyboard shortcuts page does (13.5.5.3).
+    void forgetEveryKeyTheySet();
+
+    // **Go round at the ends**: at the last picture, next goes to the
+    // first, and the other way about. A setting of the General page, off to
+    // begin with. With it on there is no dead end, so both arrows always
+    // show and the end-of-folder message is never said.
+    bool loopImages() const;
+    void setLoopImages(bool looping);
+
+    // **Whether a folder is opened with everything below it**, which is the
+    // checkbox in the folder picker. Remembered between times, so the
+    // picker opens with the person's last answer already ticked.
+    bool includeSubFolders() const;
+    void setIncludeSubFolders(bool including);
+
+    // **The last folder a program was picked from**, so that Browse on the
+    // Videos page opens where this person keeps their players rather than
+    // at the place the program happens to have been started from.
+    QString theLastProgramFolder() const;
+    void setTheLastProgramFolder(const QString &folder);
+
+    // **The last folder the person picked**, so that the picker opens there
+    // when no picture is open — started from the menu, say, where there is
+    // no folder to go on.
+    QString theLastFolderPicked() const;
+    void setTheLastFolderPicked(const QString &folder);
+
+    // **Where a window of this program was left**, by a name of our own:
+    // every window of the program remembers its location and size, not only
+    // the picture window. Qt's own `saveGeometry` bytes, which carry the
+    // monitor with them, so nothing of this has to be worked out here.
+    // Nothing where that window has never been moved.
+    QByteArray theGeometryOf(const QString &window) const;
+    void setTheGeometryOf(const QString &window, const QByteArray &geometry);
+
+private:
+    std::unique_ptr<QSettings> m_settings;
+    bool m_couldBeRead = true;
+
+    // What the file itself is, which `--reset` does not change.
+    bool m_theFileCouldBeRead = true;
+};

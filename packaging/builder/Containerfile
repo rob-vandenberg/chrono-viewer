@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Chrono Viewer, a picture viewer.
+# Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
+#
+# --- Version ------------------------------------------------------------
+# Containerfile 1.0.0
+#
+# --- Version history ----------------------------------------------------
+# v1.0.0: Initial release
+#
+# The builder image of the Linux release (REQUIREMENTS.md 17.1.1, D-002): a deliberately old system, Ubuntu 22.04,
+# with everything a build needs that the system does not have. Made once by build-release.sh and made again only
+# when this file or builder_setup.sh changes: the image's name carries a checksum of both.
+FROM docker.io/library/ubuntu:22.04
+COPY builder_setup.sh /setup/builder_setup.sh
+RUN bash /setup/builder_setup.sh

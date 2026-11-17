@@ -1,0 +1,16 @@
+<!--
+  SPDX-License-Identifier: AGPL-3.0-only
+
+  Chrono Viewer, a picture viewer.
+  Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
+
+  The program's own icon, built into the program so that it is there
+  however the program was started: installed, from the build folder, or
+  from a folder copied to another machine. The same one file is installed
+  for the menu and the file manager by the packaging (17.0).
+-->
+<RCC>
+    <qresource prefix="/">
+        <file alias="chrono-viewer.svg">icons/chrono-viewer.svg</file>
+    </qresource>
+</RCC>

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  SPDX-License-Identifier: AGPL-3.0-only
+  Chrono Viewer, a picture viewer.
+  Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
+
+  What a software centre shows about Chrono Viewer, and how it knows the
+  program is installed (REQUIREMENTS.md 17.1).
+-->
+<component type="desktop-application">
+  <id>io.github.rob_vandenberg.chrono_viewer</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>AGPL-3.0-only</project_license>
+  <name>Chrono Viewer</name>
+  <summary>A picture viewer that starts the video at a thumbnail's moment</summary>
+  <developer id="io.github.rob_vandenberg">
+    <name>Rob Vandenberg</name>
+  </developer>
+  <description>
+    <p>
+      Chrono Viewer is a picture viewer: open pictures, zoom, go through a folder, and look at them full screen.
+      It also opens the formats other viewers refuse, such as Photoshop and GIMP files.
+    </p>
+    <p>
+      On top of that, a double-click on a thumbnail of a thumbnail sheet starts the video at the moment that
+      thumbnail was taken from.
+    </p>
+  </description>
+  <launchable type="desktop-id">chrono-viewer.desktop</launchable>
+  <url type="homepage">https://github.com/rob-vandenberg/chrono-viewer</url>
+  <categories>
+    <category>Graphics</category>
+    <category>Viewer</category>
+  </categories>
+  <content_rating type="oars-1.1"/>
+</component>

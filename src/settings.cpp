@@ -1,0 +1,800 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+// Chrono Viewer, a picture viewer.
+// Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
+//
+// This program is free software: you can redistribute it and/or modify it
+// under the terms of the GNU Affero General Public License version 3 as
+// published by the Free Software Foundation.
+//
+// This program is distributed in the hope that it will be useful, but
+// WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero
+// General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+#include "settings.h"
+
+#include "languages.h"
+
+#include "program_scale.h"
+
+#include <QFile>
+#include <QFileInfo>
+#include <QKeySequence>
+#include <QSettings>
+#include <QTemporaryFile>
+
+// --- Version ------------------------------------------------------------
+// settings.cpp 1.0.12
+
+// --- Version history ----------------------------------------------------
+// v1.0.12: The language the program speaks
+// v1.0.11: Every radio button has its own command line, Custom and the associated player included
+// v1.0.10: Every line the person wrote, for the player a video is really started in
+// v1.0.9: A run may be started without reading the file, and the kind of video last played is gone
+// v1.0.8: How many recent are kept, Loop images, sub-folders, the last folders, and where each window was left
+// v1.0.7: Every setting of the settings window: the scale, the update check, the player and the keys
+// v1.0.6: A write that failed once can work again, and the folder is asked why
+// v1.0.5: File > Recent, one rule for a yes-or-no, and whether a write worked
+// v1.0.4: The theme the person chose
+// v1.0.3: The view's settings are kept under "view", since "General" is reserved
+// v1.0.2: What a picture opens at, and whether the wheel zooms
+// v1.0.1: What the folder is sorted on, and the edges that step through it
+// v1.0.0: Initial release
+
+namespace {
+
+// The keys a machine reads are deliberately not translatable (16.7.4).
+constexpr auto kWindowMaximised = "window/maximised";
+constexpr auto kWindowGeometry = "window/normal_geometry";
+constexpr auto kWindowScreen = "window/screen";
+constexpr auto kFolderSort = "folder/sorted_on";
+constexpr auto kFolderDirection = "folder/sorted_which_way";
+// Not "general/...": `General` is a reserved section in Qt's own settings
+// files, and keys under it are kept at the top level or in a section called
+// `%General`. These belong to the view, so they say so.
+constexpr auto kStepByEdges = "view/step_by_clicking_the_edges";
+constexpr auto kHowPicturesOpen = "view/a_picture_opens_at";
+constexpr auto kTheirPercentage = "view/a_picture_opens_at_percentage";
+constexpr auto kTheWheelZooms = "view/the_wheel_zooms";
+constexpr auto kTheme = "view/theme";
+constexpr auto kShowTheStatusBar = "view/show_the_status_bar";
+constexpr auto kRecentPictures = "recent/pictures";
+
+// How long the list may be, and what belongs in it, in one place: a file
+// written by hand, or by an older version, is held to the same length as one
+// the program wrote itself.
+QStringList theLastOfThem(QStringList paths, int howMany)
+{
+    paths.removeAll(QString());
+    while (paths.size() > howMany)
+        paths.removeLast();
+    return paths;
+}
+constexpr auto kKeepTheRecent = "view/keep_the_recent_pictures";
+constexpr auto kProgramScale = "view/how_large_the_program_draws_itself";
+constexpr auto kLanguage = "general/language";
+constexpr auto kRememberTheWindow = "window/remember_where_it_was";
+constexpr auto kHowOftenToCheck = "update/how_often_to_check";
+constexpr auto kLastAnsweredCheck = "update/when_the_last_check_was_answered";
+constexpr auto kHasRunHere = "update/the_program_has_run_here";
+constexpr auto kNewestToldAbout = "update/the_newest_already_told_about";
+constexpr auto kTheAssociatedPlayer = "videos/the_associated_player";
+constexpr auto kThePlayer = "videos/the_player";
+constexpr auto kTheLines = "videos/the_lines_of_words";
+constexpr auto kTheChoiceWasCustom = "videos/the_choice_was_custom";
+
+// Every key the person has set stands under this and the action's own name
+// (13.9). A name a machine reads, so it is deliberately not translatable
+// (16.7.4).
+constexpr auto kKeysOfActions = "keys";
+
+constexpr auto kHowManyRecent = "view/how_many_recent_are_kept";
+constexpr auto kLoopImages = "view/loop_images";
+constexpr auto kIncludeSubFolders = "folder/include_sub_folders";
+constexpr auto kLastFolderPicked = "folder/the_last_folder_picked";
+constexpr auto kLastProgramFolder = "videos/the_last_program_folder";
+// Every window of the program keeps its own geometry under this and a name
+// of our own.
+constexpr auto kWindowsOwnGeometry = "windows";
+
+
+// Reading a yes-or-no, in the one place that says how. A value of the wrong
+// kind, or one nobody wrote on purpose, falls back to the default and is not
+// a fault (13.8); a file written by hand may say it in words, so "false" and
+// "0" are understood as well as a real yes-or-no.
+bool theAnswerTo(const QSettings &settings, const char *key, bool byDefault)
+{
+    const QVariant value = settings.value(QLatin1String(key), byDefault);
+    if (value.typeId() == QMetaType::Bool)
+        return value.toBool();
+
+    const QString written = value.toString().trimmed().toLower();
+    if (written == QLatin1String("true") || written == QLatin1String("1"))
+        return true;
+    if (written == QLatin1String("false") || written == QLatin1String("0"))
+        return false;
+    return byDefault;
+}
+
+} // namespace
+
+const char *Settings::settingsFileVariable()
+{
+    return "CHRONO_VIEWER_SETTINGS";
+}
+
+namespace {
+
+// **The one place the settings are opened.** The machine's own place for a
+// program's settings (13.2), or the file a test or the check at release time
+// was given in the environment (13.2.1). A write that has to start again
+// opens them the same way, so that it reads and writes exactly where the
+// first one did.
+std::unique_ptr<QSettings> openTheSettings()
+{
+    const QString fileFromEnvironment = qEnvironmentVariable(Settings::settingsFileVariable());
+    if (!fileFromEnvironment.isEmpty())
+        return std::make_unique<QSettings>(fileFromEnvironment, QSettings::IniFormat);
+    return std::make_unique<QSettings>();
+}
+
+} // namespace
+
+Settings::Settings(Reading reading)
+    : m_settings(openTheSettings())
+{
+    m_theFileCouldBeRead = m_settings->status() == QSettings::NoError;
+
+    // **`--reset` reads nothing** (5.9), which leaves every value at its
+    // default for this run — the same thing a damaged file does (13.8) —
+    // while the file on the disk is left exactly as it was.
+    m_couldBeRead = m_theFileCouldBeRead && reading == Reading::TheFile;
+}
+
+Settings::~Settings() = default;
+
+bool Settings::couldBeRead() const
+{
+    return m_theFileCouldBeRead;
+}
+
+bool Settings::writeOutNow()
+{
+    m_settings->sync();
+    if (m_settings->status() == QSettings::NoError)
+        return true;
+
+    // **Qt never takes an access error back.** Measured with Qt 6.10.2 on
+    // this machine: once a write has failed, `QSettings::status()` says so
+    // for ever — even after a later write has really reached the disk, which
+    // the same measurement showed it does. Asked again, it would have the
+    // program say the writing failed when it worked, so Retry would ask the
+    // same question for ever and the only way out of it would be Ignore,
+    // which loses the settings (14.7.1).
+    //
+    // So a settings object that has failed is replaced by a fresh one
+    // holding exactly the same values — every key we hold, with the values
+    // we hold, which is what has to reach the disk — and that one answers
+    // for itself. Nothing new is written and nothing is invented: the write
+    // and the verdict on it are the same act.
+    // **Opened exactly as the first one was**, and this matters: an object
+    // built on the file alone would not read the machine's own settings,
+    // where a machine has any, and every one of those keys would then look
+    // like something of this person's that was missing — and would be
+    // copied into their own file. Opened the same way, both see the same
+    // thing and nothing of the machine's is ever written here.
+    auto fresh = openTheSettings();
+
+    // Only what the fresh one does not already have. Qt hands both objects
+    // the same picture of the file, so in the ordinary way nothing at all is
+    // copied — and a value still waiting to be written is copied, which is
+    // what has to reach the disk. Copying every key instead would write
+    // back a key another copy of the program had changed meanwhile.
+    const QStringList keys = m_settings->allKeys();
+    for (const QString &key : keys) {
+        const QVariant ours = m_settings->value(key);
+        if (fresh->value(key) != ours)
+            fresh->setValue(key, ours);
+    }
+
+    fresh->sync();
+    const bool itWorked = fresh->status() == QSettings::NoError;
+    m_settings = std::move(fresh);
+    return itWorked;
+}
+
+QString Settings::whyItCouldNotBeWritten() const
+{
+    // Qt says only that it failed, so the file itself is asked for the
+    // reason. This runs on the thread that draws, but only when a write has
+    // already failed and a question is about to be put to the person, so
+    // nobody is kept waiting by it.
+    const QString name = m_settings->fileName();
+
+    // The file itself, where it is there and will not have us. Opening for
+    // appending would **make** the file if it were not there, and asking
+    // why something failed may not leave a file behind (1.4.3).
+    QFile file(name);
+    if (file.exists() && !file.open(QIODevice::Append))
+        return file.errorString();
+
+    // **The usual reason is the folder's, not the file's**: a home that is
+    // read only lets the settings file itself open perfectly well. So the
+    // folder is asked — by making the kind of file Qt would make there,
+    // which takes itself away again at once. A disk with no room may answer
+    // that it can make an empty file, and then there is no reason to give
+    // and the program's own sentence stands alone, which 14.4 allows for.
+    QTemporaryFile askingTheFolder(QFileInfo(name).absolutePath()
+                                   + QLatin1String("/chrono-viewer-XXXXXX"));
+    if (!askingTheFolder.open())
+        return askingTheFolder.errorString();
+    return QString();
+}
+
+WindowState Settings::windowState() const
+{
+    WindowState state;
+    if (!m_couldBeRead)
+        return state;
+
+    const QVariant geometry = m_settings->value(QLatin1String(kWindowGeometry));
+    if (!geometry.canConvert<QRect>())
+        return state;
+
+    const QRect rect = geometry.toRect();
+    if (!rect.isValid() || rect.isEmpty())
+        return state;
+
+    state.remembered = true;
+    state.normalGeometry = rect;
+    state.maximised = m_settings->value(QLatin1String(kWindowMaximised), false).toBool();
+    state.screenName = m_settings->value(QLatin1String(kWindowScreen)).toString();
+    return state;
+}
+
+FolderSort Settings::folderSort() const
+{
+    if (!m_couldBeRead)
+        return FolderSort::Name;
+    return sortFromName(m_settings->value(QLatin1String(kFolderSort)).toString(),
+                        FolderSort::Name);
+}
+
+SortDirection Settings::folderSortDirection() const
+{
+    if (!m_couldBeRead)
+        return SortDirection::Ascending;
+    return directionFromName(m_settings->value(QLatin1String(kFolderDirection)).toString(),
+                             SortDirection::Ascending);
+}
+
+void Settings::setFolderOrder(FolderSort sort, SortDirection direction)
+{
+    m_settings->setValue(QLatin1String(kFolderSort), nameOfSort(sort));
+    m_settings->setValue(QLatin1String(kFolderDirection), nameOfDirection(direction));
+    m_settings->sync();
+}
+
+bool Settings::showTheStatusBar() const
+{
+    if (!m_couldBeRead)
+        return true;
+    return theAnswerTo(*m_settings, kShowTheStatusBar, true);
+}
+
+void Settings::setShowTheStatusBar(bool showing)
+{
+    m_settings->setValue(QLatin1String(kShowTheStatusBar), showing);
+    m_settings->sync();
+}
+
+QStringList Settings::recentPictures() const
+{
+    if (!m_couldBeRead)
+        return {};
+
+    // A damaged value is no list at all, and that is not a fault: the list
+    // is a convenience, never something the program needs (13.8).
+    const QVariant value = m_settings->value(QLatin1String(kRecentPictures));
+    return theLastOfThem(value.toStringList(), howManyRecentAreKept());
+}
+
+void Settings::setRecentPictures(const QStringList &paths)
+{
+    // **No `sync()` here, deliberately.** The window keeps this list while
+    // the program runs and calls this once, when it closes, so there is
+    // nothing to force out: `setValue` changes what Qt holds in memory, and
+    // Qt and the `QSettings` destructor write it out. Clear writes through
+    // the same way and is carried by the same two.
+    //
+    // A `sync()` here would take the file's lock, re-read it and write it
+    // out, and it would do that on the thread that draws the window
+    // (1.4.2, OR-5). The one caller that must not wait for that — Clear —
+    // asks for it itself, with `writeOutNow`.
+    m_settings->setValue(QLatin1String(kRecentPictures), theLastOfThem(paths, howManyRecentAreKept()));
+}
+
+bool Settings::keepTheRecentPictures() const
+{
+    if (!m_couldBeRead)
+        return true;
+    return theAnswerTo(*m_settings, kKeepTheRecent, true);
+}
+
+void Settings::setKeepTheRecentPictures(bool keeping)
+{
+    m_settings->setValue(QLatin1String(kKeepTheRecent), keeping);
+    m_settings->sync();
+}
+
+Theme Settings::theme() const
+{
+    if (!m_couldBeRead)
+        return Theme::FollowTheSystem;
+    return themeFromName(m_settings->value(QLatin1String(kTheme)).toString(),
+                         Theme::FollowTheSystem);
+}
+
+void Settings::setTheme(Theme chosen)
+{
+    m_settings->setValue(QLatin1String(kTheme), nameOfTheme(chosen));
+    m_settings->sync();
+}
+
+HowAPictureOpens Settings::howPicturesOpen() const
+{
+    if (!m_couldBeRead)
+        return HowAPictureOpens::FitNeverEnlarging;
+    return howAPictureOpensFromName(m_settings->value(QLatin1String(kHowPicturesOpen)).toString(),
+                                    HowAPictureOpens::FitNeverEnlarging);
+}
+
+int Settings::theirOwnPercentage() const
+{
+    if (!m_couldBeRead)
+        return 100;
+    bool ok = false;
+    const int written = m_settings->value(QLatin1String(kTheirPercentage), 100).toInt(&ok);
+    if (!ok)
+        return 100;
+    // Any whole number within the limits of 7.2 (7.1.0.4).
+    return qBound(int(kSmallestZoom * 100), written, int(kLargestZoom * 100));
+}
+
+void Settings::setHowPicturesOpen(HowAPictureOpens how, int theirPercentage)
+{
+    m_settings->setValue(QLatin1String(kHowPicturesOpen), nameOfHowAPictureOpens(how));
+    m_settings->setValue(QLatin1String(kTheirPercentage), theirPercentage);
+    m_settings->sync();
+}
+
+bool Settings::theWheelZooms() const
+{
+    if (!m_couldBeRead)
+        return true;
+    return theAnswerTo(*m_settings, kTheWheelZooms, true);
+}
+
+void Settings::setTheWheelZooms(bool it)
+{
+    m_settings->setValue(QLatin1String(kTheWheelZooms), it);
+    m_settings->sync();
+}
+
+bool Settings::stepByClickingTheEdges() const
+{
+    if (!m_couldBeRead)
+        return true;
+    return theAnswerTo(*m_settings, kStepByEdges, true);
+}
+
+void Settings::setStepByClickingTheEdges(bool on)
+{
+    m_settings->setValue(QLatin1String(kStepByEdges), on);
+    m_settings->sync();
+}
+
+void Settings::setWindowState(const WindowState &state)
+{
+    if (!state.remembered)
+        return;
+
+    m_settings->setValue(QLatin1String(kWindowGeometry), state.normalGeometry);
+    m_settings->setValue(QLatin1String(kWindowMaximised), state.maximised);
+    m_settings->setValue(QLatin1String(kWindowScreen), state.screenName);
+    m_settings->sync();
+}
+
+QString Settings::language() const
+{
+    // **The system's own language when we ship it, English otherwise**, and
+    // the same for a file that names a language this copy does not ship.
+    const QStringList shipped = theLanguagesThatShip();
+    const QString toBeginWith = theLanguageToBeginWith(shipped, QLocale::system());
+    if (!m_couldBeRead)
+        return toBeginWith;
+    const QString written = m_settings->value(QLatin1String(kLanguage)).toString();
+    return shipped.contains(written) ? written : toBeginWith;
+}
+
+void Settings::setLanguage(const QString &code)
+{
+    m_settings->setValue(QLatin1String(kLanguage), code);
+    m_settings->sync();
+}
+
+int Settings::programScale() const
+{
+    if (!m_couldBeRead)
+        return kProgramScaleToBeginWith;
+
+    bool ok = false;
+    const int written = m_settings->value(QLatin1String(kProgramScale), kProgramScaleToBeginWith).toInt(&ok);
+    if (!ok)
+        return kProgramScaleToBeginWith;
+
+    // A file written by hand may say anything at all; the limits of 6.9.1
+    // are what the program draws itself at (13.8).
+    return programScaleHeldToItsLimits(written);
+}
+
+void Settings::setProgramScale(int percent)
+{
+    m_settings->setValue(QLatin1String(kProgramScale), programScaleHeldToItsLimits(percent));
+    m_settings->sync();
+}
+
+bool Settings::rememberTheWindow() const
+{
+    if (!m_couldBeRead)
+        return true;
+    return theAnswerTo(*m_settings, kRememberTheWindow, true);
+}
+
+void Settings::setRememberTheWindow(bool remembering)
+{
+    m_settings->setValue(QLatin1String(kRememberTheWindow), remembering);
+    m_settings->sync();
+}
+
+HowOftenToCheck Settings::howOftenToCheck() const
+{
+    if (!m_couldBeRead)
+        return HowOftenToCheck::Daily;
+    return howOftenFromName(m_settings->value(QLatin1String(kHowOftenToCheck)).toString(),
+                            HowOftenToCheck::Daily);
+}
+
+void Settings::setHowOftenToCheck(HowOftenToCheck how)
+{
+    m_settings->setValue(QLatin1String(kHowOftenToCheck), nameOfHowOften(how));
+    m_settings->sync();
+}
+
+QDateTime Settings::whenTheLastCheckWasAnswered() const
+{
+    if (!m_couldBeRead)
+        return QDateTime();
+
+    // Kept as text that says which part of the world it was written in, so
+    // that a machine whose clock moves, or whose settings travelled from
+    // another machine, is still read the same way. Anything that is not
+    // such a time counts as never having checked (16.8.2.4).
+    const QString written = m_settings->value(QLatin1String(kLastAnsweredCheck)).toString();
+    if (written.isEmpty())
+        return QDateTime();
+    return QDateTime::fromString(written, Qt::ISODate);
+}
+
+void Settings::setWhenTheLastCheckWasAnswered(const QDateTime &when)
+{
+    if (!when.isValid()) {
+        m_settings->remove(QLatin1String(kLastAnsweredCheck));
+    } else {
+        m_settings->setValue(QLatin1String(kLastAnsweredCheck),
+                             when.toOffsetFromUtc(when.offsetFromUtc()).toString(Qt::ISODate));
+    }
+    m_settings->sync();
+}
+
+bool Settings::theProgramHasRunHere() const
+{
+    if (!m_couldBeRead)
+        return false;
+    return theAnswerTo(*m_settings, kHasRunHere, false);
+}
+
+void Settings::setTheProgramHasRunHere(bool ithas)
+{
+    m_settings->setValue(QLatin1String(kHasRunHere), ithas);
+    m_settings->sync();
+}
+
+QString Settings::theNewestAlreadyToldAbout() const
+{
+    if (!m_couldBeRead)
+        return QString();
+    return m_settings->value(QLatin1String(kNewestToldAbout)).toString();
+}
+
+void Settings::setTheNewestAlreadyToldAbout(const QString &version)
+{
+    m_settings->setValue(QLatin1String(kNewestToldAbout), version);
+    m_settings->sync();
+}
+
+PlayerWanted Settings::thePlayerWanted() const
+{
+    PlayerWanted wanted;
+    if (!m_couldBeRead)
+        return wanted;
+
+    wanted.theAssociatedOne = theAnswerTo(*m_settings, kTheAssociatedPlayer, true);
+    wanted.program = m_settings->value(QLatin1String(kThePlayer)).toString();
+    wanted.itIsCustom = !wanted.theAssociatedOne && theAnswerTo(*m_settings, kTheChoiceWasCustom, false);
+
+    // A file that says a player is chosen but names none is read as the
+    // associated one: that is the choice that always works (13.8).
+    if (!wanted.theAssociatedOne && wanted.program.isEmpty()) {
+        wanted.theAssociatedOne = true;
+        wanted.itIsCustom = false;
+    }
+
+    // **Every radio button has its own line** (12.7.3.5), the associated
+    // player and Custom included, so the line is the chosen button's and is
+    // known here — whichever program a video is later started in.
+    const QString itsLine = whichLineBelongsTo(wanted);
+    wanted.line = theLineFor(itsLine);
+    wanted.itHasALineOfItsOwn = thereIsALineFor(itsLine);
+    return wanted;
+}
+
+void Settings::setThePlayerWanted(const PlayerWanted &wanted)
+{
+    m_settings->setValue(QLatin1String(kTheAssociatedPlayer), wanted.theAssociatedOne);
+    m_settings->setValue(QLatin1String(kThePlayer), wanted.theAssociatedOne ? QString() : wanted.program);
+    m_settings->setValue(QLatin1String(kTheChoiceWasCustom), !wanted.theAssociatedOne && wanted.itIsCustom);
+
+    // **A line is written only where there is one of the person's own**
+    // (13.5.3.3). Writing one here for every player that is chosen would
+    // make the line we know into a line of theirs the moment they picked
+    // the player, and a later version of this program could never mend it
+    // for them. `itHasALineOfItsOwn` is the caller saying there is one.
+    if (wanted.itHasALineOfItsOwn)
+        setTheLineFor(whichLineBelongsTo(wanted), wanted.line);
+    m_settings->sync();
+}
+
+namespace {
+
+// The lines are kept as one list, two entries to a player: the program's
+// whole path and then the line it is given. A path may hold any character a
+// file name may hold, so nothing of it is ever used as the name of a
+// setting — which is what a path with a `/` in it would break.
+QStringList theLinesWithout(const QStringList &lines, const QString &program)
+{
+    QStringList left;
+    for (int at = 0; at + 1 < lines.size(); at += 2) {
+        if (lines.at(at) == program)
+            continue;
+        left << lines.at(at) << lines.at(at + 1);
+    }
+    return left;
+}
+
+} // namespace
+
+QString Settings::theLineFor(const QString &program) const
+{
+    if (!m_couldBeRead || program.isEmpty())
+        return QString();
+
+    const QStringList lines = m_settings->value(QLatin1String(kTheLines)).toStringList();
+    for (int at = 0; at + 1 < lines.size(); at += 2) {
+        if (lines.at(at) == program)
+            return lines.at(at + 1);
+    }
+    return QString();
+}
+
+bool Settings::thereIsALineFor(const QString &program) const
+{
+    if (!m_couldBeRead || program.isEmpty())
+        return false;
+
+    const QStringList lines = m_settings->value(QLatin1String(kTheLines)).toStringList();
+    for (int at = 0; at + 1 < lines.size(); at += 2) {
+        if (lines.at(at) == program)
+            return true;
+    }
+    return false;
+}
+
+void Settings::setTheLineFor(const QString &program, const QString &line)
+{
+    if (program.isEmpty())
+        return;
+
+    // **A run that read nothing starts from nothing here too.** Every other
+    // setting is written over whole, so this run's view of it wins; this one
+    // is the only one built on what the file already held. Left as it was, a
+    // `--reset` run (5.9) that mended one player's line would quietly carry
+    // every old line back into the file — lines it never showed the person,
+    // and which would come back at the next ordinary start. The same holds
+    // for a file too damaged to read (13.8).
+    const QStringList written = m_couldBeRead
+                                    ? m_settings->value(QLatin1String(kTheLines)).toStringList()
+                                    : QStringList();
+    QStringList lines = theLinesWithout(written, program);
+    lines << program << line;
+    m_settings->setValue(QLatin1String(kTheLines), lines);
+    m_settings->sync();
+}
+
+void Settings::forgetEveryLine()
+{
+    m_settings->remove(QLatin1String(kTheLines));
+    m_settings->sync();
+}
+
+TheKeysNow Settings::theKeysTheyHaveSet() const
+{
+    TheKeysNow set;
+    if (!m_couldBeRead)
+        return set;
+
+    // Only the actions the person really set stand here: an action that is
+    // not in the file answers to what chapter 11 lists, so a key this
+    // program changes in a later version reaches everybody who never
+    // changed it. **An action set to no keys at all stands here with none**,
+    // which is how a person switches a key off (11.1.3), and is why the
+    // file is asked whether it holds the name rather than what it says.
+    m_settings->beginGroup(QLatin1String(kKeysOfActions));
+    const QStringList names = m_settings->childKeys();
+    for (const QString &name : names) {
+        if (!thereIsSuchAnAction(name))
+            continue; // a name from a newer version, or one written by hand (13.8)
+        set.append({name, keysFromWritten(m_settings->value(name).toString())});
+    }
+    m_settings->endGroup();
+
+    return set;
+}
+
+void Settings::setTheKeysTheyHaveSet(const TheKeysNow &keys)
+{
+    m_settings->remove(QLatin1String(kKeysOfActions));
+
+    m_settings->beginGroup(QLatin1String(kKeysOfActions));
+    for (const KeysOfAnAction &one : keys) {
+        if (!thereIsSuchAnAction(one.action))
+            continue;
+
+        // What chapter 11 gives this action anyway is not written down:
+        // only what the person really changed. The order the keys stand in
+        // does not make them different keys, so two tables holding the same
+        // keys in another order are the same table.
+        const auto written = [](const QList<QKeySequence> &keys) {
+            QStringList all;
+            for (const QKeySequence &key : keys)
+                all << key.toString(QKeySequence::PortableText);
+            all.sort();
+            return all;
+        };
+        if (written(one.keys) == written(theDefaultKeysFor(one.action)))
+            continue;
+
+        m_settings->setValue(one.action, keysWritten(one.keys));
+    }
+    m_settings->endGroup();
+    m_settings->sync();
+}
+
+void Settings::forgetEveryKeyTheySet()
+{
+    m_settings->remove(QLatin1String(kKeysOfActions));
+    m_settings->sync();
+}
+
+int Settings::howManyRecentAreKept() const
+{
+    if (!m_couldBeRead)
+        return kRecentKeptToBeginWith;
+
+    // A value of the wrong kind, or one outside what the page offers, falls
+    // back to what the program starts with and is not a fault (13.8).
+    bool itIsANumber = false;
+    const int howMany = m_settings->value(QLatin1String(kHowManyRecent),
+                                          kRecentKeptToBeginWith).toInt(&itIsANumber);
+    if (!itIsANumber || howMany < kFewestRecentKept || howMany > kMostRecentKept)
+        return kRecentKeptToBeginWith;
+    return howMany;
+}
+
+void Settings::setHowManyRecentAreKept(int howMany)
+{
+    howMany = qBound(kFewestRecentKept, howMany, kMostRecentKept);
+    m_settings->setValue(QLatin1String(kHowManyRecent), howMany);
+
+    // The list already written is cut to the new length at once, so that
+    // turning it down takes effect now and not at the next picture.
+    const QStringList kept = recentPictures();
+    m_settings->setValue(QLatin1String(kRecentPictures), theLastOfThem(kept, howMany));
+    m_settings->sync();
+}
+
+bool Settings::loopImages() const
+{
+    if (!m_couldBeRead)
+        return false;
+    return theAnswerTo(*m_settings, kLoopImages, false);
+}
+
+void Settings::setLoopImages(bool looping)
+{
+    m_settings->setValue(QLatin1String(kLoopImages), looping);
+    m_settings->sync();
+}
+
+bool Settings::includeSubFolders() const
+{
+    if (!m_couldBeRead)
+        return false;
+    return theAnswerTo(*m_settings, kIncludeSubFolders, false);
+}
+
+void Settings::setIncludeSubFolders(bool including)
+{
+    m_settings->setValue(QLatin1String(kIncludeSubFolders), including);
+    m_settings->sync();
+}
+
+QString Settings::theLastFolderPicked() const
+{
+    if (!m_couldBeRead)
+        return QString();
+    return m_settings->value(QLatin1String(kLastFolderPicked)).toString();
+}
+
+void Settings::setTheLastFolderPicked(const QString &folder)
+{
+    m_settings->setValue(QLatin1String(kLastFolderPicked), folder);
+    m_settings->sync();
+}
+
+QByteArray Settings::theGeometryOf(const QString &window) const
+{
+    if (!m_couldBeRead || window.isEmpty())
+        return QByteArray();
+    return m_settings->value(QLatin1String(kWindowsOwnGeometry) + QLatin1Char('/') + window)
+        .toByteArray();
+}
+
+void Settings::setTheGeometryOf(const QString &window, const QByteArray &geometry)
+{
+    if (window.isEmpty())
+        return;
+
+    // Written at once: a window is remembered the moment it closes, and the
+    // program may be closed straight after.
+    m_settings->setValue(QLatin1String(kWindowsOwnGeometry) + QLatin1Char('/') + window,
+                         geometry);
+    m_settings->sync();
+}
+
+QString Settings::theLastProgramFolder() const
+{
+    if (!m_couldBeRead)
+        return QString();
+    return m_settings->value(QLatin1String(kLastProgramFolder)).toString();
+}
+
+void Settings::setTheLastProgramFolder(const QString &folder)
+{
+    m_settings->setValue(QLatin1String(kLastProgramFolder), folder);
+    m_settings->sync();
+}

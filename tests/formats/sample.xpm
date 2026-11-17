@@ -1,0 +1,14 @@
+/* XPM */
+static char *sample[] = {
+"8 8 2 1",
+"a c #0060C0",
+"b c #FFFFFF",
+"babababa",
+"abababab",
+"babababa",
+"abababab",
+"babababa",
+"abababab",
+"babababa",
+"abababab"
+};
