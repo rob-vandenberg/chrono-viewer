@@ -24,9 +24,10 @@
 #include <QVector>
 
 // --- Version ------------------------------------------------------------
-// players_here.h 1.0.0
+// players_here.h 1.0.1
 
 // --- Version history ----------------------------------------------------
+// v1.0.1: Players found through .avi, .mp4, .mpg and .mkv, in every place Windows keeps them; never .ts
 // v1.0.0: Initial release
 
 // **Every program on this machine that opens a video**, the same ones the

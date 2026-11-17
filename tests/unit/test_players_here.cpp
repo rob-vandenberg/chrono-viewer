@@ -24,9 +24,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_players_here.cpp 1.0.0
+// test_players_here.cpp 1.0.1
 
 // --- Version history ----------------------------------------------------
+// v1.0.1: The players are found through avi, mp4, mpg and mkv, never ts
 // v1.0.0: Initial release
 
 // **Every program on this machine that opens a video** (13.5.1.2). These
@@ -47,6 +48,16 @@ private slots:
             QCOMPARE(one, one.toLower());
         }
         QVERIFY(endings.contains(QStringLiteral("mp4")));
+    }
+
+    void the_players_are_found_through_avi_mp4_mpg_and_mkv_and_never_ts()
+    {
+        // 12.7.6, the owner's words of 18 November 2026: the most common kinds
+        // of video, and never .ts, which is also TypeScript and brought
+        // editors in as players.
+        QCOMPARE(theVideoEndingsWeLookFor(),
+                 QStringList({QStringLiteral("avi"), QStringLiteral("mp4"), QStringLiteral("mpg"),
+                              QStringLiteral("mkv")}));
     }
 
     void every_player_it_finds_is_really_there_and_can_be_run()

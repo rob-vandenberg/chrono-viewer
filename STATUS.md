@@ -2,6 +2,13 @@
 
 ## Now
 
+**Version 1.1.33**: **video players on Windows are found through .avi, .mp4, .mpg and .mkv, never .ts**
+(`REQUIREMENTS.md` 12.7.6), in every place Windows keeps them — the editors registered for TypeScript's `.ts` are no
+longer offered, and players such as VLC that stand only as an ending's default or in Explorer's own lists are found.
+**The Windows installer puts Chrono Viewer in Open with and Default apps** for its 19 picture types (17.2.2), for all
+users or just the person by Inno's own choice page, tells Windows at once, and removes it all on uninstall. Tried on
+the development machine: entries present after install, gone after uninstall. `test_players_here` 11.
+
 **Version 1.1.32**: **while a video player starts**, the busy mark (in the status bar, or over the picture in full
 screen) and the system's busy pointer show, from the moment the video is handed to the player until our window
 loses the focus to the player's window, the start fails or is dropped, or 10 seconds have gone by. By the owner's

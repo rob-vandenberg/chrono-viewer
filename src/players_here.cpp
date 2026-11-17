@@ -34,9 +34,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// players_here.cpp 1.0.0
+// players_here.cpp 1.0.1
 
 // --- Version history ----------------------------------------------------
+// v1.0.1: Players found through .avi, .mp4, .mpg and .mkv, in every place Windows keeps them; never .ts
 // v1.0.0: Initial release
 
 namespace {
@@ -162,12 +163,11 @@ DesktopEntry theEntryIn(const QString &path)
 
 QStringList theVideoEndingsWeLookFor()
 {
-    // The ordinary ones. A machine names its programs per kind of video,
-    // and asking about a handful of kinds finds every player on it: a
-    // program that opens none of these opens no video anybody has.
-    return {QStringLiteral("mp4"), QStringLiteral("mkv"), QStringLiteral("avi"),
-            QStringLiteral("mov"), QStringLiteral("webm"), QStringLiteral("ts"),
-            QStringLiteral("wmv"), QStringLiteral("m4v"), QStringLiteral("mpg")};
+    // **.avi, .mp4, .mpg and .mkv, and never .ts** (12.7.6): the most common
+    // kinds of video, by the owner's word of 18 November 2026. `.ts` is also
+    // the ending of TypeScript, and the editors that register for it were
+    // offered as video players.
+    return {QStringLiteral("avi"), QStringLiteral("mp4"), QStringLiteral("mpg"), QStringLiteral("mkv")};
 }
 
 QVector<APlayerHere> everyPlayerOnThisMachine()
@@ -220,18 +220,56 @@ QVector<APlayerHere> everyPlayerOnThisMachine()
         if (found.size() >= kAsManyPlayersAsWeOffer)
             break;
 
+        // **Every place Windows keeps the programs for a kind of file**
+        // (12.7.6): the program the ending itself names, the two lists under
+        // the ending, the person's own lists Explorer keeps, and the programs
+        // that say in `RegisteredApplications` which kinds they open. Each
+        // place alone missed players a machine really has.
         QStringList names;
+        const QString dotted = QLatin1Char('.') + ending;
         {
-            QSettings underTheEnding(QStringLiteral("HKEY_CLASSES_ROOT\\.%1\\OpenWithProgids").arg(ending),
+            QSettings theEnding(QStringLiteral("HKEY_CLASSES_ROOT\\") + dotted, QSettings::NativeFormat);
+            names << theEnding.value(QStringLiteral("Default")).toString();
+        }
+        {
+            QSettings underTheEnding(QStringLiteral("HKEY_CLASSES_ROOT\\%1\\OpenWithProgids").arg(dotted),
                                      QSettings::NativeFormat);
             names << underTheEnding.childKeys();
         }
         {
-            QSettings byName(QStringLiteral("HKEY_CLASSES_ROOT\\.%1\\OpenWithList").arg(ending),
+            QSettings byName(QStringLiteral("HKEY_CLASSES_ROOT\\%1\\OpenWithList").arg(dotted),
                              QSettings::NativeFormat);
-            for (const QString &group : byName.childGroups())
-                names << group;
+            names << byName.childGroups();
         }
+        const QString explorers = QStringLiteral(
+            "HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\") + dotted;
+        {
+            QSettings theirKinds(explorers + QStringLiteral("\\OpenWithProgids"), QSettings::NativeFormat);
+            names << theirKinds.childKeys();
+        }
+        {
+            // Letters naming program files, and the order they were used in.
+            QSettings theirPrograms(explorers + QStringLiteral("\\OpenWithList"), QSettings::NativeFormat);
+            for (const QString &letter : theirPrograms.childKeys()) {
+                if (letter.compare(QLatin1String("MRUList"), Qt::CaseInsensitive) != 0)
+                    names << theirPrograms.value(letter).toString();
+            }
+        }
+        for (const QString &hive : {QStringLiteral("HKEY_LOCAL_MACHINE"), QStringLiteral("HKEY_CURRENT_USER")}) {
+            QSettings registered(hive + QStringLiteral("\\SOFTWARE\\RegisteredApplications"),
+                                 QSettings::NativeFormat);
+            for (const QString &program : registered.childKeys()) {
+                const QString capabilities = registered.value(program).toString();
+                if (capabilities.isEmpty())
+                    continue;
+                QSettings itsKinds(hive + QLatin1Char('\\') + capabilities
+                                       + QStringLiteral("\\FileAssociations"),
+                                   QSettings::NativeFormat);
+                names << itsKinds.value(dotted).toString();
+            }
+        }
+        names.removeAll(QString());
+        names.removeDuplicates();
 
         for (const QString &name : names) {
             if (name.isEmpty())

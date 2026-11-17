@@ -1591,6 +1591,13 @@ wrote none (12.7.3.3). Nobody has to wait for a new version of this program to u
 12.7.5 **The player the settings name is the player that starts.** One that understands no moment starts the video at
 its beginning, and that is that. It is never quietly swapped for another that would seek better.
 
+12.7.6 **The video players on Windows are found through .avi, .mp4, .mpg and .mkv, and not through .ts** (the
+owner's words of 18 November 2026: *"Make that .avi .mp4, .mpg and .mkv (those are the most common)"*, and *"do not
+use ts"*). `.ts` is also the ending of TypeScript files, and the editors registered for it were offered as players.
+For each of the four, every place Windows keeps the programs for a kind of file is read: the program the ending
+itself names, the lists under the ending, the person's own lists Explorer keeps, and the programs that say in
+`RegisteredApplications` which kinds they open.
+
 ### 12.8 When it cannot be done
 
 Every one of these is said plainly, and none of them is a double-click that silently does nothing:
