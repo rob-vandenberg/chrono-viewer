@@ -28,9 +28,10 @@
 #include <QTemporaryFile>
 
 // --- Version ------------------------------------------------------------
-// settings.cpp 1.0.12
+// settings.cpp 1.0.13
 
 // --- Version history ----------------------------------------------------
+// v1.0.13: --reset skips reading the file at startup, and nothing more
 // v1.0.12: The language the program speaks
 // v1.0.11: Every radio button has its own command line, Custom and the associated player included
 // v1.0.10: Every line the person wrote, for the player a video is really started in
@@ -152,7 +153,39 @@ Settings::Settings(Reading reading)
     // **`--reset` reads nothing** (5.9), which leaves every value at its
     // default for this run — the same thing a damaged file does (13.8) —
     // while the file on the disk is left exactly as it was.
-    m_couldBeRead = m_theFileCouldBeRead && reading == Reading::TheFile;
+    m_readsTheFile = reading == Reading::TheFile;
+}
+
+bool Settings::mayRead(const QString &key) const
+{
+    // **`--reset` skips reading the settings file at startup** (5.9), and
+    // that is all it does: whatever this run writes is read back as in any
+    // run. What the file held when the program started is all it leaves
+    // unread. A file too damaged to read is not read at all (13.8).
+    if (!m_theFileCouldBeRead)
+        return false;
+    if (m_readsTheFile)
+        return true;
+    if (m_writtenThisRun.contains(key))
+        return true;
+    const QString below = key + QLatin1Char('/');
+    for (const QString &written : m_writtenThisRun) {
+        if (written.startsWith(below))
+            return true;
+    }
+    return false;
+}
+
+void Settings::write(const QString &key, const QVariant &value)
+{
+    m_settings->setValue(key, value);
+    m_writtenThisRun.insert(key);
+}
+
+void Settings::erase(const QString &key)
+{
+    m_settings->remove(key);
+    m_writtenThisRun.insert(key);
 }
 
 Settings::~Settings() = default;
@@ -238,7 +271,7 @@ QString Settings::whyItCouldNotBeWritten() const
 WindowState Settings::windowState() const
 {
     WindowState state;
-    if (!m_couldBeRead)
+    if (!mayRead(QLatin1String(kWindowGeometry)))
         return state;
 
     const QVariant geometry = m_settings->value(QLatin1String(kWindowGeometry));
@@ -258,7 +291,7 @@ WindowState Settings::windowState() const
 
 FolderSort Settings::folderSort() const
 {
-    if (!m_couldBeRead)
+    if (!mayRead(QLatin1String(kFolderSort)))
         return FolderSort::Name;
     return sortFromName(m_settings->value(QLatin1String(kFolderSort)).toString(),
                         FolderSort::Name);
@@ -266,7 +299,7 @@ FolderSort Settings::folderSort() const
 
 SortDirection Settings::folderSortDirection() const
 {
-    if (!m_couldBeRead)
+    if (!mayRead(QLatin1String(kFolderDirection)))
         return SortDirection::Ascending;
     return directionFromName(m_settings->value(QLatin1String(kFolderDirection)).toString(),
                              SortDirection::Ascending);
@@ -274,27 +307,27 @@ SortDirection Settings::folderSortDirection() const
 
 void Settings::setFolderOrder(FolderSort sort, SortDirection direction)
 {
-    m_settings->setValue(QLatin1String(kFolderSort), nameOfSort(sort));
-    m_settings->setValue(QLatin1String(kFolderDirection), nameOfDirection(direction));
+    write(QLatin1String(kFolderSort), nameOfSort(sort));
+    write(QLatin1String(kFolderDirection), nameOfDirection(direction));
     m_settings->sync();
 }
 
 bool Settings::showTheStatusBar() const
 {
-    if (!m_couldBeRead)
+    if (!mayRead(QLatin1String(kShowTheStatusBar)))
         return true;
     return theAnswerTo(*m_settings, kShowTheStatusBar, true);
 }
 
 void Settings::setShowTheStatusBar(bool showing)
 {
-    m_settings->setValue(QLatin1String(kShowTheStatusBar), showing);
+    write(QLatin1String(kShowTheStatusBar), showing);
     m_settings->sync();
 }
 
 QStringList Settings::recentPictures() const
 {
-    if (!m_couldBeRead)
+    if (!mayRead(QLatin1String(kRecentPictures)))
         return {};
 
     // A damaged value is no list at all, and that is not a fault: the list
@@ -315,25 +348,25 @@ void Settings::setRecentPictures(const QStringList &paths)
     // out, and it would do that on the thread that draws the window
     // (1.4.2, OR-5). The one caller that must not wait for that — Clear —
     // asks for it itself, with `writeOutNow`.
-    m_settings->setValue(QLatin1String(kRecentPictures), theLastOfThem(paths, howManyRecentAreKept()));
+    write(QLatin1String(kRecentPictures), theLastOfThem(paths, howManyRecentAreKept()));
 }
 
 bool Settings::keepTheRecentPictures() const
 {
-    if (!m_couldBeRead)
+    if (!mayRead(QLatin1String(kKeepTheRecent)))
         return true;
     return theAnswerTo(*m_settings, kKeepTheRecent, true);
 }
 
 void Settings::setKeepTheRecentPictures(bool keeping)
 {
-    m_settings->setValue(QLatin1String(kKeepTheRecent), keeping);
+    write(QLatin1String(kKeepTheRecent), keeping);
     m_settings->sync();
 }
 
 Theme Settings::theme() const
 {
-    if (!m_couldBeRead)
+    if (!mayRead(QLatin1String(kTheme)))
         return Theme::FollowTheSystem;
     return themeFromName(m_settings->value(QLatin1String(kTheme)).toString(),
                          Theme::FollowTheSystem);
@@ -341,13 +374,13 @@ Theme Settings::theme() const
 
 void Settings::setTheme(Theme chosen)
 {
-    m_settings->setValue(QLatin1String(kTheme), nameOfTheme(chosen));
+    write(QLatin1String(kTheme), nameOfTheme(chosen));
     m_settings->sync();
 }
 
 HowAPictureOpens Settings::howPicturesOpen() const
 {
-    if (!m_couldBeRead)
+    if (!mayRead(QLatin1String(kHowPicturesOpen)))
         return HowAPictureOpens::FitNeverEnlarging;
     return howAPictureOpensFromName(m_settings->value(QLatin1String(kHowPicturesOpen)).toString(),
                                     HowAPictureOpens::FitNeverEnlarging);
@@ -355,7 +388,7 @@ HowAPictureOpens Settings::howPicturesOpen() const
 
 int Settings::theirOwnPercentage() const
 {
-    if (!m_couldBeRead)
+    if (!mayRead(QLatin1String(kTheirPercentage)))
         return 100;
     bool ok = false;
     const int written = m_settings->value(QLatin1String(kTheirPercentage), 100).toInt(&ok);
@@ -367,34 +400,34 @@ int Settings::theirOwnPercentage() const
 
 void Settings::setHowPicturesOpen(HowAPictureOpens how, int theirPercentage)
 {
-    m_settings->setValue(QLatin1String(kHowPicturesOpen), nameOfHowAPictureOpens(how));
-    m_settings->setValue(QLatin1String(kTheirPercentage), theirPercentage);
+    write(QLatin1String(kHowPicturesOpen), nameOfHowAPictureOpens(how));
+    write(QLatin1String(kTheirPercentage), theirPercentage);
     m_settings->sync();
 }
 
 bool Settings::theWheelZooms() const
 {
-    if (!m_couldBeRead)
+    if (!mayRead(QLatin1String(kTheWheelZooms)))
         return true;
     return theAnswerTo(*m_settings, kTheWheelZooms, true);
 }
 
 void Settings::setTheWheelZooms(bool it)
 {
-    m_settings->setValue(QLatin1String(kTheWheelZooms), it);
+    write(QLatin1String(kTheWheelZooms), it);
     m_settings->sync();
 }
 
 bool Settings::stepByClickingTheEdges() const
 {
-    if (!m_couldBeRead)
+    if (!mayRead(QLatin1String(kStepByEdges)))
         return true;
     return theAnswerTo(*m_settings, kStepByEdges, true);
 }
 
 void Settings::setStepByClickingTheEdges(bool on)
 {
-    m_settings->setValue(QLatin1String(kStepByEdges), on);
+    write(QLatin1String(kStepByEdges), on);
     m_settings->sync();
 }
 
@@ -403,9 +436,9 @@ void Settings::setWindowState(const WindowState &state)
     if (!state.remembered)
         return;
 
-    m_settings->setValue(QLatin1String(kWindowGeometry), state.normalGeometry);
-    m_settings->setValue(QLatin1String(kWindowMaximised), state.maximised);
-    m_settings->setValue(QLatin1String(kWindowScreen), state.screenName);
+    write(QLatin1String(kWindowGeometry), state.normalGeometry);
+    write(QLatin1String(kWindowMaximised), state.maximised);
+    write(QLatin1String(kWindowScreen), state.screenName);
     m_settings->sync();
 }
 
@@ -415,7 +448,7 @@ QString Settings::language() const
     // the same for a file that names a language this copy does not ship.
     const QStringList shipped = theLanguagesThatShip();
     const QString toBeginWith = theLanguageToBeginWith(shipped, QLocale::system());
-    if (!m_couldBeRead)
+    if (!mayRead(QLatin1String(kLanguage)))
         return toBeginWith;
     const QString written = m_settings->value(QLatin1String(kLanguage)).toString();
     return shipped.contains(written) ? written : toBeginWith;
@@ -423,13 +456,13 @@ QString Settings::language() const
 
 void Settings::setLanguage(const QString &code)
 {
-    m_settings->setValue(QLatin1String(kLanguage), code);
+    write(QLatin1String(kLanguage), code);
     m_settings->sync();
 }
 
 int Settings::programScale() const
 {
-    if (!m_couldBeRead)
+    if (!mayRead(QLatin1String(kProgramScale)))
         return kProgramScaleToBeginWith;
 
     bool ok = false;
@@ -444,26 +477,26 @@ int Settings::programScale() const
 
 void Settings::setProgramScale(int percent)
 {
-    m_settings->setValue(QLatin1String(kProgramScale), programScaleHeldToItsLimits(percent));
+    write(QLatin1String(kProgramScale), programScaleHeldToItsLimits(percent));
     m_settings->sync();
 }
 
 bool Settings::rememberTheWindow() const
 {
-    if (!m_couldBeRead)
+    if (!mayRead(QLatin1String(kRememberTheWindow)))
         return true;
     return theAnswerTo(*m_settings, kRememberTheWindow, true);
 }
 
 void Settings::setRememberTheWindow(bool remembering)
 {
-    m_settings->setValue(QLatin1String(kRememberTheWindow), remembering);
+    write(QLatin1String(kRememberTheWindow), remembering);
     m_settings->sync();
 }
 
 HowOftenToCheck Settings::howOftenToCheck() const
 {
-    if (!m_couldBeRead)
+    if (!mayRead(QLatin1String(kHowOftenToCheck)))
         return HowOftenToCheck::Daily;
     return howOftenFromName(m_settings->value(QLatin1String(kHowOftenToCheck)).toString(),
                             HowOftenToCheck::Daily);
@@ -471,13 +504,13 @@ HowOftenToCheck Settings::howOftenToCheck() const
 
 void Settings::setHowOftenToCheck(HowOftenToCheck how)
 {
-    m_settings->setValue(QLatin1String(kHowOftenToCheck), nameOfHowOften(how));
+    write(QLatin1String(kHowOftenToCheck), nameOfHowOften(how));
     m_settings->sync();
 }
 
 QDateTime Settings::whenTheLastCheckWasAnswered() const
 {
-    if (!m_couldBeRead)
+    if (!mayRead(QLatin1String(kLastAnsweredCheck)))
         return QDateTime();
 
     // Kept as text that says which part of the world it was written in, so
@@ -493,9 +526,9 @@ QDateTime Settings::whenTheLastCheckWasAnswered() const
 void Settings::setWhenTheLastCheckWasAnswered(const QDateTime &when)
 {
     if (!when.isValid()) {
-        m_settings->remove(QLatin1String(kLastAnsweredCheck));
+        erase(QLatin1String(kLastAnsweredCheck));
     } else {
-        m_settings->setValue(QLatin1String(kLastAnsweredCheck),
+        write(QLatin1String(kLastAnsweredCheck),
                              when.toOffsetFromUtc(when.offsetFromUtc()).toString(Qt::ISODate));
     }
     m_settings->sync();
@@ -503,34 +536,34 @@ void Settings::setWhenTheLastCheckWasAnswered(const QDateTime &when)
 
 bool Settings::theProgramHasRunHere() const
 {
-    if (!m_couldBeRead)
+    if (!mayRead(QLatin1String(kHasRunHere)))
         return false;
     return theAnswerTo(*m_settings, kHasRunHere, false);
 }
 
 void Settings::setTheProgramHasRunHere(bool ithas)
 {
-    m_settings->setValue(QLatin1String(kHasRunHere), ithas);
+    write(QLatin1String(kHasRunHere), ithas);
     m_settings->sync();
 }
 
 QString Settings::theNewestAlreadyToldAbout() const
 {
-    if (!m_couldBeRead)
+    if (!mayRead(QLatin1String(kNewestToldAbout)))
         return QString();
     return m_settings->value(QLatin1String(kNewestToldAbout)).toString();
 }
 
 void Settings::setTheNewestAlreadyToldAbout(const QString &version)
 {
-    m_settings->setValue(QLatin1String(kNewestToldAbout), version);
+    write(QLatin1String(kNewestToldAbout), version);
     m_settings->sync();
 }
 
 PlayerWanted Settings::thePlayerWanted() const
 {
     PlayerWanted wanted;
-    if (!m_couldBeRead)
+    if (!mayRead(QLatin1String(kThePlayer)))
         return wanted;
 
     wanted.theAssociatedOne = theAnswerTo(*m_settings, kTheAssociatedPlayer, true);
@@ -555,9 +588,9 @@ PlayerWanted Settings::thePlayerWanted() const
 
 void Settings::setThePlayerWanted(const PlayerWanted &wanted)
 {
-    m_settings->setValue(QLatin1String(kTheAssociatedPlayer), wanted.theAssociatedOne);
-    m_settings->setValue(QLatin1String(kThePlayer), wanted.theAssociatedOne ? QString() : wanted.program);
-    m_settings->setValue(QLatin1String(kTheChoiceWasCustom), !wanted.theAssociatedOne && wanted.itIsCustom);
+    write(QLatin1String(kTheAssociatedPlayer), wanted.theAssociatedOne);
+    write(QLatin1String(kThePlayer), wanted.theAssociatedOne ? QString() : wanted.program);
+    write(QLatin1String(kTheChoiceWasCustom), !wanted.theAssociatedOne && wanted.itIsCustom);
 
     // **A line is written only where there is one of the person's own**
     // (13.5.3.3). Writing one here for every player that is chosen would
@@ -590,7 +623,7 @@ QStringList theLinesWithout(const QStringList &lines, const QString &program)
 
 QString Settings::theLineFor(const QString &program) const
 {
-    if (!m_couldBeRead || program.isEmpty())
+    if (!mayRead(QLatin1String(kTheLines)) || program.isEmpty())
         return QString();
 
     const QStringList lines = m_settings->value(QLatin1String(kTheLines)).toStringList();
@@ -603,7 +636,7 @@ QString Settings::theLineFor(const QString &program) const
 
 bool Settings::thereIsALineFor(const QString &program) const
 {
-    if (!m_couldBeRead || program.isEmpty())
+    if (!mayRead(QLatin1String(kTheLines)) || program.isEmpty())
         return false;
 
     const QStringList lines = m_settings->value(QLatin1String(kTheLines)).toStringList();
@@ -626,25 +659,25 @@ void Settings::setTheLineFor(const QString &program, const QString &line)
     // every old line back into the file — lines it never showed the person,
     // and which would come back at the next ordinary start. The same holds
     // for a file too damaged to read (13.8).
-    const QStringList written = m_couldBeRead
+    const QStringList written = mayRead(QLatin1String(kTheLines))
                                     ? m_settings->value(QLatin1String(kTheLines)).toStringList()
                                     : QStringList();
     QStringList lines = theLinesWithout(written, program);
     lines << program << line;
-    m_settings->setValue(QLatin1String(kTheLines), lines);
+    write(QLatin1String(kTheLines), lines);
     m_settings->sync();
 }
 
 void Settings::forgetEveryLine()
 {
-    m_settings->remove(QLatin1String(kTheLines));
+    erase(QLatin1String(kTheLines));
     m_settings->sync();
 }
 
 TheKeysNow Settings::theKeysTheyHaveSet() const
 {
     TheKeysNow set;
-    if (!m_couldBeRead)
+    if (!mayRead(QLatin1String(kKeysOfActions)))
         return set;
 
     // Only the actions the person really set stand here: an action that is
@@ -667,7 +700,7 @@ TheKeysNow Settings::theKeysTheyHaveSet() const
 
 void Settings::setTheKeysTheyHaveSet(const TheKeysNow &keys)
 {
-    m_settings->remove(QLatin1String(kKeysOfActions));
+    erase(QLatin1String(kKeysOfActions));
 
     m_settings->beginGroup(QLatin1String(kKeysOfActions));
     for (const KeysOfAnAction &one : keys) {
@@ -688,7 +721,7 @@ void Settings::setTheKeysTheyHaveSet(const TheKeysNow &keys)
         if (written(one.keys) == written(theDefaultKeysFor(one.action)))
             continue;
 
-        m_settings->setValue(one.action, keysWritten(one.keys));
+        write(one.action, keysWritten(one.keys));
     }
     m_settings->endGroup();
     m_settings->sync();
@@ -696,13 +729,13 @@ void Settings::setTheKeysTheyHaveSet(const TheKeysNow &keys)
 
 void Settings::forgetEveryKeyTheySet()
 {
-    m_settings->remove(QLatin1String(kKeysOfActions));
+    erase(QLatin1String(kKeysOfActions));
     m_settings->sync();
 }
 
 int Settings::howManyRecentAreKept() const
 {
-    if (!m_couldBeRead)
+    if (!mayRead(QLatin1String(kHowManyRecent)))
         return kRecentKeptToBeginWith;
 
     // A value of the wrong kind, or one outside what the page offers, falls
@@ -718,57 +751,57 @@ int Settings::howManyRecentAreKept() const
 void Settings::setHowManyRecentAreKept(int howMany)
 {
     howMany = qBound(kFewestRecentKept, howMany, kMostRecentKept);
-    m_settings->setValue(QLatin1String(kHowManyRecent), howMany);
+    write(QLatin1String(kHowManyRecent), howMany);
 
     // The list already written is cut to the new length at once, so that
     // turning it down takes effect now and not at the next picture.
     const QStringList kept = recentPictures();
-    m_settings->setValue(QLatin1String(kRecentPictures), theLastOfThem(kept, howMany));
+    write(QLatin1String(kRecentPictures), theLastOfThem(kept, howMany));
     m_settings->sync();
 }
 
 bool Settings::loopImages() const
 {
-    if (!m_couldBeRead)
+    if (!mayRead(QLatin1String(kLoopImages)))
         return false;
     return theAnswerTo(*m_settings, kLoopImages, false);
 }
 
 void Settings::setLoopImages(bool looping)
 {
-    m_settings->setValue(QLatin1String(kLoopImages), looping);
+    write(QLatin1String(kLoopImages), looping);
     m_settings->sync();
 }
 
 bool Settings::includeSubFolders() const
 {
-    if (!m_couldBeRead)
+    if (!mayRead(QLatin1String(kIncludeSubFolders)))
         return false;
     return theAnswerTo(*m_settings, kIncludeSubFolders, false);
 }
 
 void Settings::setIncludeSubFolders(bool including)
 {
-    m_settings->setValue(QLatin1String(kIncludeSubFolders), including);
+    write(QLatin1String(kIncludeSubFolders), including);
     m_settings->sync();
 }
 
 QString Settings::theLastFolderPicked() const
 {
-    if (!m_couldBeRead)
+    if (!mayRead(QLatin1String(kLastFolderPicked)))
         return QString();
     return m_settings->value(QLatin1String(kLastFolderPicked)).toString();
 }
 
 void Settings::setTheLastFolderPicked(const QString &folder)
 {
-    m_settings->setValue(QLatin1String(kLastFolderPicked), folder);
+    write(QLatin1String(kLastFolderPicked), folder);
     m_settings->sync();
 }
 
 QByteArray Settings::theGeometryOf(const QString &window) const
 {
-    if (!m_couldBeRead || window.isEmpty())
+    if (!mayRead(QLatin1String(kWindowsOwnGeometry) + QLatin1Char('/') + window) || window.isEmpty())
         return QByteArray();
     return m_settings->value(QLatin1String(kWindowsOwnGeometry) + QLatin1Char('/') + window)
         .toByteArray();
@@ -781,20 +814,20 @@ void Settings::setTheGeometryOf(const QString &window, const QByteArray &geometr
 
     // Written at once: a window is remembered the moment it closes, and the
     // program may be closed straight after.
-    m_settings->setValue(QLatin1String(kWindowsOwnGeometry) + QLatin1Char('/') + window,
+    write(QLatin1String(kWindowsOwnGeometry) + QLatin1Char('/') + window,
                          geometry);
     m_settings->sync();
 }
 
 QString Settings::theLastProgramFolder() const
 {
-    if (!m_couldBeRead)
+    if (!mayRead(QLatin1String(kLastProgramFolder)))
         return QString();
     return m_settings->value(QLatin1String(kLastProgramFolder)).toString();
 }
 
 void Settings::setTheLastProgramFolder(const QString &folder)
 {
-    m_settings->setValue(QLatin1String(kLastProgramFolder), folder);
+    write(QLatin1String(kLastProgramFolder), folder);
     m_settings->sync();
 }

@@ -123,7 +123,7 @@ int main(int argc, char *argv[])
     // window only ever asks what was found.
     keepTheLanguagesThatShip(languagesFoundIn(whereTheTranslationsAre()));
 
-    Settings settings(withoutTheSettingsFile ? Settings::Reading::NothingAtAll
+    Settings settings(withoutTheSettingsFile ? Settings::Reading::SkipTheFileAtStartup
                                              : Settings::Reading::TheFile);
 
     // **The language the person chose**, put in use before any window

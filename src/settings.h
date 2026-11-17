@@ -24,6 +24,7 @@
 #include "update_check.h"
 #include "view_scale.h"
 
+#include <QSet>
 #include <QDateTime>
 #include <QRect>
 #include <QString>
@@ -33,9 +34,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// settings.h 1.0.11
+// settings.h 1.0.12
 
 // --- Version history ----------------------------------------------------
+// v1.0.12: --reset skips reading the file at startup, and nothing more
 // v1.0.11: The language the program speaks
 // v1.0.10: Every radio button has its own command line, Custom and the associated player included
 // v1.0.9: Every line the person wrote, for the player a video is really started in
@@ -71,13 +73,12 @@ public:
     // The name of the environment variable of 13.2.1.
     static const char *settingsFileVariable();
 
-    // **Whether this run reads the settings file at all.** `--reset` starts
-    // the program on the defaults without reading it (5.9); the file itself
-    // is left exactly as it is, and this run writes to it when it closes as
-    // any run does.
+    // **`--reset` causes Chrono Viewer to skip reading the settings file at
+    // startup** (5.9). Nothing more, nothing less: what this run writes is
+    // read back as in any run.
     enum class Reading {
         TheFile,
-        NothingAtAll,
+        SkipTheFileAtStartup,
     };
 
     explicit Settings(Reading reading = Reading::TheFile);
@@ -277,7 +278,13 @@ public:
 
 private:
     std::unique_ptr<QSettings> m_settings;
-    bool m_couldBeRead = true;
+    // **`--reset` skips reading the file at startup** (5.9): false in such
+    // a run, and every key this run writes is read back all the same.
+    bool m_readsTheFile = true;
+    QSet<QString> m_writtenThisRun;
+    bool mayRead(const QString &key) const;
+    void write(const QString &key, const QVariant &value);
+    void erase(const QString &key);
 
     // What the file itself is, which `--reset` does not change.
     bool m_theFileCouldBeRead = true;

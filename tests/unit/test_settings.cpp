@@ -115,8 +115,9 @@ private slots:
     void each_player_keeps_its_own_line_of_words();
     void every_radio_button_has_its_own_line();
     void a_line_written_empty_is_not_a_line_that_was_never_written();
-    void a_reset_start_reads_nothing_and_leaves_the_file();
+    void a_reset_start_skips_the_file_and_leaves_it();
     void a_reset_run_that_writes_a_line_does_not_bring_the_old_ones_back();
+    void a_reset_run_reads_back_what_it_wrote();
     void the_keys_the_person_set_are_written_and_read_back();
     void the_keys_of_chapter_eleven_are_not_written_down();
     void an_action_emptied_of_every_key_is_written_down_as_empty();
@@ -1062,7 +1063,7 @@ void TestSettings::a_line_written_empty_is_not_a_line_that_was_never_written()
     QVERIFY(settings.theLineFor(player).isEmpty());
 }
 
-void TestSettings::a_reset_start_reads_nothing_and_leaves_the_file()
+void TestSettings::a_reset_start_skips_the_file_and_leaves_it()
 {
     // 5.9: the run is on the defaults, and the file is left exactly as it
     // was — nothing of it is deleted.
@@ -1080,7 +1081,7 @@ void TestSettings::a_reset_start_reads_nothing_and_leaves_the_file()
     QVERIFY(!before.isEmpty());
 
     {
-        Settings reset(Settings::Reading::NothingAtAll);
+        Settings reset(Settings::Reading::SkipTheFileAtStartup);
 
         // Every value is its default, although the file says otherwise.
         QCOMPARE(reset.showTheStatusBar(), true);
@@ -1115,7 +1116,7 @@ void TestSettings::a_reset_run_that_writes_a_line_does_not_bring_the_old_ones_ba
         QVERIFY(settings.writeOutNow());
     }
     {
-        Settings reset(Settings::Reading::NothingAtAll);
+        Settings reset(Settings::Reading::SkipTheFileAtStartup);
         QVERIFY(reset.theLineFor(one).isEmpty());
         reset.setTheLineFor(three, QStringLiteral("--three %video%"));
     }
@@ -1124,6 +1125,40 @@ void TestSettings::a_reset_run_that_writes_a_line_does_not_bring_the_old_ones_ba
     QCOMPARE(again.theLineFor(three), QStringLiteral("--three %video%"));
     QVERIFY(again.theLineFor(one).isEmpty());
     QVERIFY(again.theLineFor(two).isEmpty());
+}
+
+void TestSettings::a_reset_run_reads_back_what_it_wrote()
+{
+    // 5.9: `--reset` causes Chrono Viewer to skip reading the settings file
+    // at startup — nothing more. What the run itself writes is read back as
+    // in any run: a picker resized in a `--reset` run opens at that size the
+    // next time, and what the file held at startup stays unread.
+    {
+        Settings settings;
+        settings.setTheGeometryOf(QStringLiteral("open_folder"), QByteArrayLiteral("old"));
+        settings.setShowTheStatusBar(false);
+        settings.setProgramScale(200);
+        settings.setTheLineFor(QStringLiteral("/usr/bin/one"), QStringLiteral("--one %video%"));
+        QVERIFY(settings.writeOutNow());
+    }
+
+    Settings reset(Settings::Reading::SkipTheFileAtStartup);
+    QVERIFY(reset.theGeometryOf(QStringLiteral("open_folder")).isEmpty());
+    QCOMPARE(reset.showTheStatusBar(), true);
+
+    reset.setTheGeometryOf(QStringLiteral("open_folder"), QByteArrayLiteral("new"));
+    reset.setShowTheStatusBar(false);
+    reset.setTheLineFor(QStringLiteral("/usr/bin/two"), QStringLiteral("--two %video%"));
+    reset.setTheLineFor(QStringLiteral("/usr/bin/three"), QStringLiteral("--three %video%"));
+
+    QCOMPARE(reset.theGeometryOf(QStringLiteral("open_folder")), QByteArrayLiteral("new"));
+    QCOMPARE(reset.showTheStatusBar(), false);
+    QCOMPARE(reset.theLineFor(QStringLiteral("/usr/bin/two")), QStringLiteral("--two %video%"));
+    QCOMPARE(reset.theLineFor(QStringLiteral("/usr/bin/three")), QStringLiteral("--three %video%"));
+
+    // What this run never wrote is still the file's at startup, unread.
+    QCOMPARE(reset.programScale(), 100);
+    QVERIFY(reset.theGeometryOf(QStringLiteral("settings")).isEmpty());
 }
 
 void TestSettings::the_keys_the_person_set_are_written_and_read_back()

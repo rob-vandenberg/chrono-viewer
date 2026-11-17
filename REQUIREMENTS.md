@@ -451,14 +451,10 @@ unasked**. The installer does it once (chapter 17), and afterwards only the pers
 What it writes it writes for this person alone, never for the whole machine, so it never needs the rights of an
 administrator.
 
-5.9 **`--reset` starts the program on the defaults**, without reading the settings file.
+5.9 **`--reset` causes Chrono Viewer to skip reading the settings file at startup.** Nothing more, nothing less.
 
 5.9.1 The word is taken off the command line before anything else looks at what the program was given, so it is
 never mistaken for the path of a picture. Everything else on the line is opened exactly as 5.1 to 5.4 say.
-
-5.9.2 **The file itself is left as it is.** Nothing is deleted. The run goes on with every value at its default and
-writes its settings when it closes, as any run does — so what the person then changes, and where they leave the
-window, is what the file holds afterwards.
 
 5.9.3 A start that hands over to a copy already running (5.6) resets nothing: that copy has its settings already,
 and the word reaches no further than the program it was given to.

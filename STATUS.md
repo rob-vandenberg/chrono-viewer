@@ -2,6 +2,12 @@
 
 ## Now
 
+**Version 1.1.29**: **`--reset` causes Chrono Viewer to skip reading the settings file at startup. Nothing more,
+nothing less** (`REQUIREMENTS.md` 5.9, now in the owner's own words; 5.9.2 struck). Before, a `--reset` run read
+nothing for the whole run, so what it wrote — a picker's size and place among it — was never read back. Now every key
+the run writes is read back as in any run, and only what the file held at startup stays unread. `test_settings` 64,
+`test_settings_window` 56 and 2 skipped, `test_main_window` 145 and 1 skipped, `test_remembered_window` 11.
+
 **Version 1.1.28**: **every picker has a way to the top of the machine**, first in its list of places. On Windows,
 **This PC** first (Qt's entry for the whole machine, named "This PC" by a translation of Qt's one word,
 `src/this_pc.{h,cpp}`), then the person's own folders, then **every drive** Windows knows of, asked each time a picker
