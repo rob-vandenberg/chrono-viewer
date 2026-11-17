@@ -2,6 +2,10 @@
 
 ## Now
 
+**Version 1.1.30**: **the list of places in every picker opens as wide as its widest entry**, on Linux and Windows,
+never more than a third of the picker (`PlacesHere::showEveryPlaceWhole`). Measured on Linux: 151 pixels for a widest
+entry of 130, with and without a remembered size. `test_places_here` 16.
+
 **Version 1.1.29**: **`--reset` causes Chrono Viewer to skip reading the settings file at startup. Nothing more,
 nothing less** (`REQUIREMENTS.md` 5.9, now in the owner's own words; 5.9.2 struck). Before, a `--reset` run read
 nothing for the whole run, so what it wrote — a picker's size and place among it — was never read back. Now every key

@@ -32,9 +32,10 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// file_pickers.cpp 1.0.1
+// file_pickers.cpp 1.0.2
 
 // --- Version history ----------------------------------------------------
+// v1.0.2: The list of places opens as wide as its widest entry
 // v1.0.1: The places down the left side are the ones the person's own file windows show
 // v1.0.0: Initial release
 
@@ -64,6 +65,9 @@ void thisIsOurOwnWindow(QFileDialog &picker, const Settings &settings, const QSt
     picker.setSidebarUrls(PlacesHere::everyPlaceAPickerShows());
 
     RememberedWindow::putItBack(&picker, settings, name);
+
+    // **And the places are shown whole**, at the size the picker opens at.
+    PlacesHere::showEveryPlaceWhole(picker);
 }
 
 void andRememberIt(const QFileDialog &picker, Settings &settings, const QString &name)

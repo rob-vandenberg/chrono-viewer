@@ -23,9 +23,10 @@
 #include <QUrl>
 
 // --- Version ------------------------------------------------------------
-// places_here.h 1.0.1
+// places_here.h 1.0.2
 
 // --- Version history ----------------------------------------------------
+// v1.0.2: The list of places opens as wide as its widest entry
 // v1.0.1: This PC and the drives on Windows, and / on Linux, at the top of the list
 // v1.0.0: Initial release
 
@@ -42,6 +43,8 @@
 // and one `exists()` on such a path can hold the window for a long time
 // (OR-5, 14.9). The list is taken as it is written; a place that is no
 // longer there is Qt's own business when the person clicks it.
+class QFileDialog;
+
 namespace PlacesHere {
 
 // What the pickers are given (6.5.1.1). **On Windows**: This PC first,
@@ -58,6 +61,13 @@ QUrl theWholeComputer();
 // a stick plugged in since the last one is there too. Windows answers from
 // its list of drive letters; no drive is read for it (OR-5).
 QList<QUrl> theDrives();
+
+// **The list of places opens as wide as its widest entry** (by the owner's
+// word of 17 November 2026), so that no name in it is cut off, but never
+// wider than a third of the picker. Called once the picker has its places
+// and its size; the person can still drag it, and every picker opens at
+// this width again.
+void showEveryPlaceWhole(QFileDialog &picker);
 
 // **Where the desktop keeps its list**, named here so that a test can write
 // a file of its own and nothing has to guess the path. Empty on a system

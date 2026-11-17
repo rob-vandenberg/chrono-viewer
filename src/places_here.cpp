@@ -19,6 +19,12 @@
 #include "places_here.h"
 
 #include <QDir>
+#include <QFileDialog>
+#include <QLayout>
+#include <QListView>
+#include <QScrollBar>
+#include <QSplitter>
+#include <QStyle>
 #include <QFile>
 #include <QFileInfo>
 #include <QSet>
@@ -26,9 +32,10 @@
 #include <QXmlStreamReader>
 
 // --- Version ------------------------------------------------------------
-// places_here.cpp 1.0.1
+// places_here.cpp 1.0.2
 
 // --- Version history ----------------------------------------------------
+// v1.0.2: The list of places opens as wide as its widest entry
 // v1.0.1: This PC and the drives on Windows, and / on Linux, at the top of the list
 // v1.0.0: Initial release
 
@@ -221,6 +228,30 @@ QList<QUrl> everyPlaceAPickerShows()
     places += theirs.isEmpty() ? theUsualPlaces() : theirs;
     return withoutTheRepeats(places);
 #endif
+}
+
+void showEveryPlaceWhole(QFileDialog &picker)
+{
+    // Qt's own picker keeps its places and its folder side by side in one
+    // divider; nothing of ours sets that divider, so it stood at Qt's narrow
+    // first width and cut the names off.
+    auto *places = picker.findChild<QListView *>(QStringLiteral("sidebar"));
+    auto *divider = picker.findChild<QSplitter *>(QStringLiteral("splitter"));
+    if (places == nullptr || divider == nullptr || divider->count() < 2)
+        return;
+
+    // The picker is laid out first, so that the divider knows how wide it
+    // is: before it is shown, nothing has measured it yet.
+    if (QLayout *whole = picker.layout())
+        whole->activate();
+
+    const int room = divider->width();
+    const int widest = places->sizeHintForColumn(0) + 2 * places->frameWidth()
+                       + places->style()->pixelMetric(QStyle::PM_ScrollBarExtent, nullptr, places);
+    const int wanted = qMin(widest, room / 3);
+    if (room <= 0 || wanted <= 0)
+        return;
+    divider->setSizes({wanted, room - wanted});
 }
 
 } // namespace PlacesHere

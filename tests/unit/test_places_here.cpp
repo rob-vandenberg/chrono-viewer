@@ -23,6 +23,7 @@
 #include <QDir>
 #include <QFileDialog>
 #include <QListView>
+#include <QSplitter>
 #include <QFile>
 #include <QFileInfo>
 #include <QSet>
@@ -258,6 +259,42 @@ private slots:
         QVERIFY(QCoreApplication::removeTranslator(&thisPc));
         QCOMPARE(shown, QStringLiteral("This PC"));
         QCOMPARE(another, QStringLiteral("Name"));
+    }
+
+    void the_places_open_as_wide_as_the_widest_of_them()
+    {
+        // By the owner's word of 17 November 2026: no name in the list is
+        // cut off, and the list never takes more than a third of the picker.
+        QFileDialog picker;
+        picker.setOption(QFileDialog::DontUseNativeDialog, true);
+        picker.setSidebarUrls({QUrl::fromLocalFile(QDir::homePath()),
+                               QUrl::fromLocalFile(QDir::tempPath())});
+        picker.resize(1200, 700);
+        PlacesHere::showEveryPlaceWhole(picker);
+        picker.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&picker));
+
+        auto *places = picker.findChild<QListView *>(QStringLiteral("sidebar"));
+        auto *divider = picker.findChild<QSplitter *>(QStringLiteral("splitter"));
+        QVERIFY(places != nullptr && divider != nullptr);
+        QVERIFY(places->width() >= places->sizeHintForColumn(0) + 2 * places->frameWidth());
+        QVERIFY(places->width() <= divider->width() / 3 + 1);
+    }
+
+    void the_places_never_take_more_than_a_third_of_a_narrow_picker()
+    {
+        QFileDialog picker;
+        picker.setOption(QFileDialog::DontUseNativeDialog, true);
+        picker.setSidebarUrls({QUrl::fromLocalFile(QDir::homePath() + QStringLiteral("/a-folder-with-a-very-long-name-indeed-that-goes-on-and-on"))});
+        picker.resize(500, 400);
+        PlacesHere::showEveryPlaceWhole(picker);
+        picker.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&picker));
+
+        auto *places = picker.findChild<QListView *>(QStringLiteral("sidebar"));
+        auto *divider = picker.findChild<QSplitter *>(QStringLiteral("splitter"));
+        QVERIFY(places != nullptr && divider != nullptr);
+        QVERIFY(places->width() <= divider->width() / 3 + 1);
     }
 
     void where_the_desktop_keeps_its_places_is_a_file_of_this_persons_own()

@@ -17,12 +17,13 @@
 
 cmake_minimum_required(VERSION 3.21)
 
-project(chrono-viewer VERSION 1.1.29 LANGUAGES CXX)
+project(chrono-viewer VERSION 1.1.30 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 1.1.29
+# CMakeLists.txt 1.1.30
 
 # --- Version history ----------------------------------------------------
+# v1.1.30: The list of places in every picker opens as wide as its widest entry
 # v1.1.29: --reset skips reading the settings file at startup, and nothing more
 # v1.1.28: This PC and the drives in the pickers on Windows, / on Linux, and this_pc.cpp
 # v1.1.27: The licences folder in every package, and no pushed file names the assistant's files
