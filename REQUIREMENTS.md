@@ -1711,6 +1711,13 @@ mark's own and reaches neither the picture under it nor an edge band (7.11).
 12.11.3 **On a picture that carries nothing, Play video does nothing and says nothing.** The mark is the answer to
 "is there a video here", and it is not there.
 
+12.11.4 **While the video player loads, the program shows that something is happening** (the owner's words of
+17 November 2026: *"Sometimes it takes a few seconds before the player shows and there is no visual feedback that
+anything is happening."*). From the moment a video is handed to its player, the busy mark of 7.7 shows — in the
+status bar, or over the picture in full screen — and the pointer is the system's busy pointer. Both go as soon as
+this program's window loses the focus to the player's window, when the start fails or the video is dropped, or after
+10 seconds at most.
+
 ---
 
 ## 13. The settings

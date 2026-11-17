@@ -246,7 +246,7 @@ public:
     // mark of 7.7 says.
     bool somethingIsBeingRead() const;
 
-    // **A video player is starting** (the owner's word of 17 November 2026): the busy mark and the busy
+    // **A video player is starting** (12.11.4): the busy mark and the busy
     // pointer are up for it.
     bool aVideoIsStarting() const;
 
@@ -477,7 +477,7 @@ private:
     MessageLine *m_line = nullptr;
     QTimer *m_messageTimer = nullptr;
 
-    // **While a video player is starting** (the owner's word of 17 November 2026): from the moment a video
+    // **While a video player is starting** (12.11.4): from the moment a video
     // is handed to it until this window loses the focus to it, the start
     // fails or is dropped, or ten seconds have gone by. A player is another
     // program and nothing says when its window appears; taking the focus is

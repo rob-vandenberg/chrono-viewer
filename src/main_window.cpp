@@ -115,7 +115,7 @@
 
 namespace {
 
-// How long the busy mark says a video player is starting, at most (the owner's word of 17 November 2026).
+// How long the busy mark says a video player is starting, at most (12.11.4).
 constexpr int kAtMostThisLongStarting = 10000;
 
 // Watching a folder tells the program only that something in it changed, so
@@ -352,7 +352,7 @@ MainWindow::MainWindow(Settings &settings, QWidget *parent)
     // A name a machine reads, so that a test can hold the eight seconds and
     // what happens at the end of them without waiting eight seconds
     // (16.7.4).
-    // **At most ten seconds of "starting"** (the owner's word of 17 November 2026): where a desktop does
+    // **At most ten seconds of "starting"** (12.11.4): where a desktop does
     // not hand the focus to a new window, this is what ends it.
     m_theVideoIsStarting->setObjectName(QStringLiteral("the_video_is_starting_timer"));
     m_theVideoIsStarting->setSingleShot(true);
@@ -520,7 +520,7 @@ MainWindow::MainWindow(Settings &settings, QWidget *parent)
 MainWindow::~MainWindow()
 {
     // The busy pointer belongs to the whole program; a window closed while a
-    // player was starting gives it back (the owner's word of 17 November 2026).
+    // player was starting gives it back (12.11.4).
     if (m_theBusyPointerIsUp)
         QGuiApplication::restoreOverrideCursor();
 }
@@ -1385,7 +1385,7 @@ void MainWindow::sayItAgain(const WhatIsBeingSaid &saying)
 void MainWindow::showTheBusyMark(bool being)
 {
     // The mark stands wherever the messages are going (10.3.1), while a
-    // picture is being read and while a video player is starting (the owner's word of 17 November 2026).
+    // picture is being read and while a video player is starting (12.11.4).
     const bool shown = being || m_theVideoIsStarting->isActive();
     m_busy->setVisible(shown && theStatusBarIsOnTheScreen());
     m_line->showTheBusyMark(shown && !theStatusBarIsOnTheScreen());
@@ -1555,7 +1555,7 @@ void MainWindow::changeEvent(QEvent *event)
     QMainWindow::changeEvent(event);
 
     // **The player's window has come up and taken the focus**, which is the
-    // sign that it is there: the busy mark has said enough (the owner's word of 17 November 2026).
+    // sign that it is there: the busy mark has said enough (12.11.4).
     if (event->type() == QEvent::ActivationChange && !isActiveWindow()
         && m_theVideoIsStarting->isActive())
         stopShowingThatTheVideoIsStarting();
@@ -2114,8 +2114,7 @@ void MainWindow::onTheVideoWasAskedFor(quint64 request,
     Q_UNUSED(request)
 
     // No player is coming, whatever is said about it below: the start failed,
-    // or the desktop is showing its own window instead (the owner's word of
-    // 17 November 2026).
+    // or the desktop is showing its own window instead (12.11.4).
     if (VideoStartResult(result) != VideoStartResult::Started)
         stopShowingThatTheVideoIsStarting();
 
@@ -2123,7 +2122,7 @@ void MainWindow::onTheVideoWasAskedFor(quint64 request,
     case VideoStartResult::Started:
         // The video is running. Nothing is said: the person asked for a video
         // and they have one. **The busy mark stays** until its window takes
-        // the focus, or for ten seconds at most (the owner's word of 17 November 2026).
+        // the focus, or for ten seconds at most (12.11.4).
         m_thePlayerWasStarted = true;
         return;
 
