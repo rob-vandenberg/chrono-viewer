@@ -2,6 +2,9 @@
 
 ## Now
 
+**Version 1.1.34**: **the Windows program file carries its own icon** (`packaging/chrono-viewer.rc`,
+`REQUIREMENTS.md` 17.0.1), so Open with, Explorer and the taskbar show it instead of Windows' generic one.
+
 **Version 1.1.33**: **video players on Windows are found through .avi, .mp4, .mpg and .mkv, never .ts**
 (`REQUIREMENTS.md` 12.7.6), in every place Windows keeps them — the editors registered for TypeScript's `.ts` are no
 longer offered, and players such as VLC that stand only as an ending's default or in Explorer's own lists are found.

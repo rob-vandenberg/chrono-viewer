@@ -2225,6 +2225,11 @@ icon of the program this project replaces, which is his drawing and not anybody 
 2026 with only its name changed. It goes into the installer, the desktop entry, the AppStream file, the packages,
 the window and the About box. **Nothing in this document waits on the owner any more.**
 
+17.0.1 **The Windows program file carries its own icon** (the owner's words of 18 November 2026: *"why does it not
+show the proper icon? Even the old app chrono thumbnails viewer has its icon, but not chrono viewer"*). Open with,
+Explorer and the taskbar take a program's icon from its file, so `chrono-viewer.exe` holds `chrono-viewer.ico`
+itself, not only the window it draws once it runs.
+
 17.1 Linux: a `.deb` and an `.rpm`, built by a script in the project. They install the program, its own Qt libraries
 and **every image reader of 4.1.0, Qt's own and the KDE set alike**, its desktop entry, its icon in the usual sizes, its AppStream file and its licences folder.
 

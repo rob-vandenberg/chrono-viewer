@@ -17,12 +17,13 @@
 
 cmake_minimum_required(VERSION 3.21)
 
-project(chrono-viewer VERSION 1.1.33 LANGUAGES CXX)
+project(chrono-viewer VERSION 1.1.34 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 1.1.33
+# CMakeLists.txt 1.1.34
 
 # --- Version history ----------------------------------------------------
+# v1.1.34: The Windows program file carries its own icon
 # v1.1.33: Video players found through avi, mp4, mpg and mkv; the installer puts the program in Open with
 # v1.1.32: The busy mark and the busy pointer while a video player starts
 # v1.1.31: Open picture and Open folder: 880 by 640, their own list width and columns, each remembered on its own
@@ -229,6 +230,12 @@ add_executable(chrono-viewer WIN32
     ${CHRONO_VIEWER_SOURCES}
     ${CHRONO_VIEWER_RESOURCES}
 )
+
+# **On Windows the program file carries its own icon** (17.0), which is what
+# Open with, Explorer and the taskbar show.
+if(WIN32)
+    target_sources(chrono-viewer PRIVATE packaging/chrono-viewer.rc)
+endif()
 
 target_compile_definitions(chrono-viewer PRIVATE
     CHRONO_VIEWER_VERSION="${PROJECT_VERSION}"
