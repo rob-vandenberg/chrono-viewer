@@ -2,6 +2,12 @@
 
 ## Now
 
+**Version 1.1.39**: **the video beside the sheet plays on Windows**: the player is given the path with backslashes
+(`O:\films\a.mpg`), because VLC does not open `O:/films/a.mpg` (the owner proved it by hand; 12.10.5.1.2). **A
+network path in a sheet is opened directly**, by the owner's word, web addresses still refused (12.10.5.1); the video
+is given **three seconds** to be found (12.10.2). The icon entries of 1.1.38 are removed again: the blank Open with
+icon was only Windows' cache, cleared by a restart. One reviewer round of two; nothing real.
+
 **Version 1.1.38**: **a language chosen takes effect at once** (`REQUIREMENTS.md` 13.3, 13.7.2): every open window
 says its words again the moment a language is picked, through `src/said_again.h`; Cancel puts the one before back.
 **US English is the primary language** (`en_US`), **UK English a translation** (`translations/chrono-viewer_en_GB.po`,

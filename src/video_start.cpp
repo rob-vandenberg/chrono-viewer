@@ -38,9 +38,10 @@
 #endif
 
 // --- Version ------------------------------------------------------------
-// video_start.cpp 1.0.10
+// video_start.cpp 1.0.11
 
 // --- Version history ----------------------------------------------------
+// v1.0.11: Backslashes for the player on Windows, network paths opened, three seconds to find it
 // v1.0.10: A video not where the sheet says is looked for beside the sheet, network paths included
 // v1.0.9: The associated player is given its own button's line
 // v1.0.8: The associated player is given the person's own line where they wrote one
@@ -57,7 +58,7 @@ namespace {
 
 // A video is given at most this long to come good before the looking is
 // given up on (12.10.2).
-constexpr int kTheLookingIsGivenMilliseconds = 1000;
+constexpr int kTheLookingIsGivenMilliseconds = 3000;
 
 // The desktop is given this long to take the asking for its Open with
 // dialog. It answers as soon as it has the question — the person's own
@@ -130,15 +131,11 @@ bool thePathIsOneWeWillUse(const QString &video)
             return false;
     }
 
-    // A path that reaches out over the network by itself (12.10.5.1). It is
-    // judged on the path exactly as the sheet wrote it, so both a machine
-    // name after two separators and an address of some other kind are
-    // refused. **The two separators need not be the same one**: Windows
-    // reads `/\machine\share` as a machine on the network just as it reads
-    // `\\machine\share`.
-    const auto aSeparator = [](QChar ch) { return ch == u'/' || ch == u'\\'; };
-    if (video.size() >= 2 && aSeparator(video.at(0)) && aSeparator(video.at(1)))
-        return false;
+    // **A network path is opened like any other** (12.10.5.1, the owner's
+    // word of 18 November 2026): a sheet of videos on the person's own
+    // server names them by that server, and the sheet itself came from
+    // there. **A web address is refused**: a sheet never makes a player
+    // stream something from the internet.
     if (video.contains(QLatin1String("://")))
         return false;
 
@@ -148,7 +145,8 @@ bool thePathIsOneWeWillUse(const QString &video)
     if (video.startsWith(u'-'))
         return false;
 
-    // A plain local path: a slash on Linux, a drive letter on Windows. Both
+    // A plain path: a slash on Linux, a drive letter or a network path on
+    // Windows. Both
     // shapes are accepted whichever machine we are on, because a sheet
     // carries the path of the machine that made it — and then the looking
     // of 12.10.2 is what finds out that the video is not here (12.10.5.1.1).
@@ -162,6 +160,15 @@ bool thePathIsOneWeWillUse(const QString &video)
     // the player (12.10.1). A sheet cannot make this program open a
     // document, a script or a program.
     return isVideo(video);
+}
+
+QString inTheFormThePlayerTakes(const QString &path, bool onWindows)
+{
+    if (!onWindows)
+        return path;
+    QString windows = path;
+    windows.replace(u'/', u'\\');
+    return windows;
 }
 
 QString theVideoBesideTheSheet(const QString &video, const QString &sheet)
@@ -195,7 +202,7 @@ void VideoStartWorker::start(const QString &asTheSheetSaysIt,
                             quint64 request,
                             const PlayerWanted &wanted)
 {
-    // **The looking begins now**, which is when its one second begins
+    // **The looking begins now**, which is when its three seconds begin
     // (12.10.2): until this moment the request was waiting its turn behind
     // another video, and no clock of its own was running.
     emit theLookingHasBegun(request);
@@ -224,6 +231,15 @@ void VideoStartWorker::start(const QString &asTheSheetSaysIt,
         return;
     }
 
+    // **In the form the player takes it** (12.8.1): on Windows a player
+    // such as VLC opens `O:\films\a.mpg` and not `O:/films/a.mpg`, which
+    // is how a path put together here comes out.
+#ifdef Q_OS_WIN
+    video = inTheFormThePlayerTakes(video, true);
+#else
+    video = inTheFormThePlayerTakes(video, false);
+#endif
+
     // **The video is there, so the looking is over** and the second it was
     // given is over with it (12.10.2). What follows — working out which VLC
     // is on this machine and starting it — is not looking and is not given
@@ -241,7 +257,7 @@ void VideoStartWorker::start(const QString &asTheSheetSaysIt,
         return;
     }
 
-    // **And the looking is over, so its one second stops here.** What
+    // **And the looking is over, so its three seconds stop here.** What
     // follows may take seconds of its own — asking the desktop which program
     // opens this kind of video, asking it for its own Open with dialog,
     // starting the program — and none of it is looking (12.10.2). A second

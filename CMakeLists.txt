@@ -17,12 +17,13 @@
 
 cmake_minimum_required(VERSION 3.21)
 
-project(chrono-viewer VERSION 1.1.38 LANGUAGES CXX)
+project(chrono-viewer VERSION 1.1.39 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 1.1.38
+# CMakeLists.txt 1.1.39
 
 # --- Version history ----------------------------------------------------
+# v1.1.39: Network paths in a sheet opened, backslashes for the player on Windows, three seconds; no icon entries
 # v1.1.38: A language switches at once; US English primary, UK English a translation; Open with shows the icon
 # v1.1.37: Dutch inside the program, Qt's own Dutch words with it
 # v1.1.36: Every text of the program gathered for the translator, and the Dutch translation

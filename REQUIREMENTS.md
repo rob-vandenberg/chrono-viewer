@@ -1434,7 +1434,7 @@ file carries (12.10.1). It sits inside the file as a helper; it is made reachabl
 changes, and the list comes across exactly as it is.
 
 12.5.3.5.1 **Two other things that live inside that file are written fresh here instead, because what this document
-asks for is not what they do**: looking for the video (12.10.2) must give up after one second, on one thread kept for
+asks for is not what they do**: looking for the video (12.10.2) must give up after three seconds, on one thread kept for
 it, and count a give-up as "not on this machine" — where the carried one waits a shorter time, makes a thread each
 time, and treats a slow answer as "let the player try". It is small, it is described here in full, and writing it
 here leaves the carried file alone (12.5.3).
@@ -1609,8 +1609,7 @@ Every one of these is said plainly, and none of them is a double-click that sile
 12.8.1 **The video is not on this machine.** A sheet carries the path of the machine that made it; a sheet made on
 Windows names a Windows path. **When the video is not at the path the sheet gives, it is first looked for in the
 same folder as the sheet**, by the same name, by the owner's word of 18 November 2026: a wrong path is the most
-likely reason it is not found, above all for sheets made of videos over a network path. This holds for a network
-path as well — the folder looked in is the sheet's own, so nothing is reached out to (12.10.5.1). Only when the
+likely reason it is not found, above all for sheets made of videos over a network path. Only when the
 video is not there either does the status bar say that the video was not found on this machine, naming the path the
 sheet gave.
 
@@ -1666,7 +1665,8 @@ anything about a player happens, so that nothing is ever asked of the desktop (1
 player, for a video that is not there.
 
 12.10.2 The video must **be there**, and be a plain file (14.9). That is looked for away from the window and given up
-on after **one second**, because a path on a machine that is not answering can hold a filesystem for a long time. The
+on after **three seconds** (the owner's word of 18 November 2026; it was one), because a path on a machine that is
+not answering can hold a filesystem for a long time, and a server whose disks have gone to sleep needs a moment. The
 looking is done on a thread kept for this alone, never on the threads that decode pictures, and only one such look
 happens at a time: a thread lost to a dead drive must never be a thread the pictures needed. A look given up on
 counts as "the video is not on this machine" (12.8.1).
@@ -1680,16 +1680,21 @@ is the start of the video.
 12.10.5 Two more rules, which this program adds. **They are made by the program's own code, before the carried-over
 player is asked to do anything**; that class is not edited for them (12.5.3):
 
-12.10.5.1 **The path must be a plain local path** on this machine: a drive letter on Windows, a slash on Linux,
-judged on the path exactly as the sheet wrote it and before anything tidies it up. A path naming another machine on
-the network, or anything that is not a path at all, is refused with the message of 12.8.1. Such a path would make the
-machine reach out over the network to see whether it is there — which this program never does for a video, whatever
-else it may do (2.1) — and on Windows that reaching out can give away who is sitting at it.
+12.10.5.1 **The path must be a path**: a drive letter or a network path on Windows, a slash on Linux, judged on the
+path exactly as the sheet wrote it and before anything tidies it up. **A network path such as
+`\\server\share\video.mpg` is opened like any other**, by the owner's word of 18 November 2026: *"remove any such
+restrictions"* — a sheet of videos on the person's own server names them by that server, and the sheet itself came
+from there. The risk is the owner's to accept: on Windows, opening a network path makes the machine contact that
+server and offer it the person's login, so a sheet from a stranger can make it contact a stranger's server. **A web
+address — anything with `://` in it — is refused** with the message of 12.8.1: a sheet never makes a player stream
+something from the internet.
 
 12.10.5.1.1 A drive letter, or a folder under a slash, can itself be somewhere on the network, mounted there by the
-person. That is their own doing and it is allowed: the video is looked for as in 12.10.2, which gives up after a
-second and says the video was not found. What is refused is a **path that reaches out by itself**, which nobody on
-this machine ever chose.
+person, and a network path names a server directly. Either way the video is looked for as in 12.10.2, which gives up
+after three seconds and says the video was not found.
+
+12.10.5.1.2 **On Windows the player is given the path with backslashes** — `O:\films\a.mpg`, never `O:/films/a.mpg` —
+because a player such as VLC does not open the second (found by the owner on 18 November 2026).
 
 12.10.5.2 **A path that begins with a dash is refused** the same way. A player reads such a word as an instruction
 to itself, and no sheet is going to instruct a player on this machine. This rule is about the path alone; a line of
@@ -2336,10 +2341,6 @@ me, folder, one tick, ready, installing, finish with "Launch Chrono Viewer".
 17.2.1 One tick: **A desktop icon**, off. **The installer always puts Chrono Viewer in Open with and Default apps**;
 there is no tick for it (the owner's words of 18 November 2026: *"no need to make that an option. chrono viewer IS a
 picture viewer."*).
-
-17.2.1.1 **Open with shows the program's own icon**: every kind of picture the program registers — by the installer
-or by the button of 13.6 — carries the program's own icon, so Windows does not show its own blank one beside the
-name (the owner's word of 18 November 2026).
 
 17.2.2 The installer writes the registry entries that let Windows offer the program in Open with and in Default apps,
 and removes them again when the program is uninstalled. **Where it writes them follows the choice the person made on

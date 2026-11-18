@@ -45,9 +45,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_settings_window.cpp 1.0.11
+// test_settings_window.cpp 1.0.12
 
 // --- Version history ----------------------------------------------------
+// v1.0.12: The icon of each kind is gone again
 // v1.0.11: A language picked switches the window at once; Cancel puts it back
 // v1.0.10: Language, the first field of the General page
 // v1.0.9: The window first opens at 730 by 760
@@ -1353,15 +1354,6 @@ private slots:
         QVERIFY(command.endsWith(QLatin1String("\"%1\"")));
         QVERIFY(!command.contains(QLatin1String("%%")));
         QVERIFY(theOpenCommandFor(QString()).isEmpty());
-    }
-
-    // **Each kind of picture carries the program's own icon** (17.2.1), so
-    // Windows' Open with shows it and not Windows' own blank one.
-    void each_kind_of_picture_carries_the_programs_own_icon()
-    {
-        QCOMPARE(theIconOfAKindFor(QStringLiteral("C:\\Program Files\\Chrono Viewer\\chrono-viewer.exe")),
-                 QStringLiteral("\"C:\\Program Files\\Chrono Viewer\\chrono-viewer.exe\",0"));
-        QVERIFY(theIconOfAKindFor(QString()).isEmpty());
     }
 
     void the_keys_are_written_when_ok_is_pressed()

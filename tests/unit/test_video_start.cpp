@@ -24,9 +24,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_video_start.cpp 1.0.4
+// test_video_start.cpp 1.0.5
 
 // --- Version history ----------------------------------------------------
+// v1.0.5: Network paths used, backslashes for the player on Windows, three seconds
 // v1.0.4: A video not where the sheet says is looked for beside the sheet
 // v1.0.3: The desktop's Open with dialog, and no closing of the videos already playing
 // v1.0.2: Renamed from the film start test, and a clock test that no longer depends on the machine being idle
@@ -74,20 +75,28 @@ private slots:
         QVERIFY(!thePathIsOneWeWillUse(QStringLiteral("/videos/holiday")));
     }
 
-    // Such a path would make the machine reach out over the network to see
-    // whether it is there, which this program never does for a video
-    // (12.10.5.1).
-    void a_path_that_reaches_out_over_the_network_is_refused()
+    // **A network path is opened like any other, a web address is refused**
+    // (12.10.5.1, the owner's word of 18 November 2026).
+    void a_network_path_is_used_and_a_web_address_refused()
     {
-        QVERIFY(!thePathIsOneWeWillUse(QStringLiteral("\\\\somebody\\videos\\holiday.mp4")));
-        QVERIFY(!thePathIsOneWeWillUse(QStringLiteral("//somebody/videos/holiday.mp4")));
+        QVERIFY(thePathIsOneWeWillUse(QStringLiteral("\\\\videoserver\\o$\\videos\\holiday.mpg")));
+        QVERIFY(thePathIsOneWeWillUse(QStringLiteral("//videoserver/videos/holiday.mp4")));
         QVERIFY(!thePathIsOneWeWillUse(QStringLiteral("smb://somebody/videos/holiday.mp4")));
-        // The two separators need not be the same one: Windows reads a
-        // mixed pair as a machine on the network just the same.
-        QVERIFY(!thePathIsOneWeWillUse(QStringLiteral("/\\somebody\\videos\\holiday.mp4")));
-        QVERIFY(!thePathIsOneWeWillUse(QStringLiteral("\\/somebody/videos/holiday.mp4")));
         QVERIFY(!thePathIsOneWeWillUse(QStringLiteral("http://somewhere/holiday.mp4")));
         QVERIFY(!thePathIsOneWeWillUse(QStringLiteral("file:///videos/holiday.mp4")));
+    }
+
+    // **On Windows the player gets backslashes** (12.10.5.1.2): VLC opens
+    // `O:\\films\\a.mpg` and not `O:/films/a.mpg`. Elsewhere the path is
+    // left as it is.
+    void the_player_gets_the_path_in_the_form_it_takes()
+    {
+        QCOMPARE(inTheFormThePlayerTakes(QStringLiteral("O:/Films/holiday.mpg"), true),
+                 QStringLiteral("O:\\Films\\holiday.mpg"));
+        QCOMPARE(inTheFormThePlayerTakes(QStringLiteral("//videoserver/o$/holiday.mpg"), true),
+                 QStringLiteral("\\\\videoserver\\o$\\holiday.mpg"));
+        QCOMPARE(inTheFormThePlayerTakes(QStringLiteral("/home/somebody/holiday.mpg"), false),
+                 QStringLiteral("/home/somebody/holiday.mpg"));
     }
 
     // A player reads a word beginning with a dash as an instruction to
@@ -307,9 +316,9 @@ private slots:
     // The looking is given one second, which is what 12.10.2 asks for. The
     // number is read from the one place that holds it, so that the day it
     // changes this test says so.
-    void the_looking_is_given_one_second()
+    void the_looking_is_given_three_seconds()
     {
-        QCOMPARE(VideoStart::howLongTheLookingIsGiven(), 1000);
+        QCOMPARE(VideoStart::howLongTheLookingIsGiven(), 3000);
     }
 
     // **A video waiting its turn is not given up on before anybody has

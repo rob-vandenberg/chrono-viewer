@@ -22,9 +22,10 @@
 #include <QStringList>
 
 // --- Version ------------------------------------------------------------
-// file_types.h 1.0.2
+// file_types.h 1.0.3
 
 // --- Version history ----------------------------------------------------
+// v1.0.3: The icon of each kind is removed again
 // v1.0.2: Each kind of picture carries the program's own icon
 // v1.0.1: The open command is built where it can be held to the brief on either machine
 // v1.0.0: Initial release
@@ -52,11 +53,6 @@ QStringList thePictureTypesOffered();
 // machine, because getting it wrong would have Windows hand the program its
 // own name instead of the picture.
 QString theOpenCommandFor(const QString &program);
-
-// **The icon Windows shows for the program in Open with** (17.2.1): the
-// program's own, the first icon in the program file. Without it Windows
-// shows its own blank one for every kind of picture this program writes.
-QString theIconOfAKindFor(const QString &program);
 
 // Registers this program for these types, now (13.7.1): it happens the
 // moment the button is pressed and Cancel does not undo it.

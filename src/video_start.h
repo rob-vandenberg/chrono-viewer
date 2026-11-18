@@ -27,9 +27,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// video_start.h 1.0.7
+// video_start.h 1.0.8
 
 // --- Version history ----------------------------------------------------
+// v1.0.8: Backslashes for the player on Windows, network paths opened, three seconds to find it
 // v1.0.7: A video not where the sheet says is looked for beside the sheet
 // v1.0.6: The desktop's own Open with dialog, and no closing of the videos already playing
 // v1.0.5: Renamed from the film start
@@ -90,7 +91,7 @@ bool askTheDesktopToChoose(const QString &video);
  * anything at all (12.10.1.1, 12.10.5).
  *
  * It is judged on the path exactly as the sheet wrote it, before anything tidies it up: it must name a video
- * by the endings this program knows (12.10.1); a path that would reach out over the network by itself is
+ * by the endings this program knows (12.10.1); a network path is opened like any other, but a web address is
  * refused (12.10.5.1); one beginning with a dash is refused, because a player would read it as an
  * instruction to itself (12.10.5.2); and one holding a character that does not belong in a path is refused —
  * above all a zero byte, which would have us check one file and start another (12.10.5.3).
@@ -103,13 +104,19 @@ bool thePathIsOneWeWillUse(const QString &video);
  * **Where the video is looked for when it is not where the sheet says** (12.8.1): a file of the same name in the
  * folder of the sheet itself, by the owner's word of 18 November 2026. The name is taken from the path the sheet
  * wrote, whether it was written the Windows way or the Linux way, and a path that is refused by
- * `thePathIsOneWeWillUse` — one that reaches out over the network — is no exception: the folder looked in is the
+ * `thePathIsOneWeWillUse` — a web address — is no exception: the folder looked in is the
  * sheet's own, which the person opened, and nothing is reached out to. The name itself must still name a video
  * and hold nothing that does not belong in a path. Nothing where it does not.
  *
  * It touches no disk, so the window may ask it (OR-5).
  */
 QString theVideoBesideTheSheet(const QString &video, const QString &sheet);
+
+/**
+ * **The path in the form the player takes it**: on Windows with backslashes, `O:\films\a.mpg`, because a player
+ * such as VLC does not open `O:/films/a.mpg`; elsewhere as it is. It touches no disk.
+ */
+QString inTheFormThePlayerTakes(const QString &path, bool onWindows);
 
 /**
  * Looks for the video and starts it, away from the thread that draws the window (OR-5, 15.6).
@@ -119,7 +126,7 @@ QString theVideoBesideTheSheet(const QString &video, const QString &sheet);
  * video with, is the carried-over player's work; the line of words that player is given is the person's
  * (12.7.3).
  *
- * **The looking is given one second** (12.10.2). The second is counted here, not on the worker, because a
+ * **The looking is given three seconds** (12.10.2). The time is counted here, not on the worker, because a
  * path on a machine that is not answering can hold the worker itself for a long time: when it runs out the
  * answer is "the video is not on this machine" (12.8.1) and the worker is told that nobody wants its answer
  * any more, so a look that comes good a minute later starts no video. The thread is kept for this alone and
@@ -150,7 +157,7 @@ public:
     static int howLongTheLookingIsGiven();
 
     /**
-     * Which request the one second is counting for, or nought where no looking has begun. The looking of a
+     * Which request the three seconds are counting for, or nought where no looking has begun. The looking of a
      * video waiting its turn has not begun, so no second of its own is running (12.10.2).
      */
     quint64 whichRequestTheSecondIsFor() const;
@@ -166,7 +173,7 @@ signals:
     // say. It is said after the program's own sentence (12.8.3, 14.4).
     void done(quint64 request, int result, const QString &video, const QString &reason);
 
-    /** The looking for this video has begun, and its one second with it (12.10.2). */
+    /** The looking for this video has begun, and its three seconds with it (12.10.2). */
     void theLookingHasBegunFor(quint64 request);
 
     void askTheWorker(const QString &video,
@@ -189,7 +196,7 @@ private:
 
     // **The request the worker may still act on, and the one thing the two threads share.** Nought means
     // nobody wants anything. The worker claims it with one atomic step before it starts a player, and the
-    // one second claims it the same way before it says the video was not found: whichever claims it decides,
+    // three seconds claims it the same way before it says the video was not found: whichever claims it decides,
     // so exactly one of the two ever happens and a video can never start after the person was told it was
     // not there.
     //
@@ -202,10 +209,10 @@ private:
     quint64 m_waitingFor = 0;
     QString m_lookingFor;
 
-    // **Which request the one second is counting for**, which is the request whose looking has really
+    // **Which request the three seconds are counting for**, which is the request whose looking has really
     // begun. A video still waiting its turn behind another has no second running, and a second left over
     // from the video before it is never read as being about this one (12.10.2).
-    // **Which request the one second is counting for**: the request the worker is **looking** for at this
+    // **Which request the three seconds are counting for**: the request the worker is **looking** for at this
     // moment, and nothing else (12.10.2). It is set when the worker says the looking has begun and cleared
     // the moment the looking is over — the video found, or an answer given — so that:
     //
@@ -251,7 +258,7 @@ signals:
     void done(quint64 request, int result, const QString &video, const QString &reason);
 
     /**
-     * The request is in the worker's hands and the looking has begun, which is when the one second of
+     * The request is in the worker's hands and the looking has begun, which is when the three seconds of
      * 12.10.2 begins. Until then it was waiting its turn behind another video, and a second that had been
      * running meanwhile would have told the person their video was not found before anybody looked.
      */
@@ -260,7 +267,7 @@ signals:
     /**
      * **The looking is over**: the video was found, and what follows is not looking — working out which
      * program this machine opens it with, starting the program. None of
-     * that is given up on (12.10.2), and the one second must not be running during it, or a second
+     * that is given up on (12.10.2), and the three seconds must not be running during it, or a second
      * double-click made meanwhile would be told its video was not found while this one was on its way.
      */
     void theLookingIsOver(quint64 request);
