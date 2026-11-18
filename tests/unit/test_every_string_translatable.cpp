@@ -23,6 +23,7 @@
 #include <QAbstractButton>
 #include <QAction>
 #include <QComboBox>
+#include <QFile>
 #include <QGroupBox>
 #include <QKeySequence>
 #include <QLabel>
@@ -34,9 +35,10 @@
 #include <QTranslator>
 
 // --- Version ------------------------------------------------------------
-// test_every_string_translatable.cpp 1.0.0
+// test_every_string_translatable.cpp 1.0.1
 
 // --- Version history ----------------------------------------------------
+// v1.0.1: The words of the file pickers are gathered for the translator
 // v1.0.0: Initial release
 
 namespace {
@@ -171,6 +173,26 @@ private slots:
         window.show();
         const QStringList unmarked = everyUnmarkedText(&window);
         QVERIFY2(unmarked.isEmpty(), qPrintable(unmarked.join(QLatin1Char('\n'))));
+    }
+
+    // **The words of the file pickers are gathered too** (16.7): they go
+    // through a helper of their own, which the gatherer cannot read through,
+    // so each is marked where it is written. Without that mark the picker
+    // shows them in a translation's language at run time, yet they never
+    // reach the file the translator is given.
+    void the_words_of_the_pickers_are_gathered_for_the_translator()
+    {
+        QFile gathered(QStringLiteral(CHRONO_VIEWER_GATHERED_WORDS));
+        QVERIFY2(gathered.open(QIODevice::ReadOnly), qPrintable(gathered.fileName()));
+        const QString words = QString::fromUtf8(gathered.readAll());
+        const qsizetype context = words.indexOf(QStringLiteral("<name>FilePickers</name>"));
+        QVERIFY(context >= 0);
+        const qsizetype end = words.indexOf(QStringLiteral("</context>"), context);
+        const QString pickers = words.mid(context, end - context);
+        for (const char *one : {"Open folder", "Open picture", "Include sub-folders", "Choose a player"}) {
+            const QString source = QStringLiteral("<source>") + QString::fromUtf8(one) + QStringLiteral("</source>");
+            QVERIFY2(pickers.contains(source), one);
+        }
     }
 
 private:

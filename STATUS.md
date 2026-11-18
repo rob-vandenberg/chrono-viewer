@@ -2,6 +2,14 @@
 
 ## Now
 
+**Version 1.1.36**: **every text of the program is gathered for the translator, and the Dutch translation is written**.
+`translations/chrono-viewer.pot` was gathered again and holds all 186 texts; the four of the file pickers (Open
+folder, Open picture, Include sub-folders, Choose a player) went through a helper the gatherer could not read
+through and are now marked where they are written, and `test_every_string_translatable` holds them to it.
+`translations/chrono-viewer_nl.po` is the Dutch translation of all 186, for the owner to check in Poedit. It is not
+in the program yet: building it into the program, and Qt's own Dutch texts beside it, is the owner's next step to
+decide. One reviewer round of two; nothing real.
+
 **Version 1.1.35**: **the "Include sub-folders" tick applies only to Open folder and the folder it then reads**
 (`REQUIREMENTS.md` 8.1.1, the owner's words): every other way a file or folder is opened — a drop, the command line,
 Open picture, Recent — reads that folder alone, and a picture opened by hand inside a folder that was opened with its

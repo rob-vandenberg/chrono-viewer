@@ -40,9 +40,10 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// file_pickers.cpp 1.0.3
+// file_pickers.cpp 1.0.4
 
 // --- Version history ----------------------------------------------------
+// v1.0.4: The words of the pickers are marked so they are gathered for translation
 // v1.0.3: Open picture and Open folder: 880 by 640, their own list width and columns, each remembered on its own
 // v1.0.2: The list of places opens as wide as its widest entry
 // v1.0.1: The places down the left side are the ones the person's own file windows show
@@ -257,7 +258,7 @@ FolderChosen askForAFolder(QWidget *parent, Settings &settings, const QString &s
 {
     FolderChosen chosen;
 
-    QFileDialog picker(parent, saying("Open folder"));
+    QFileDialog picker(parent, saying(QT_TRANSLATE_NOOP("FilePickers", "Open folder")));
     picker.setFileMode(QFileDialog::Directory);
     picker.setOption(QFileDialog::ShowDirsOnly, true);
     aPickerOfItsOwn(picker, settings, QLatin1String(RememberedWindow::kTheFolderPicker), false);
@@ -268,7 +269,7 @@ FolderChosen askForAFolder(QWidget *parent, Settings &settings, const QString &s
 
     // **The tick box of its own**, which the desktop's picker could never
     // have held. It comes up as the person last left it.
-    auto *alsoBelow = new QCheckBox(saying("Include sub-folders"), &picker);
+    auto *alsoBelow = new QCheckBox(saying(QT_TRANSLATE_NOOP("FilePickers", "Include sub-folders")), &picker);
     alsoBelow->setObjectName(QStringLiteral("include_sub_folders"));
     alsoBelow->setChecked(settings.includeSubFolders());
 
@@ -304,7 +305,7 @@ FolderChosen askForAFolder(QWidget *parent, Settings &settings, const QString &s
 
 QString askForAPicture(QWidget *parent, Settings &settings, const QString &startIn)
 {
-    QFileDialog picker(parent, saying("Open picture"));
+    QFileDialog picker(parent, saying(QT_TRANSLATE_NOOP("FilePickers", "Open picture")));
     picker.setFileMode(QFileDialog::ExistingFile);
     aPickerOfItsOwn(picker, settings, QLatin1String(RememberedWindow::kThePicturePicker), true);
 
@@ -333,7 +334,7 @@ QString askForAPicture(QWidget *parent, Settings &settings, const QString &start
 
 QString askForAProgram(QWidget *parent, Settings &settings)
 {
-    QFileDialog picker(parent, saying("Choose a player"));
+    QFileDialog picker(parent, saying(QT_TRANSLATE_NOOP("FilePickers", "Choose a player")));
     picker.setFileMode(QFileDialog::ExistingFile);
     thisIsOurOwnWindow(picker, settings, QLatin1String(RememberedWindow::kThePlayerPicker));
 

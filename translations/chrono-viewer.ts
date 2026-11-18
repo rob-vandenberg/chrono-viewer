@@ -20,20 +20,48 @@
     </message>
 </context>
 <context>
+    <name>FilePickers</name>
+    <message>
+        <location filename="../src/this_pc.cpp" line="+49"/>
+        <source>This PC</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/file_pickers.cpp" line="+261"/>
+        <source>Open folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Include sub-folders</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+36"/>
+        <source>Open picture</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+29"/>
+        <source>Choose a player</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>MainWindow</name>
     <message>
-        <location filename="../src/main_window.cpp" line="+369"/>
+        <location filename="../src/main_window.cpp" line="+393"/>
         <source>Reading %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+29"/>
-        <location line="+1201"/>
+        <location line="+1250"/>
         <source>%1%</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+908"/>
+        <location line="+983"/>
         <source>First picture of this folder</source>
         <translation type="unfinished"></translation>
     </message>
@@ -43,18 +71,18 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-1966"/>
+        <location line="-2084"/>
         <source>Open picture…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-95"/>
-        <location line="+2861"/>
+        <location line="-101"/>
+        <location line="+2997"/>
         <source>Open a picture (%1) or drop one here</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-2765"/>
+        <location line="-2895"/>
         <source>Open folder…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -85,12 +113,12 @@
     </message>
     <message>
         <location line="+1"/>
-        <location line="+2115"/>
+        <location line="+2237"/>
         <source>Save the rotation</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-2111"/>
+        <location line="-2233"/>
         <source>Pan left</source>
         <translation type="unfinished"></translation>
     </message>
@@ -182,12 +210,12 @@
     </message>
     <message>
         <location line="+40"/>
-        <location line="+1173"/>
+        <location line="+1253"/>
         <source>No picture open (%1 to open one)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-979"/>
+        <location line="-1059"/>
         <source>Check for update</source>
         <translation type="unfinished"></translation>
     </message>
@@ -212,7 +240,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1076"/>
+        <location line="+1164"/>
         <source>Video not found: %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -274,7 +302,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+126"/>
+        <location line="+148"/>
         <source>Opened the first picture; %1 not opened</source>
         <translation type="unfinished"></translation>
     </message>
@@ -289,7 +317,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+246"/>
+        <location line="+254"/>
         <location line="+35"/>
         <source>Reading the folder…</source>
         <translation type="unfinished"></translation>
@@ -300,7 +328,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+90"/>
+        <location line="+94"/>
         <source>Saved turned</source>
         <translation type="unfinished"></translation>
     </message>
@@ -345,7 +373,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+241"/>
+        <location line="+249"/>
         <source>Leave full screen, or quit</source>
         <translation type="unfinished"></translation>
     </message>
@@ -376,7 +404,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-2841"/>
+        <location line="-2971"/>
         <source>Quit</source>
         <translation type="unfinished"></translation>
     </message>
@@ -413,21 +441,21 @@
     <message>
         <location line="+5"/>
         <location line="+4"/>
-        <location line="+2532"/>
+        <location line="+2662"/>
         <location line="+66"/>
         <source>Zoom in</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-2596"/>
+        <location line="-2726"/>
         <location line="+4"/>
-        <location line="+2527"/>
+        <location line="+2657"/>
         <location line="+69"/>
         <source>Zoom out</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-2582"/>
+        <location line="-2712"/>
         <source>Sort by</source>
         <translation type="unfinished"></translation>
     </message>
@@ -502,7 +530,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+262"/>
+        <location line="+305"/>
         <source>%1 of %2</source>
         <translation type="unfinished"></translation>
     </message>
@@ -512,12 +540,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-506"/>
+        <location line="-549"/>
         <source>Chrono Viewer</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1178"/>
+        <location line="+1288"/>
         <source>Cannot find that file: %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -533,12 +561,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+198"/>
+        <location line="+206"/>
         <source>No pictures in this folder</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+225"/>
+        <location line="+229"/>
         <location line="+9"/>
         <source>The file manager could not be opened</source>
         <translation type="unfinished"></translation>
@@ -554,7 +582,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+277"/>
+        <location line="+284"/>
         <source>Go to picture</source>
         <translation type="unfinished"></translation>
     </message>
@@ -564,7 +592,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-863"/>
+        <location line="-882"/>
         <source>That file cannot be opened: %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -594,12 +622,12 @@
     </message>
     <message>
         <location line="+2"/>
-        <location line="+46"/>
+        <location line="+56"/>
         <source>Pictures of this kind cannot be written: nothing was saved.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-42"/>
+        <location line="-52"/>
         <source>This is a thumbnail sheet. Saving it turned would throw away what makes the double-click work.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -945,7 +973,7 @@ Example: --start-time=%2 %1</source>
 <context>
     <name>VideoMark</name>
     <message>
-        <location filename="../src/video_mark.cpp" line="+73"/>
+        <location filename="../src/video_mark.cpp" line="+67"/>
         <source>This picture carries a video. Click to play it from the start.</source>
         <translation type="unfinished"></translation>
     </message>

@@ -305,6 +305,9 @@ chrono_viewer_test(test_every_string_translatable
     ${CMAKE_SOURCE_DIR}/src/theme.cpp
 )
 target_link_libraries(test_every_string_translatable PRIVATE ZLIB::ZLIB)
+# The words gathered for the translator, which the test holds the pickers to.
+target_compile_definitions(test_every_string_translatable PRIVATE
+    CHRONO_VIEWER_GATHERED_WORDS="${CMAKE_SOURCE_DIR}/translations/chrono-viewer.ts")
 
 # The languages that ship and the one a person starts with (13.3).
 chrono_viewer_test(test_languages ${CMAKE_SOURCE_DIR}/src/languages.cpp)
