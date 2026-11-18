@@ -1,24 +1,24 @@
 msgid ""
 msgstr ""
+"Language: nl\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "X-Qt-Contexts: true\n"
-"Language: nl\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: ../src/shortcuts_page.cpp:66
+#: ../src/shortcuts_page.cpp:67
 msgctxt "CatchAKey|"
 msgid "Press the new key"
 msgstr "Druk op de nieuwe toets"
 
-#: ../src/shortcuts_page.cpp:69
+#: ../src/shortcuts_page.cpp:70
 #, qt-format
 msgctxt "CatchAKey|"
 msgid "Press a key for “%1”"
 msgstr "Druk op een toets voor “%1”"
 
-#: ../src/shortcuts_page.cpp:86
+#: ../src/shortcuts_page.cpp:87
 msgctxt "CatchAKey|"
 msgid "Cancel"
 msgstr "Annuleren"
@@ -48,565 +48,559 @@ msgctxt "FilePickers|"
 msgid "Choose a player"
 msgstr "Kies een speler"
 
-#: ../src/main_window.cpp:393
+#: ../src/main_window.cpp:396
 #, qt-format
 msgctxt "MainWindow|"
 msgid "Reading %1"
 msgstr "%1 wordt gelezen"
 
-#: ../src/main_window.cpp:422 ../src/main_window.cpp:1672
+#: ../src/main_window.cpp:425 ../src/main_window.cpp:1693
 #, qt-format
 msgctxt "MainWindow|"
 msgid "%1%"
 msgstr "%1%"
 
-#: ../src/main_window.cpp:2655
+#: ../src/main_window.cpp:2676
 msgctxt "MainWindow|"
 msgid "First picture of this folder"
 msgstr "Eerste afbeelding van deze map"
 
-#: ../src/main_window.cpp:2657
+#: ../src/main_window.cpp:2678
 msgctxt "MainWindow|"
 msgid "Last picture of this folder"
 msgstr "Laatste afbeelding van deze map"
 
-#: ../src/main_window.cpp:573
+#: ../src/main_window.cpp:579
 msgctxt "MainWindow|"
 msgid "Open picture…"
 msgstr "Afbeelding openen…"
 
-#: ../src/main_window.cpp:472 ../src/main_window.cpp:3469
+#: ../src/main_window.cpp:475 ../src/main_window.cpp:3469
+#: ../src/main_window.cpp:3525
 #, qt-format
 msgctxt "MainWindow|"
 msgid "Open a picture (%1) or drop one here"
 msgstr "Open een afbeelding (%1) of sleep er een hierheen"
 
-#: ../src/main_window.cpp:574
+#: ../src/main_window.cpp:580
 msgctxt "MainWindow|"
 msgid "Open folder…"
 msgstr "Map openen…"
 
-#: ../src/main_window.cpp:577
+#: ../src/main_window.cpp:583
 msgctxt "MainWindow|"
 msgid "Reset the view"
 msgstr "Weergave herstellen"
 
-#: ../src/main_window.cpp:578
+#: ../src/main_window.cpp:584
 msgctxt "MainWindow|"
 msgid "Actual size"
 msgstr "Ware grootte"
 
-#: ../src/main_window.cpp:579
+#: ../src/main_window.cpp:585
 msgctxt "MainWindow|"
 msgid "Fit to window"
 msgstr "Passend in venster"
 
-#: ../src/main_window.cpp:581
+#: ../src/main_window.cpp:587
 msgctxt "MainWindow|"
 msgid "Turn right"
 msgstr "Rechtsom draaien"
 
-#: ../src/main_window.cpp:582
+#: ../src/main_window.cpp:588
 msgctxt "MainWindow|"
 msgid "Turn left"
 msgstr "Linksom draaien"
 
-#: ../src/main_window.cpp:583 ../src/main_window.cpp:2820
+#: ../src/main_window.cpp:589 ../src/main_window.cpp:2841
 msgctxt "MainWindow|"
 msgid "Save the rotation"
 msgstr "Draaiing opslaan"
 
-#: ../src/main_window.cpp:587
+#: ../src/main_window.cpp:593
 msgctxt "MainWindow|"
 msgid "Pan left"
 msgstr "Naar links schuiven"
 
-#: ../src/main_window.cpp:589
+#: ../src/main_window.cpp:595
 msgctxt "MainWindow|"
 msgid "Pan right"
 msgstr "Naar rechts schuiven"
 
-#: ../src/main_window.cpp:591
+#: ../src/main_window.cpp:597
 msgctxt "MainWindow|"
 msgid "Pan up"
 msgstr "Omhoog schuiven"
 
-#: ../src/main_window.cpp:593
+#: ../src/main_window.cpp:599
 msgctxt "MainWindow|"
 msgid "Pan down"
 msgstr "Omlaag schuiven"
 
-#: ../src/main_window.cpp:595
+#: ../src/main_window.cpp:601
 msgctxt "MainWindow|"
 msgid "Next picture"
 msgstr "Volgende afbeelding"
 
-#: ../src/main_window.cpp:597
+#: ../src/main_window.cpp:603
 msgctxt "MainWindow|"
 msgid "Previous picture"
 msgstr "Vorige afbeelding"
 
-#: ../src/main_window.cpp:599
+#: ../src/main_window.cpp:605
 msgctxt "MainWindow|"
 msgid "First picture"
 msgstr "Eerste afbeelding"
 
-#: ../src/main_window.cpp:600
+#: ../src/main_window.cpp:606
 msgctxt "MainWindow|"
 msgid "Last picture"
 msgstr "Laatste afbeelding"
 
-#: ../src/main_window.cpp:601
+#: ../src/main_window.cpp:607
 msgctxt "MainWindow|"
 msgid "Go to…"
 msgstr "Ga naar…"
 
-#: ../src/main_window.cpp:603
+#: ../src/main_window.cpp:609
 msgctxt "MainWindow|"
 msgid "Status bar"
 msgstr "Statusbalk"
 
-#: ../src/main_window.cpp:613
+#: ../src/main_window.cpp:619
 msgctxt "MainWindow|"
 msgid "Full screen"
 msgstr "Volledig scherm"
 
-#: ../src/main_window.cpp:622
+#: ../src/main_window.cpp:628
 msgctxt "MainWindow|"
 msgid "Play video"
 msgstr "Video afspelen"
 
-#: ../src/main_window.cpp:624
+#: ../src/main_window.cpp:630
 msgctxt "MainWindow|"
 msgid "Show in file manager"
 msgstr "Tonen in bestandsbeheer"
 
-#: ../src/main_window.cpp:626
+#: ../src/main_window.cpp:632
 msgctxt "MainWindow|"
 msgid "Copy picture"
 msgstr "Afbeelding kopiëren"
 
-#: ../src/main_window.cpp:627
+#: ../src/main_window.cpp:633
 msgctxt "MainWindow|"
 msgid "Copy path"
 msgstr "Pad kopiëren"
 
-#: ../src/main_window.cpp:629 ../src/main_window.cpp:855
+#: ../src/main_window.cpp:635 ../src/main_window.cpp:868
 msgctxt "MainWindow|"
 msgid "About Chrono Viewer"
 msgstr "Over Chrono Viewer"
 
-#: ../src/main_window.cpp:630
+#: ../src/main_window.cpp:636
 msgctxt "MainWindow|"
 msgid "Keyboard shortcuts…"
 msgstr "Sneltoetsen…"
 
-#: ../src/main_window.cpp:646
+#: ../src/main_window.cpp:652
 msgctxt "MainWindow|"
 msgid "Ten pictures forward"
 msgstr "Tien afbeeldingen vooruit"
 
-#: ../src/main_window.cpp:686 ../src/main_window.cpp:1939
+#: ../src/main_window.cpp:692 ../src/main_window.cpp:1960
 #, qt-format
 msgctxt "MainWindow|"
 msgid "No picture open (%1 to open one)"
 msgstr "Geen afbeelding geopend (%1 om er een te openen)"
 
-#: ../src/main_window.cpp:880
+#: ../src/main_window.cpp:896
 msgctxt "MainWindow|"
 msgid "Check for update"
 msgstr "Controleren op update"
 
-#: ../src/main_window.cpp:884
+#: ../src/main_window.cpp:901
 msgctxt "MainWindow|"
 msgid "Close"
 msgstr "Sluiten"
 
-#: ../src/main_window.cpp:910
+#: ../src/main_window.cpp:928
 msgctxt "MainWindow|"
 msgid "Release page"
 msgstr "Uitgavepagina"
 
-#: ../src/main_window.cpp:940
+#: ../src/main_window.cpp:958
 #, qt-format
 msgctxt "MainWindow|"
 msgid "Formats: %1"
 msgstr "Formaten: %1"
 
-#: ../src/main_window.cpp:970
+#: ../src/main_window.cpp:988
 msgctxt "MainWindow|"
 msgid "Keyboard shortcuts"
 msgstr "Sneltoetsen"
 
-#: ../src/main_window.cpp:2134
+#: ../src/main_window.cpp:2155
 #, qt-format
 msgctxt "MainWindow|"
 msgid "Video not found: %1"
 msgstr "Video niet gevonden: %1"
 
-#: ../src/main_window.cpp:2144
+#: ../src/main_window.cpp:2165
 msgctxt "MainWindow|"
 msgid "The chosen video player was not found."
 msgstr "De gekozen videospeler is niet gevonden."
 
-#: ../src/main_window.cpp:2145
+#: ../src/main_window.cpp:2166
 msgctxt "MainWindow|"
 msgid "Choose another in Settings > Videos."
 msgstr "Kies een andere in Instellingen > Video's."
 
-#: ../src/main_window.cpp:2150
+#: ../src/main_window.cpp:2171
 #, qt-format
 msgctxt "MainWindow|"
 msgid "No program is associated with %1 videos."
 msgstr "Er is geen programma gekoppeld aan %1-video's."
 
-#: ../src/main_window.cpp:2152 ../src/main_window.cpp:2174
+#: ../src/main_window.cpp:2173 ../src/main_window.cpp:2195
 msgctxt "MainWindow|"
 msgid "Choose a player in Settings > Videos."
 msgstr "Kies een speler in Instellingen > Video's."
 
-#: ../src/main_window.cpp:2164
+#: ../src/main_window.cpp:2185
 #, qt-format
 msgctxt "MainWindow|"
-msgid ""
-"No program is set for %1 videos. Choose one in the window that opened; this "
-"video then starts at its beginning."
+msgid "No program is set for %1 videos. Choose one in the window that opened; this video then starts at its beginning."
 msgstr "Er is geen programma ingesteld voor %1-video's. Kies er een in het venster dat is geopend; deze video begint dan bij het begin."
 
-#: ../src/main_window.cpp:2172
+#: ../src/main_window.cpp:2193
 #, qt-format
 msgctxt "MainWindow|"
 msgid "The associated %1 player cannot be started safely."
 msgstr "De gekoppelde speler voor %1 kan niet veilig worden gestart."
 
-#: ../src/main_window.cpp:2180
+#: ../src/main_window.cpp:2201
 msgctxt "MainWindow|"
 msgid "Unclosed quote in the command line."
 msgstr "Niet-afgesloten aanhalingsteken in de opdrachtregel."
 
-#: ../src/main_window.cpp:2181 ../src/main_window.cpp:2186
+#: ../src/main_window.cpp:2202 ../src/main_window.cpp:2207
 msgctxt "MainWindow|"
 msgid "Correct it in Settings > Videos."
 msgstr "Verbeter dit in Instellingen > Video's."
 
-#: ../src/main_window.cpp:2185
+#: ../src/main_window.cpp:2206
 msgctxt "MainWindow|"
 msgid "The command line is too long."
 msgstr "De opdrachtregel is te lang."
 
-#: ../src/main_window.cpp:2192
+#: ../src/main_window.cpp:2213
 msgctxt "MainWindow|"
 msgid "The video player would not start."
 msgstr "De videospeler wilde niet starten."
 
-#: ../src/main_window.cpp:2205
+#: ../src/main_window.cpp:2226
 msgctxt "MainWindow|"
 msgid "video"
 msgstr "video"
 
-#: ../src/main_window.cpp:2353
+#: ../src/main_window.cpp:2374
 #, qt-format
 msgctxt "MainWindow|"
 msgid "Opened the first picture; %1 not opened"
 msgstr "De eerste afbeelding is geopend; %1 niet geopend"
 
-#: ../src/main_window.cpp:2407
+#: ../src/main_window.cpp:2428
 #, qt-format
 msgctxt "MainWindow|"
 msgid "Picture too large: %1"
 msgstr "Afbeelding te groot: %1"
 
-#: ../src/main_window.cpp:2426
+#: ../src/main_window.cpp:2447
 #, qt-format
 msgctxt "MainWindow|"
 msgid "Folder no longer exists: %1"
 msgstr "Map bestaat niet meer: %1"
 
-#: ../src/main_window.cpp:2680 ../src/main_window.cpp:2715
+#: ../src/main_window.cpp:2701 ../src/main_window.cpp:2736
 msgctxt "MainWindow|"
 msgid "Reading the folder…"
 msgstr "De map wordt gelezen…"
 
-#: ../src/main_window.cpp:2712
+#: ../src/main_window.cpp:2733
 msgctxt "MainWindow|"
 msgid "Reading the picture…"
 msgstr "De afbeelding wordt gelezen…"
 
-#: ../src/main_window.cpp:2806
+#: ../src/main_window.cpp:2827
 msgctxt "MainWindow|"
 msgid "Saved turned"
 msgstr "Gedraaid opgeslagen"
 
-#: ../src/main_window.cpp:2812
+#: ../src/main_window.cpp:2833
 msgctxt "MainWindow|"
 msgid "Left as it was: this JPEG cannot be turned exactly"
 msgstr "Gelaten zoals het was: deze JPEG kan niet exact worden gedraaid"
 
-#: ../src/main_window.cpp:2821
+#: ../src/main_window.cpp:2842
 msgctxt "MainWindow|"
-msgid ""
-"This JPEG cannot be turned exactly: its sides are not whole blocks of the "
-"format, and up to fifteen pixels at an edge would be lost."
+msgid "This JPEG cannot be turned exactly: its sides are not whole blocks of the format, and up to fifteen pixels at an edge would be lost."
 msgstr "Deze JPEG kan niet exact worden gedraaid: de zijden zijn geen hele blokken van het formaat, en tot vijftien pixels aan een rand zouden verloren gaan."
 
-#: ../src/main_window.cpp:2824
+#: ../src/main_window.cpp:2845
 msgctxt "MainWindow|"
 msgid "Encode it again at the highest quality"
 msgstr "Opnieuw coderen in de hoogste kwaliteit"
 
-#: ../src/main_window.cpp:2825
+#: ../src/main_window.cpp:2846
 msgctxt "MainWindow|"
 msgid "Leave it as it is"
 msgstr "Laten zoals het is"
 
-#: ../src/main_window.cpp:2916
+#: ../src/main_window.cpp:2937
 msgctxt "MainWindow|"
 msgid "Picture too large to copy"
 msgstr "Afbeelding te groot om te kopiëren"
 
-#: ../src/main_window.cpp:2920
+#: ../src/main_window.cpp:2941
 msgctxt "MainWindow|"
 msgid "Picture copied"
 msgstr "Afbeelding gekopieerd"
 
-#: ../src/main_window.cpp:2931
+#: ../src/main_window.cpp:2952
 msgctxt "MainWindow|"
 msgid "Path copied"
 msgstr "Pad gekopieerd"
 
-#: ../src/main_window.cpp:3147
+#: ../src/main_window.cpp:3168
 #, qt-format
 msgctxt "MainWindow|"
 msgid "No picture number %1 in this folder"
 msgstr "Geen afbeelding nummer %1 in deze map"
 
-#: ../src/main_window.cpp:3396
+#: ../src/main_window.cpp:3441
 msgctxt "MainWindow|"
 msgid "Leave full screen, or quit"
 msgstr "Volledig scherm verlaten, of afsluiten"
 
-#: ../src/main_window.cpp:3542 ../src/main_window.cpp:3574
+#: ../src/main_window.cpp:3598 ../src/main_window.cpp:3630
 msgctxt "MainWindow|"
 msgid "Could not check for updates."
 msgstr "Kon niet op updates controleren."
 
-#: ../src/main_window.cpp:3547
+#: ../src/main_window.cpp:3603
 msgctxt "MainWindow|"
 msgid "Checking…"
 msgstr "Bezig met controleren…"
 
-#: ../src/main_window.cpp:3583
+#: ../src/main_window.cpp:3639
 msgctxt "MainWindow|"
 msgid "You have the latest version."
 msgstr "U hebt de nieuwste versie."
 
-#: ../src/main_window.cpp:3593
+#: ../src/main_window.cpp:3649
 #, qt-format
 msgctxt "MainWindow|"
 msgid "Version %1 is available."
 msgstr "Versie %1 is beschikbaar."
 
-#: ../src/main_window.cpp:3609
+#: ../src/main_window.cpp:3665
 #, qt-format
 msgctxt "MainWindow|"
 msgid "Version %1 is available — click to open its page"
 msgstr "Versie %1 is beschikbaar — klik om de pagina te openen"
 
-#: ../src/main_window.cpp:638
+#: ../src/main_window.cpp:644
 msgctxt "MainWindow|"
 msgid "Quit"
 msgstr "Afsluiten"
 
-#: ../src/main_window.cpp:636
+#: ../src/main_window.cpp:642
 msgctxt "MainWindow|"
 msgid "Preferences…"
 msgstr "Voorkeuren…"
 
-#: ../src/main_window.cpp:647
+#: ../src/main_window.cpp:653
 msgctxt "MainWindow|"
 msgid "Ten pictures back"
 msgstr "Tien afbeeldingen terug"
 
-#: ../src/main_window.cpp:670
+#: ../src/main_window.cpp:676
 #, qt-format
 msgctxt "MainWindow|"
 msgid "Chrono Viewer %1"
 msgstr "Chrono Viewer %1"
 
-#: ../src/main_window.cpp:701
+#: ../src/main_window.cpp:708
 msgctxt "MainWindow|"
 msgid "&File"
 msgstr "&Bestand"
 
-#: ../src/main_window.cpp:707
+#: ../src/main_window.cpp:715
 msgctxt "MainWindow|"
 msgid "Recent"
 msgstr "Recent"
 
-#: ../src/main_window.cpp:723
+#: ../src/main_window.cpp:733
 msgctxt "MainWindow|"
 msgid "&View"
 msgstr "Bee&ld"
 
-#: ../src/main_window.cpp:728 ../src/main_window.cpp:732
-#: ../src/main_window.cpp:3394 ../src/main_window.cpp:3460
+#: ../src/main_window.cpp:738 ../src/main_window.cpp:3439
+#: ../src/main_window.cpp:3451
 msgctxt "MainWindow|"
 msgid "Zoom in"
 msgstr "Inzoomen"
 
-#: ../src/main_window.cpp:734 ../src/main_window.cpp:738
-#: ../src/main_window.cpp:3395 ../src/main_window.cpp:3464
+#: ../src/main_window.cpp:743 ../src/main_window.cpp:3440
+#: ../src/main_window.cpp:3455
 msgctxt "MainWindow|"
 msgid "Zoom out"
 msgstr "Uitzoomen"
 
-#: ../src/main_window.cpp:752
+#: ../src/main_window.cpp:761
 msgctxt "MainWindow|"
 msgid "Sort by"
 msgstr "Sorteren op"
 
-#: ../src/main_window.cpp:753
+#: ../src/main_window.cpp:762
 msgctxt "MainWindow|"
 msgid "Name"
 msgstr "Naam"
 
-#: ../src/main_window.cpp:754
+#: ../src/main_window.cpp:763
 msgctxt "MainWindow|"
 msgid "Date modified"
 msgstr "Gewijzigd op"
 
-#: ../src/main_window.cpp:755
+#: ../src/main_window.cpp:764
 msgctxt "MainWindow|"
 msgid "Type"
 msgstr "Type"
 
-#: ../src/main_window.cpp:756
+#: ../src/main_window.cpp:765
 msgctxt "MainWindow|"
 msgid "Size"
 msgstr "Grootte"
 
-#: ../src/main_window.cpp:768
+#: ../src/main_window.cpp:778
 msgctxt "MainWindow|"
 msgid "Ascending"
 msgstr "Oplopend"
 
-#: ../src/main_window.cpp:769
+#: ../src/main_window.cpp:779
 msgctxt "MainWindow|"
 msgid "Descending"
 msgstr "Aflopend"
 
-#: ../src/main_window.cpp:783
+#: ../src/main_window.cpp:795
 msgctxt "MainWindow|"
 msgid "&Go"
 msgstr "&Ga naar"
 
-#: ../src/main_window.cpp:717
+#: ../src/main_window.cpp:726
 msgctxt "MainWindow|"
 msgid "&Edit"
 msgstr "Be&werken"
 
-#: ../src/main_window.cpp:795
+#: ../src/main_window.cpp:808
 msgctxt "MainWindow|"
 msgid "&Help"
 msgstr "&Help"
 
-#: ../src/main_window.cpp:950
+#: ../src/main_window.cpp:968
 #, qt-format
 msgctxt "MainWindow|"
-msgid ""
-"<p><b>Chrono Viewer %1</b></p><p>Copyright © 2026 Rob Vandenberg</p><p>GNU "
-"Affero General Public License, version 3 only.<br>This program comes with no "
-"warranty of any kind.</p><p>Built against Qt %2.</p>"
+msgid "<p><b>Chrono Viewer %1</b></p><p>Copyright © 2026 Rob Vandenberg</p><p>GNU Affero General Public License, version 3 only.<br>This program comes with no warranty of any kind.</p><p>Built against Qt %2.</p>"
 msgstr "<p><b>Chrono Viewer %1</b></p><p>Copyright © 2026 Rob Vandenberg</p><p>GNU Affero General Public License, uitsluitend versie 3.<br>Dit programma wordt geleverd zonder enige garantie.</p><p>Gebouwd met Qt %2.</p>"
 
-#: ../src/main_window.cpp:1102
+#: ../src/main_window.cpp:1120
 msgctxt "MainWindow|"
 msgid "The settings could not be written."
 msgstr "De instellingen konden niet worden opgeslagen."
 
-#: ../src/main_window.cpp:1310
+#: ../src/main_window.cpp:1328
 #, qt-format
 msgctxt "MainWindow|"
 msgid "No browser could be opened. The page is %1"
 msgstr "Er kon geen browser worden geopend. De pagina is %1"
 
-#: ../src/main_window.cpp:1312
+#: ../src/main_window.cpp:1330
 msgctxt "MainWindow|"
 msgid "No browser could be opened — click to copy the address"
 msgstr "Er kon geen browser worden geopend — klik om het adres te kopiëren"
 
-#: ../src/main_window.cpp:1339
+#: ../src/main_window.cpp:1357
 #, qt-format
 msgctxt "MainWindow|"
 msgid "Address copied: %1"
 msgstr "Adres gekopieerd: %1"
 
-#: ../src/main_window.cpp:1644
+#: ../src/main_window.cpp:1665
 #, qt-format
 msgctxt "MainWindow|"
 msgid "%1 of %2"
 msgstr "%1 van %2"
 
-#: ../src/main_window.cpp:1650
+#: ../src/main_window.cpp:1671
 #, qt-format
 msgctxt "MainWindow|"
 msgid "%1 × %2"
 msgstr "%1 × %2"
 
-#: ../src/main_window.cpp:1101
+#: ../src/main_window.cpp:1119
 msgctxt "MainWindow|"
 msgid "Chrono Viewer"
 msgstr "Chrono Viewer"
 
-#: ../src/main_window.cpp:2389
+#: ../src/main_window.cpp:2410
 #, qt-format
 msgctxt "MainWindow|"
 msgid "Cannot find that file: %1"
 msgstr "Dat bestand is niet te vinden: %1"
 
-#: ../src/main_window.cpp:2402 ../src/main_window.cpp:2403
+#: ../src/main_window.cpp:2423 ../src/main_window.cpp:2424
 #, qt-format
 msgctxt "MainWindow|"
 msgid "The picture could not be read: %1."
 msgstr "De afbeelding kon niet worden gelezen: %1."
 
-#: ../src/main_window.cpp:2447
+#: ../src/main_window.cpp:2468
 #, qt-format
 msgctxt "MainWindow|"
 msgid "No pictures in that folder: %1"
 msgstr "Geen afbeeldingen in die map: %1"
 
-#: ../src/main_window.cpp:2653
+#: ../src/main_window.cpp:2674
 msgctxt "MainWindow|"
 msgid "No pictures in this folder"
 msgstr "Geen afbeeldingen in deze map"
 
-#: ../src/main_window.cpp:2882 ../src/main_window.cpp:2891
+#: ../src/main_window.cpp:2903 ../src/main_window.cpp:2912
 msgctxt "MainWindow|"
 msgid "The file manager could not be opened"
 msgstr "Bestandsbeheer kon niet worden geopend"
 
-#: ../src/main_window.cpp:2906
+#: ../src/main_window.cpp:2927
 msgctxt "MainWindow|"
 msgid "The clipboard cannot be reached"
 msgstr "Het klembord is niet bereikbaar"
 
-#: ../src/main_window.cpp:2991
+#: ../src/main_window.cpp:3012
 msgctxt "MainWindow|"
 msgid "Clear"
 msgstr "Wissen"
 
-#: ../src/main_window.cpp:3275
+#: ../src/main_window.cpp:3296
 msgctxt "MainWindow|"
 msgid "Go to picture"
 msgstr "Ga naar afbeelding"
 
-#: ../src/main_window.cpp:3276
+#: ../src/main_window.cpp:3297
 msgctxt "MainWindow|"
 msgid "Picture number:"
 msgstr "Afbeeldingnummer:"
 
-#: ../src/main_window.cpp:2394
+#: ../src/main_window.cpp:2415
 #, qt-format
 msgctxt "MainWindow|"
 msgid "That file cannot be opened: %1"
@@ -640,16 +634,12 @@ msgstr "Afbeeldingen van dit soort kunnen niet worden geschreven: er is niets op
 
 #: ../src/save_turn.cpp:95
 msgctxt "SaveTurn|"
-msgid ""
-"This is a thumbnail sheet. Saving it turned would throw away what makes the "
-"double-click work."
+msgid "This is a thumbnail sheet. Saving it turned would throw away what makes the double-click work."
 msgstr "Dit is een miniaturenblad. Het gedraaid opslaan zou weggooien wat het dubbelklikken laat werken."
 
 #: ../src/save_turn.cpp:101
 msgctxt "SaveTurn|"
-msgid ""
-"This file holds more than one picture, and only one could be saved: nothing "
-"was saved."
+msgid "This file holds more than one picture, and only one could be saved: nothing was saved."
 msgstr "Dit bestand bevat meer dan één afbeelding, en er zou er maar één worden opgeslagen: er is niets opgeslagen."
 
 #: ../src/save_turn.cpp:115 ../src/save_turn.cpp:132
@@ -657,282 +647,275 @@ msgctxt "SaveTurn|"
 msgid "This picture could not be read to turn it: nothing was saved."
 msgstr "Deze afbeelding kon niet worden gelezen om haar te draaien: er is niets opgeslagen."
 
-#: ../src/settings_window.cpp:140
+#: ../src/settings_window.cpp:165
 msgctxt "SettingsWindow|"
 msgid "Settings"
 msgstr "Instellingen"
 
-#: ../src/settings_window.cpp:150
+#: ../src/settings_window.cpp:175
 msgctxt "SettingsWindow|"
 msgid "General"
 msgstr "Algemeen"
 
-#: ../src/settings_window.cpp:151
+#: ../src/settings_window.cpp:176
 msgctxt "SettingsWindow|"
 msgid "Videos"
 msgstr "Video's"
 
-#: ../src/settings_window.cpp:154
+#: ../src/settings_window.cpp:179
 msgctxt "SettingsWindow|"
 msgid "Keyboard shortcuts"
 msgstr "Sneltoetsen"
 
-#: ../src/settings_window.cpp:159
+#: ../src/settings_window.cpp:184
 msgctxt "SettingsWindow|"
 msgid "File types"
 msgstr "Bestandstypen"
 
-#: ../src/settings_window.cpp:173
+#: ../src/settings_window.cpp:199
 msgctxt "SettingsWindow|"
 msgid "Restore defaults"
 msgstr "Standaardwaarden herstellen"
 
-#: ../src/settings_window.cpp:401 ../src/settings_window.cpp:498
-#: ../src/settings_window.cpp:631 ../src/settings_window.cpp:710
+#: ../src/settings_window.cpp:465 ../src/settings_window.cpp:562
+#: ../src/settings_window.cpp:701 ../src/settings_window.cpp:789
 #, qt-format
 msgctxt "SettingsWindow|"
 msgid "%1%"
 msgstr "%1%"
 
-#: ../src/settings_window.cpp:425
+#: ../src/settings_window.cpp:489
 msgctxt "SettingsWindow|"
 msgid "Show the status bar"
 msgstr "De statusbalk tonen"
 
-#: ../src/settings_window.cpp:426
+#: ../src/settings_window.cpp:490
 #, qt-format
 msgctxt "SettingsWindow|"
 msgid "Show the status bar (%1)"
 msgstr "De statusbalk tonen (%1)"
 
-#: ../src/settings_window.cpp:446
-msgctxt "SettingsWindow|"
-msgid "Takes effect the next time Chrono Viewer starts."
-msgstr "Werkt de volgende keer dat Chrono Viewer start."
-
-#: ../src/settings_window.cpp:452
+#: ../src/settings_window.cpp:514
 msgctxt "SettingsWindow|"
 msgid "Language"
 msgstr "Taal"
 
-#: ../src/settings_window.cpp:459
+#: ../src/settings_window.cpp:520
 msgctxt "SettingsWindow|"
 msgid "Theme"
 msgstr "Thema"
 
-#: ../src/settings_window.cpp:461
+#: ../src/settings_window.cpp:525
 msgctxt "SettingsWindow|"
 msgid "Light"
 msgstr "Licht"
 
-#: ../src/settings_window.cpp:462
+#: ../src/settings_window.cpp:526
 msgctxt "SettingsWindow|"
 msgid "Dark"
 msgstr "Donker"
 
-#: ../src/settings_window.cpp:463
+#: ../src/settings_window.cpp:527
 msgctxt "SettingsWindow|"
 msgid "Follow the system"
 msgstr "Systeem volgen"
 
-#: ../src/settings_window.cpp:507
+#: ../src/settings_window.cpp:571
 msgctxt "SettingsWindow|"
 msgid "UI scaling"
 msgstr "Schaal van de interface"
 
-#: ../src/settings_window.cpp:512
+#: ../src/settings_window.cpp:576
 msgctxt "SettingsWindow|"
 msgid "Fit to window, never enlarging"
 msgstr "Passend in venster, nooit vergroten"
 
-#: ../src/settings_window.cpp:513
+#: ../src/settings_window.cpp:577
 msgctxt "SettingsWindow|"
 msgid "Fit to window"
 msgstr "Passend in venster"
 
-#: ../src/settings_window.cpp:514
+#: ../src/settings_window.cpp:578
 msgctxt "SettingsWindow|"
 msgid "Actual size"
 msgstr "Ware grootte"
 
-#: ../src/settings_window.cpp:515
+#: ../src/settings_window.cpp:579
 msgctxt "SettingsWindow|"
 msgid "Custom percentage"
 msgstr "Eigen percentage"
 
-#: ../src/settings_window.cpp:516
+#: ../src/settings_window.cpp:580
 msgctxt "SettingsWindow|"
 msgid "Keep the previous zoom"
 msgstr "Vorige zoom behouden"
 
-#: ../src/settings_window.cpp:521
+#: ../src/settings_window.cpp:585
 msgctxt "SettingsWindow|"
 msgid "%"
 msgstr "%"
 
-#: ../src/settings_window.cpp:542
+#: ../src/settings_window.cpp:606
 msgctxt "SettingsWindow|"
 msgid "Open pictures at"
 msgstr "Afbeeldingen openen op"
 
-#: ../src/settings_window.cpp:547
+#: ../src/settings_window.cpp:611
 msgctxt "SettingsWindow|"
 msgid "Daily"
 msgstr "Dagelijks"
 
-#: ../src/settings_window.cpp:548
+#: ../src/settings_window.cpp:612
 msgctxt "SettingsWindow|"
 msgid "Weekly"
 msgstr "Wekelijks"
 
-#: ../src/settings_window.cpp:549
+#: ../src/settings_window.cpp:613
 msgctxt "SettingsWindow|"
 msgid "Monthly"
 msgstr "Maandelijks"
 
-#: ../src/settings_window.cpp:550
+#: ../src/settings_window.cpp:614
 msgctxt "SettingsWindow|"
 msgid "Never"
 msgstr "Nooit"
 
-#: ../src/settings_window.cpp:555
+#: ../src/settings_window.cpp:619
 msgctxt "SettingsWindow|"
 msgid "Check for updates"
 msgstr "Controleren op updates"
 
-#: ../src/settings_window.cpp:558
+#: ../src/settings_window.cpp:623
 msgctxt "SettingsWindow|"
 msgid "Show the navigation arrows"
 msgstr "De navigatiepijlen tonen"
 
-#: ../src/settings_window.cpp:560
+#: ../src/settings_window.cpp:626
 msgctxt "SettingsWindow|"
 msgid "Remember the window's location and size"
 msgstr "Plaats en grootte van het venster onthouden"
 
-#: ../src/settings_window.cpp:564
+#: ../src/settings_window.cpp:631
 msgctxt "SettingsWindow|"
 msgid "Mouse wheel zooms (off = Mouse wheel navigates)"
 msgstr "Muiswiel zoomt (uit = muiswiel bladert)"
 
-#: ../src/settings_window.cpp:569
+#: ../src/settings_window.cpp:636
 msgctxt "SettingsWindow|"
 msgid "Loop images"
 msgstr "Afbeeldingen rondgaan"
 
-#: ../src/settings_window.cpp:580
+#: ../src/settings_window.cpp:648
 msgctxt "SettingsWindow|"
 msgid "Keep the last"
 msgstr "De laatste"
 
-#: ../src/settings_window.cpp:588
+#: ../src/settings_window.cpp:657
 msgctxt "SettingsWindow|"
 msgid "pictures in File > Recent"
 msgstr "afbeeldingen bewaren in Bestand > Recent"
 
-#: ../src/settings_window.cpp:598
+#: ../src/settings_window.cpp:668
 msgctxt "SettingsWindow|"
 msgid "Clear list"
 msgstr "Lijst wissen"
 
-#: ../src/settings_window.cpp:606
+#: ../src/settings_window.cpp:676
 msgctxt "SettingsWindow|"
 msgid "Recent list cleared."
 msgstr "Recente lijst gewist."
 
-#: ../src/settings_window.cpp:753
+#: ../src/settings_window.cpp:833
 msgctxt "SettingsWindow|"
 msgid "Video player"
 msgstr "Videospeler"
 
-#: ../src/settings_window.cpp:759
+#: ../src/settings_window.cpp:840
 msgctxt "SettingsWindow|"
 msgid "Searching for players…"
 msgstr "Spelers worden gezocht…"
 
-#: ../src/settings_window.cpp:773
+#: ../src/settings_window.cpp:855
 msgctxt "SettingsWindow|"
 msgid "Command line"
 msgstr "Opdrachtregel"
 
-#: ../src/settings_window.cpp:792
+#: ../src/settings_window.cpp:915
 #, qt-format
 msgctxt "SettingsWindow|"
 msgid ""
-"%1 = video file · %2 = seconds (62.250) · %3 = milliseconds (62250) · %4 = "
-"time (00:01:02)\n"
+"%1 = video file · %2 = seconds (62.250) · %3 = milliseconds (62250) · %4 = time (00:01:02)\n"
 "Example: --start-time=%2 %1"
-msgstr "%1 = videobestand · %2 = seconden (62.250) · %3 = milliseconden (62250) · %4 = tijd (00:01:02)\nVoorbeeld: --start-time=%2 %1"
+msgstr ""
+"%1 = videobestand · %2 = seconden (62.250) · %3 = milliseconden (62250) · %4 = tijd (00:01:02)\n"
+"Voorbeeld: --start-time=%2 %1"
 
-#: ../src/settings_window.cpp:805
+#: ../src/settings_window.cpp:882
 msgctxt "SettingsWindow|"
 msgid "Reset"
 msgstr "Herstellen"
 
-#: ../src/settings_window.cpp:872
+#: ../src/settings_window.cpp:960
 msgctxt "SettingsWindow|"
 msgid "Associated player"
 msgstr "Gekoppelde speler"
 
-#: ../src/settings_window.cpp:901
+#: ../src/settings_window.cpp:411 ../src/settings_window.cpp:989
 msgctxt "SettingsWindow|"
 msgid "Note: this video player will start playing from the start of the video."
 msgstr "Let op: deze videospeler begint af te spelen bij het begin van de video."
 
-#: ../src/settings_window.cpp:912
+#: ../src/settings_window.cpp:1002
 msgctxt "SettingsWindow|"
 msgid "Custom"
 msgstr "Eigen keuze"
 
-#: ../src/settings_window.cpp:914
+#: ../src/settings_window.cpp:1005
 msgctxt "SettingsWindow|"
 msgid "Browse…"
 msgstr "Bladeren…"
 
-#: ../src/settings_window.cpp:1032
+#: ../src/settings_window.cpp:1123
 msgctxt "SettingsWindow|"
 msgid "Choose a program with Browse…"
 msgstr "Kies een programma met Bladeren…"
 
-#: ../src/settings_window.cpp:1160
+#: ../src/settings_window.cpp:1251
 msgctxt "SettingsWindow|"
 msgid "That is a folder, not a program."
 msgstr "Dat is een map, geen programma."
 
-#: ../src/settings_window.cpp:1164
+#: ../src/settings_window.cpp:1255
 msgctxt "SettingsWindow|"
 msgid "That is not a program."
 msgstr "Dat is geen programma."
 
-#: ../src/settings_window.cpp:1168
+#: ../src/settings_window.cpp:1259
 msgctxt "SettingsWindow|"
 msgid "That file cannot be run."
 msgstr "Dat bestand kan niet worden uitgevoerd."
 
-#: ../src/settings_window.cpp:1174
+#: ../src/settings_window.cpp:1265
 msgctxt "SettingsWindow|"
 msgid "A shell cannot be used as a player."
 msgstr "Een shell kan niet als speler worden gebruikt."
 
-#: ../src/settings_window.cpp:1268
+#: ../src/settings_window.cpp:1360
 msgctxt "SettingsWindow|"
-msgid ""
-"Registers these types with Windows, so Chrono Viewer appears under Open "
-"with. Which program actually opens a type is set in Windows, under Settings "
-"> Apps > Default apps."
+msgid "Registers these types with Windows, so Chrono Viewer appears under Open with. Which program actually opens a type is set in Windows, under Settings > Apps > Default apps."
 msgstr "Registreert deze typen bij Windows, zodat Chrono Viewer onder Openen met verschijnt. Welk programma een type werkelijk opent, stelt u in Windows in, onder Instellingen > Apps > Standaard-apps."
 
-#: ../src/settings_window.cpp:1300
+#: ../src/settings_window.cpp:1392
 msgctxt "SettingsWindow|"
 msgid "Register the selected file types"
 msgstr "De geselecteerde bestandstypen registreren"
 
-#: ../src/settings_window.cpp:1317
+#: ../src/settings_window.cpp:1409
 msgctxt "SettingsWindow|"
 msgid "Nothing selected."
 msgstr "Niets geselecteerd."
 
-#: ../src/settings_window.cpp:1323
+#: ../src/settings_window.cpp:1415
 #, qt-format
 msgctxt "SettingsWindow|"
 msgid "%n picture type(s) registered."
@@ -940,56 +923,56 @@ msgid_plural "%n picture type(s) registered."
 msgstr[0] "%n afbeeldingstype geregistreerd."
 msgstr[1] "%n afbeeldingstypen geregistreerd."
 
-#: ../src/settings_window.cpp:1327
+#: ../src/settings_window.cpp:1419
 msgctxt "SettingsWindow|"
 msgid "The types could not be registered."
 msgstr "De typen konden niet worden geregistreerd."
 
-#: ../src/settings_window.cpp:1328
+#: ../src/settings_window.cpp:1420
 #, qt-format
 msgctxt "SettingsWindow|"
 msgid "The types could not be registered: %1"
 msgstr "De typen konden niet worden geregistreerd: %1"
 
-#: ../src/settings_window.cpp:1386
+#: ../src/settings_window.cpp:1480
 #, qt-format
 msgctxt "SettingsWindow|"
 msgid "%1 restored to defaults. Press OK to keep."
 msgstr "%1 hersteld naar de standaardwaarden. Druk op OK om dit te bewaren."
 
-#: ../src/shortcuts_page.cpp:183
+#: ../src/shortcuts_page.cpp:199
 #, qt-format
 msgctxt "ShortcutsPage|"
 msgid "Add another key for “%1”"
 msgstr "Nog een toets toevoegen voor “%1”"
 
-#: ../src/shortcuts_page.cpp:215
+#: ../src/shortcuts_page.cpp:231
 msgctxt "ShortcutsPage|"
 msgid "no key"
 msgstr "geen toets"
 
-#: ../src/shortcuts_page.cpp:230
+#: ../src/shortcuts_page.cpp:246
 msgctxt "ShortcutsPage|"
 msgid "Remove this key"
 msgstr "Deze toets verwijderen"
 
-#: ../src/shortcuts_page.cpp:285
+#: ../src/shortcuts_page.cpp:301
 msgctxt "ShortcutsPage|"
 msgid "Keyboard shortcuts"
 msgstr "Sneltoetsen"
 
-#: ../src/shortcuts_page.cpp:286
+#: ../src/shortcuts_page.cpp:302
 msgctxt "ShortcutsPage|"
 msgid "This key has already been assigned"
 msgstr "Deze toets is al toegewezen"
 
-#: ../src/shortcuts_page.cpp:287
+#: ../src/shortcuts_page.cpp:303
 #, qt-format
 msgctxt "ShortcutsPage|"
 msgid "%1 is assigned to “%2”. Reassign it to “%3”?"
 msgstr "%1 is toegewezen aan “%2”. Toewijzen aan “%3”?"
 
-#: ../src/video_mark.cpp:67
+#: ../src/video_mark.cpp:68 ../src/video_mark.cpp:106
 msgctxt "VideoMark|"
 msgid "This picture carries a video. Click to play it from the start."
 msgstr "Deze afbeelding draagt een video. Klik om die vanaf het begin af te spelen."

@@ -24,9 +24,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_video_start.cpp 1.0.3
+// test_video_start.cpp 1.0.4
 
 // --- Version history ----------------------------------------------------
+// v1.0.4: A video not where the sheet says is looked for beside the sheet
 // v1.0.3: The desktop's Open with dialog, and no closing of the videos already playing
 // v1.0.2: Renamed from the film start test, and a clock test that no longer depends on the machine being idle
 // v1.0.1: The chosen player, and a video waiting its turn is not given up on
@@ -139,12 +140,82 @@ private slots:
 
     // --- What the window is told (12.8) --------------------------------
 
+    // **Where the video is looked for when it is not where the sheet says**
+    // (12.8.1): the same name, in the sheet's own folder, whichever way the
+    // path was written and network paths among them.
+    void the_video_is_looked_for_beside_the_sheet_by_its_name()
+    {
+        const QString sheet = QStringLiteral("/home/somebody/sheets/holiday.jpg");
+        QCOMPARE(theVideoBesideTheSheet(QStringLiteral("C:\\Videos\\holiday.mp4"), sheet),
+                 QStringLiteral("/home/somebody/sheets/holiday.mp4"));
+        QCOMPARE(theVideoBesideTheSheet(QStringLiteral("/mnt/films/holiday.mkv"), sheet),
+                 QStringLiteral("/home/somebody/sheets/holiday.mkv"));
+        QCOMPARE(theVideoBesideTheSheet(QStringLiteral("\\\\server\\share\\holiday.avi"), sheet),
+                 QStringLiteral("/home/somebody/sheets/holiday.avi"));
+        QCOMPARE(theVideoBesideTheSheet(QStringLiteral("//server/share/holiday.mp4"), sheet),
+                 QStringLiteral("/home/somebody/sheets/holiday.mp4"));
+
+        // The name must still name a video, and nothing a player would read
+        // as an instruction or a path could hide.
+        QVERIFY(theVideoBesideTheSheet(QStringLiteral("C:\\Videos\\mischief.sh"), sheet).isEmpty());
+        QVERIFY(theVideoBesideTheSheet(QStringLiteral("/films/-x.mp4"), sheet).isEmpty());
+        QVERIFY(theVideoBesideTheSheet(QStringLiteral("/films/"), sheet).isEmpty());
+        QVERIFY(theVideoBesideTheSheet(QStringLiteral("/films/a\nb.mp4"), sheet).isEmpty());
+        QVERIFY(theVideoBesideTheSheet(QStringLiteral("/films/holiday.mp4"), QString()).isEmpty());
+    }
+
+    // **Found beside the sheet, it is started** (12.8.1) — here the player
+    // named is on no machine, so "no player" is the proof the video was
+    // found, and no player is ever started (OR-11). A wrong local path and a
+    // network path the program refuses to reach out to both find it.
+    void a_video_not_where_the_sheet_says_is_found_beside_the_sheet()
+    {
+        QTemporaryDir folder;
+        QVERIFY(folder.isValid());
+        QFile video(folder.filePath(QStringLiteral("holiday.mp4")));
+        QVERIFY(video.open(QIODevice::WriteOnly));
+        video.write("not really a video");
+        video.close();
+        const QString sheet = folder.filePath(QStringLiteral("holiday.jpg"));
+
+        PlayerWanted noSuchPlayer;
+        noSuchPlayer.theAssociatedOne = false;
+        noSuchPlayer.program = folder.filePath(QStringLiteral("no-such-player"));
+
+        int request = 20;
+        for (const QString &given : {QStringLiteral("/no/such/folder/holiday.mp4"),
+                                     QStringLiteral("\\\\server\\share\\holiday.mp4")}) {
+            VideoStart start;
+            QSignalSpy done(&start, &VideoStart::done);
+            ++request;
+            start.start(given, theVideoBesideTheSheet(given, sheet), 1.0, quint64(request), noSuchPlayer);
+            QTRY_COMPARE(done.count(), 1);
+            QCOMPARE(done.at(0).at(1).toInt(), int(VideoStartResult::NoPlayer));
+        }
+    }
+
+    // **In neither place, it is not found**, and the person is told the path
+    // the sheet gave (12.8.1).
+    void a_video_in_neither_place_is_not_found_with_the_sheets_path()
+    {
+        QTemporaryDir folder;
+        QVERIFY(folder.isValid());
+        const QString given = QStringLiteral("/no/such/folder/holiday.mp4");
+        VideoStart start;
+        QSignalSpy done(&start, &VideoStart::done);
+        start.start(given, theVideoBesideTheSheet(given, folder.filePath(QStringLiteral("holiday.jpg"))),
+                    1.0, 30, PlayerWanted());
+        QTRY_COMPARE(done.count(), 1);
+        QCOMPARE(done.at(0).at(1).toInt(), int(VideoStartResult::NotOnThisMachine));
+        QCOMPARE(done.at(0).at(2).toString(), given);
+    }
+
     void a_path_we_will_not_use_is_answered_at_once_and_nothing_is_started()
     {
         VideoStart start;
         QSignalSpy done(&start, &VideoStart::done);
 
-        start.start(QStringLiteral("/home/somebody/mischief.sh"), 1.0, 7, PlayerWanted());
+        start.start(QStringLiteral("/home/somebody/mischief.sh"), QString(), 1.0, 7, PlayerWanted());
 
         // The checks touch no disk, so the answer is there in the same
         // breath (12.10.1.1).
@@ -162,7 +233,7 @@ private slots:
         QSignalSpy done(&start, &VideoStart::done);
 
         const QString missing = folder.filePath(QStringLiteral("holiday.mp4"));
-        start.start(missing, 1.0, 1, PlayerWanted());
+        start.start(missing, QString(), 1.0, 1, PlayerWanted());
         QVERIFY(done.wait(5000));
 
         QCOMPARE(done.count(), 1);
@@ -181,7 +252,7 @@ private slots:
 
         VideoStart start;
         QSignalSpy done(&start, &VideoStart::done);
-        start.start(folder.filePath(QStringLiteral("holiday.mp4")), 1.0, 1, PlayerWanted());
+        start.start(folder.filePath(QStringLiteral("holiday.mp4")), QString(), 1.0, 1, PlayerWanted());
         QVERIFY(done.wait(5000));
 
         QCOMPARE(done.at(0).at(1).toInt(), int(VideoStartResult::NotOnThisMachine));
@@ -197,9 +268,9 @@ private slots:
         VideoStart start;
         QSignalSpy done(&start, &VideoStart::done);
 
-        start.start(folder.filePath(QStringLiteral("one.mp4")), 1.0, 11, PlayerWanted());
+        start.start(folder.filePath(QStringLiteral("one.mp4")), QString(), 1.0, 11, PlayerWanted());
         QVERIFY(done.wait(5000));
-        start.start(folder.filePath(QStringLiteral("two.mp4")), 1.0, 12, PlayerWanted());
+        start.start(folder.filePath(QStringLiteral("two.mp4")), QString(), 1.0, 12, PlayerWanted());
         QVERIFY(done.wait(5000));
 
         QCOMPARE(done.count(), 2);
@@ -218,7 +289,7 @@ private slots:
         VideoStart start;
         QSignalSpy done(&start, &VideoStart::done);
 
-        start.start(folder.filePath(QStringLiteral("holiday.mp4")), 1.0, 1, PlayerWanted());
+        start.start(folder.filePath(QStringLiteral("holiday.mp4")), QString(), 1.0, 1, PlayerWanted());
         start.nobodyWantsItAnyMore();
 
         // The worker still comes back, so that the one thread is known to
@@ -226,7 +297,7 @@ private slots:
         // double-click being answered is what says the thread was really
         // given back — and that it is the only answer is what says the
         // first was dropped. Nothing here waits on a clock.
-        start.start(folder.filePath(QStringLiteral("other.mp4")), 1.0, 2, PlayerWanted());
+        start.start(folder.filePath(QStringLiteral("other.mp4")), QString(), 1.0, 2, PlayerWanted());
         QVERIFY(done.wait(5000));
 
         QCOMPARE(done.count(), 1);
@@ -273,8 +344,8 @@ private slots:
         QSignalSpy began(&start, &VideoStart::theLookingHasBegunFor);
         QSignalSpy done(&start, &VideoStart::done);
 
-        start.start(folder.filePath(QStringLiteral("one.mp4")), 1.0, 1, noSuchPlayer);
-        start.start(folder.filePath(QStringLiteral("two.mp4")), 1.0, 2, noSuchPlayer);
+        start.start(folder.filePath(QStringLiteral("one.mp4")), QString(), 1.0, 1, noSuchPlayer);
+        start.start(folder.filePath(QStringLiteral("two.mp4")), QString(), 1.0, 2, noSuchPlayer);
 
         // Both are looked for, each in its turn, and the second one's
         // answer is the person's: nothing was given up on while it waited.
@@ -309,7 +380,7 @@ private slots:
         QSignalSpy done(&start, &VideoStart::done);
         QSignalSpy began(&start, &VideoStart::theLookingHasBegunFor);
 
-        start.start(folder.filePath(QStringLiteral("one.mp4")), 1.0, 3, noSuchPlayer);
+        start.start(folder.filePath(QStringLiteral("one.mp4")), QString(), 1.0, 3, noSuchPlayer);
         QVERIFY(began.wait(5000));
 
         // The person moves to another picture while it is being seen to.
@@ -318,7 +389,7 @@ private slots:
         // Nothing is said to them about it (12.3.1.2) — and the next
         // double-click is still answered, which is what says the clock and
         // the thread were left in a state anybody can go on from.
-        start.start(folder.filePath(QStringLiteral("one.mp4")), 1.0, 4, noSuchPlayer);
+        start.start(folder.filePath(QStringLiteral("one.mp4")), QString(), 1.0, 4, noSuchPlayer);
 
         // **Waited for by its own number**, not by "something was said":
         // the first look may or may not have answered before the person
@@ -359,7 +430,7 @@ private slots:
         // Nothing is being counted before anybody has looked.
         QCOMPARE(start.whichRequestTheSecondIsFor(), 0ull);
 
-        start.start(folder.filePath(QStringLiteral("one.mp4")), 1.0, 7, noSuchPlayer);
+        start.start(folder.filePath(QStringLiteral("one.mp4")), QString(), 1.0, 7, noSuchPlayer);
         QVERIFY(began.wait(5000));
         QCOMPARE(began.at(0).at(0).toULongLong(), 7ull);
 

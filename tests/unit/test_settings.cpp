@@ -16,6 +16,7 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "settings.h"
+#include "languages.h"
 
 #include "shortcuts.h"
 
@@ -27,9 +28,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_settings.cpp 1.0.12
+// test_settings.cpp 1.0.13
 
 // --- Version history ----------------------------------------------------
+// v1.0.13: English written before is read as US English
 // v1.0.12: Every radio button has its own command line, Custom and the associated player included
 // v1.0.11: Every line written travels with the player wanted
 // v1.0.10: --reset, and the kind of video last played gone
@@ -65,6 +67,7 @@ private slots:
     void cleanup();
 
     void with_nothing_written_the_window_is_not_remembered();
+    void english_written_before_is_read_as_us_english();
     void the_window_state_is_written_and_read_back();
     void a_state_that_was_never_maximised_comes_back_that_way();
     void a_damaged_file_falls_back_to_the_defaults();
@@ -195,6 +198,19 @@ void TestSettings::unlockTheFolder()
     if (QFile::exists(file))
         QFile::setPermissions(file, QFile::ReadOwner | QFile::WriteOwner);
     m_locked.clear();
+}
+
+// **A file of before 1.1.38 wrote plain English**, which is now US English,
+// the program's own (2.12) — whatever the machine's own language is.
+void TestSettings::english_written_before_is_read_as_us_english()
+{
+    keepTheLanguagesThatShip({QStringLiteral("en_GB"), QStringLiteral("en_US"), QStringLiteral("nl")});
+    {
+        Settings settings;
+        settings.setLanguage(QStringLiteral("en"));
+    }
+    QCOMPARE(Settings().language(), QStringLiteral("en_US"));
+    keepTheLanguagesThatShip({QStringLiteral("en_US")});
 }
 
 void TestSettings::with_nothing_written_the_window_is_not_remembered()

@@ -2,6 +2,15 @@
 
 ## Now
 
+**Version 1.1.38**: **a language chosen takes effect at once** (`REQUIREMENTS.md` 13.3, 13.7.2): every open window
+says its words again the moment a language is picked, through `src/said_again.h`; Cancel puts the one before back.
+**US English is the primary language** (`en_US`), **UK English a translation** (`translations/chrono-viewer_en_GB.po`,
+empty for now), and the Language field lists English (United Kingdom), English (United States), Nederlands, sorted
+by name (2.12, 16.7.8). Translations are updated only at milestone versions (16.7.9, `AGENTS.md` 5.6). **Open with
+shows the program's icon**: every picture kind carries it, from the installer and from Settings > File types
+(17.2.1.1). **A video not where the sheet says is looked for beside the sheet**, network paths included (12.8.1).
+One reviewer round of two; nothing real.
+
 **Version 1.1.37**: **Dutch is inside the program** (`REQUIREMENTS.md` 2.12, 16.7.7). At build time
 `translations/chrono-viewer_nl.po` becomes `chrono-viewer_nl.qm` and is built into the program's resources under
 `:/translations`, with Qt's own `qtbase_nl.qm` beside it, so with Dutch chosen Qt's pickers and buttons speak Dutch

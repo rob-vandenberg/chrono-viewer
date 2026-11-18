@@ -28,9 +28,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// shortcuts_page.cpp 1.0.4
+// shortcuts_page.cpp 1.0.5
 
 // --- Version history ----------------------------------------------------
+// v1.0.5: The rows are said again in the language just chosen
 // v1.0.4: The words of the page as the owner asked for them
 // v1.0.3: Nothing in the box that catches a key takes the keyboard, so every key reaches it
 // v1.0.2: A key is stored exactly as the table of chapter 11 holds it, so a clash is seen
@@ -127,6 +128,8 @@ ShortcutsPage::ShortcutsPage(const QHash<QString, QString> &theWordsOfActions,
     , m_keys(theDefaultsWith(asTheyAreNow))
 {
     setObjectName(QStringLiteral("the_keyboard_shortcuts_page"));
+    m_rows = new QGridLayout(this);
+    m_rows->setColumnStretch(0, 1);
     buildTheRows();
 }
 
@@ -151,10 +154,23 @@ QString ShortcutsPage::theKeysOfActionWritten(const QString &action) const
     return written.join(QLatin1String(", "));
 }
 
+void ShortcutsPage::takeTheWordsOfActions(const QHash<QString, QString> &theWordsOfActions)
+{
+    m_words = theWordsOfActions;
+
+    // Everything the rows hold goes, and is built again in the new words;
+    // the keys stay as they stand on the page, changed or not (13.1.3).
+    while (QLayoutItem *item = m_rows->takeAt(0)) {
+        if (QWidget *widget = item->widget())
+            widget->deleteLater();
+        delete item;
+    }
+    m_keysOf.clear();
+    buildTheRows();
+}
+
 void ShortcutsPage::buildTheRows()
 {
-    m_rows = new QGridLayout(this);
-    m_rows->setColumnStretch(0, 1);
 
     int row = 0;
     for (const KeysOfAnAction &one : m_keys) {

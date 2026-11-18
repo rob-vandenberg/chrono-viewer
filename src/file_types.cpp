@@ -29,9 +29,10 @@
 #endif
 
 // --- Version ------------------------------------------------------------
-// file_types.cpp 1.0.1
+// file_types.cpp 1.0.2
 
 // --- Version history ----------------------------------------------------
+// v1.0.2: Each kind of picture carries the program's own icon, so Open with shows it
 // v1.0.1: The open command is built by hand, since `arg` fills in Windows' own place marker
 // v1.0.0: Initial release
 
@@ -54,6 +55,13 @@ QString theOpenCommandFor(const QString &program)
     if (program.isEmpty())
         return QString();
     return QLatin1Char('"') + program + QLatin1String("\" \"%1\"");
+}
+
+QString theIconOfAKindFor(const QString &program)
+{
+    if (program.isEmpty())
+        return QString();
+    return QLatin1Char('"') + program + QLatin1String("\",0");
 }
 
 QStringList thePictureTypesOffered()
@@ -125,6 +133,7 @@ bool registerTheseTypes(const QStringList &endings, QString *why)
         QSettings ourKind(oursInTheRegistry() + QStringLiteral("\\") + kind, QSettings::NativeFormat);
         ourKind.setValue(QStringLiteral("Default"), QStringLiteral("Chrono Viewer picture"));
         ourKind.setValue(QStringLiteral("shell/open/command/Default"), opens);
+        ourKind.setValue(QStringLiteral("DefaultIcon/Default"), theIconOfAKindFor(program));
         ourKind.sync();
         if (ourKind.status() != QSettings::NoError) {
             if (why != nullptr)

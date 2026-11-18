@@ -170,6 +170,7 @@ chrono_viewer_test(test_video_start
 # The settings window and the Keyboard shortcuts page (chapter 13).
 chrono_viewer_test(test_settings_window
     ${CMAKE_SOURCE_DIR}/src/settings_window.cpp
+    ${CMAKE_SOURCE_DIR}/src/said_again.cpp
     ${CMAKE_SOURCE_DIR}/src/players_here.cpp
     ${CMAKE_SOURCE_DIR}/src/file_pickers.cpp
     ${CMAKE_SOURCE_DIR}/src/places_here.cpp
@@ -209,6 +210,7 @@ chrono_viewer_test(test_main_window
     ${CMAKE_SOURCE_DIR}/src/save_turn.cpp
     ${CMAKE_SOURCE_DIR}/src/jpeg_turn.cpp
     ${CMAKE_SOURCE_DIR}/src/settings_window.cpp
+    ${CMAKE_SOURCE_DIR}/src/said_again.cpp
     ${CMAKE_SOURCE_DIR}/src/shortcuts_page.cpp
     ${CMAKE_SOURCE_DIR}/src/shortcuts.cpp
     ${CMAKE_SOURCE_DIR}/src/file_types.cpp
@@ -276,6 +278,7 @@ chrono_viewer_test(test_every_string_translatable
     ${CMAKE_SOURCE_DIR}/src/save_turn.cpp
     ${CMAKE_SOURCE_DIR}/src/jpeg_turn.cpp
     ${CMAKE_SOURCE_DIR}/src/settings_window.cpp
+    ${CMAKE_SOURCE_DIR}/src/said_again.cpp
     ${CMAKE_SOURCE_DIR}/src/shortcuts_page.cpp
     ${CMAKE_SOURCE_DIR}/src/shortcuts.cpp
     ${CMAKE_SOURCE_DIR}/src/file_types.cpp
@@ -313,6 +316,8 @@ target_compile_definitions(test_every_string_translatable PRIVATE
 chrono_viewer_test(test_languages ${CMAKE_SOURCE_DIR}/src/languages.cpp)
 # With the languages inside it, as the program has them (2.12).
 chrono_viewer_add_the_languages(test_languages)
+chrono_viewer_add_the_languages(test_settings_window)
+chrono_viewer_add_the_languages(test_main_window)
 
 # Saving a turn into the picture, and the JPEG turned without loss (7.12, 18.4.3).
 chrono_viewer_test(test_jpeg_turn ${CMAKE_SOURCE_DIR}/src/jpeg_turn.cpp)

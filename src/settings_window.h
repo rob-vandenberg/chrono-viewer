@@ -32,9 +32,10 @@
 #include <QVector>
 
 // --- Version ------------------------------------------------------------
-// settings_window.h 1.0.6
+// settings_window.h 1.0.7
 
 // --- Version history ----------------------------------------------------
+// v1.0.7: A language chosen takes effect at once, and Cancel puts the one before back
 // v1.0.6: Language, the first field of the General page
 // v1.0.5: Every radio button has its own command line, Custom and the associated player included
 // v1.0.4: The field is filled for one player in one place
@@ -114,6 +115,11 @@ public:
     // list down the left.
     QStringList thePages() const;
 
+    // **The words of the actions in the language now in use**, given by the
+    // main window when the language changes, so the Keyboard shortcuts page
+    // says them again (13.3).
+    void takeTheWordsOfActions(const QHash<QString, QString> &theWordsOfActions);
+
 signals:
     // OK was pressed and every page's changes are written: the window reads
     // the settings again and applies them.
@@ -153,7 +159,14 @@ private:
     QWidget *theGeneralPage();
     QWidget *theVideosPage();
     QWidget *theFileTypesPage();
-    void addThePage(const QString &words, QWidget *page);
+    void addThePage(const char *words, QWidget *page);
+
+    // Every word of this window said again in the language just chosen
+    // (13.3): the ones that stand still through `SaidAgain`, and the ones
+    // with something in them that varies, worked out again here.
+    void sayEverythingAgainInTheNewLanguage();
+    QString theLineExplainedInWords() const;
+    void languageAsChosen();
 
     void showTheGeneralPage();      // the settings as they stand now
     void writeTheGeneralPage();
@@ -209,7 +222,6 @@ private:
     QSlider *m_scale = nullptr;
     QLabel *m_scaleSays = nullptr;
     QComboBox *m_language = nullptr;
-    QLabel *m_languageNote = nullptr;
     QComboBox *m_howOften = nullptr;
     QComboBox *m_picturesOpenAt = nullptr;
     QSpinBox *m_theirPercentage = nullptr;
@@ -277,4 +289,5 @@ private:
     // that Cancel puts them back (13.7.2).
     Theme m_themeWhenOpened = Theme::FollowTheSystem;
     int m_scaleWhenOpened = 100;
+    QString m_languageWhenOpened;
 };

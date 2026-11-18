@@ -138,9 +138,15 @@ or decodes a picture runs on the thread that draws the window.
 2. Small files with a single clear responsibility; names spelled out in full.
 3. Qt first, the standard library second, own code last.
 4. **Every string the person can see goes through Qt's translation call**, with places marked in it for what varies
-   rather than sentences glued together (`REQUIREMENTS.md` 16.7). The program ships in English alone and has no
-   language setting; this is so that the day it is translated, no code changes. Strings a machine reads — settings
-   keys, paths, a player's switches — are deliberately not translatable.
+   rather than sentences glued together (`REQUIREMENTS.md` 16.7). A text that stands for long — a menu entry, a
+   button, a label, a window's title — is set through `SaidAgain` (`src/said_again.h`), so it is said again the
+   moment another language is chosen (13.3). Strings a machine reads — settings keys, paths, a player's switches —
+   are deliberately not translatable.
+5. **US English is the primary language** (`REQUIREMENTS.md` 16.7.8): every new text is written in US spelling.
+   UK English and Dutch are translations of it, in `translations/`.
+6. **The translations are updated only at milestone versions, never after each change to the code**
+   (`REQUIREMENTS.md` 16.7.9). Do not touch `translations/*.po` or gather the texts again unless the owner asks for
+   it; a new text simply shows in US English until the next milestone.
 
 ## 6. Workflow with AI agents
 

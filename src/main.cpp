@@ -35,9 +35,10 @@
 #include <QTranslator>
 
 // --- Version ------------------------------------------------------------
-// main.cpp 1.0.10
+// main.cpp 1.0.11
 
 // --- Version history ----------------------------------------------------
+// v1.0.11: The language is switched through the one place that can switch it at any time
 // v1.0.10: The language chosen is taken from inside the program, with Qt's own words in it
 // v1.0.9: The whole machine is called This PC in the pickers on Windows
 // v1.0.8: The language the person chose, put in use before any window
@@ -129,19 +130,16 @@ int main(int argc, char *argv[])
 
     // **The language the person chose**, put in use before any window
     // exists, so that every word is in it from the first frame, Qt's own
-    // words with it. English is the program's own and needs no file.
-    QTranslator translation;
-    QTranslator qtsOwnWords;
-    const QString language = settings.language();
-    if (putTheLanguageInUse(language, translation, qtsOwnWords))
-        keepTheLanguageInUse(language);
+    // words with it. US English is the program's own and needs no file.
+    switchToTheLanguage(settings.language());
 
 #ifdef Q_OS_WIN
     // **"This PC"**, as Windows calls the whole machine, at the top of every
-    // picker's list of places (6.5.1.1). Installed after the language, so it
-    // is asked first and answers only its own one word.
+    // picker's list of places (6.5.1.1). Kept on top of whatever language is
+    // in use, now and after every switch, so it is asked first and answers
+    // only its own one word.
     ThisPc thisPc;
-    QCoreApplication::installTranslator(&thisPc);
+    keepThisTranslatorOnTop(&thisPc);
 #endif
 
     // The theme is put in use **before any window exists**, so that the

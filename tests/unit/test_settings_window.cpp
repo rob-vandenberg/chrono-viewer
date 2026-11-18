@@ -45,9 +45,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_settings_window.cpp 1.0.10
+// test_settings_window.cpp 1.0.11
 
 // --- Version history ----------------------------------------------------
+// v1.0.11: A language picked switches the window at once; Cancel puts it back
 // v1.0.10: Language, the first field of the General page
 // v1.0.9: The window first opens at 730 by 760
 // v1.0.8: Every radio button has its own command line, Custom and the associated player included
@@ -172,10 +173,10 @@ private slots:
 
     void language_is_the_first_field_of_the_general_page()
     {
-        // **Language, the very first field of the General page**, English
-        // when nothing else ships, kept by OK and put back by Restore
-        // defaults (13.3, the owner's word of 17 November 2026).
-        keepTheLanguagesThatShip({QStringLiteral("en"), QStringLiteral("nl")});
+        // **Language, the very first field of the General page**, every
+        // language inside the program by its own name, in alphabetical
+        // order, kept by OK (13.3).
+        keepTheLanguagesThatShip(languagesFoundIn(whereTheTranslationsAre()));
         Settings settings;
         SettingsWindow window(settings, someWords());
 
@@ -192,15 +193,74 @@ private slots:
                 ++above;
         }
         QCOMPARE(above, 0);
-        QCOMPARE(language->count(), 2);
-        QCOMPARE(language->itemText(0), QStringLiteral("English"));
-        QCOMPARE(language->itemText(1), QStringLiteral("Nederlands"));
+        QCOMPARE(language->count(), 3);
+        QCOMPARE(language->itemText(0), QStringLiteral("English (United Kingdom)"));
+        QCOMPARE(language->itemText(1), QStringLiteral("English (United States)"));
+        QCOMPARE(language->itemText(2), QStringLiteral("Nederlands"));
 
-        language->setCurrentIndex(1);
+        language->setCurrentIndex(2);
         window.accept();
         QCOMPARE(Settings().language(), QStringLiteral("nl"));
 
-        keepTheLanguagesThatShip({QStringLiteral("en")});
+        QVERIFY(switchToTheLanguage(QStringLiteral("en_US")));
+        Settings().setLanguage(QStringLiteral("en_US"));
+        keepTheLanguagesThatShip({QStringLiteral("en_US")});
+    }
+
+    // **Picking a language switches the window at once** (13.3): no restart,
+    // no waiting for OK. Its title, its list of pages and its fields speak
+    // the new language the moment it is picked.
+    void picking_a_language_switches_the_window_at_once()
+    {
+        keepTheLanguagesThatShip(languagesFoundIn(whereTheTranslationsAre()));
+        Settings settings;
+        SettingsWindow window(settings, someWords());
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        auto *language = window.findChild<QComboBox *>(QStringLiteral("the_language"));
+        auto *pages = window.findChild<QListWidget *>(QStringLiteral("the_pages"));
+        auto *loop = window.findChild<QCheckBox *>(QStringLiteral("loop_images"));
+        QVERIFY(language != nullptr && pages != nullptr && loop != nullptr);
+        QCOMPARE(window.windowTitle(), QStringLiteral("Settings"));
+
+        language->setCurrentIndex(language->findData(QStringLiteral("nl")));
+        QCoreApplication::sendPostedEvents();
+        QCOMPARE(theLanguageInUse(), QStringLiteral("nl"));
+        QCOMPARE(window.windowTitle(), QStringLiteral("Instellingen"));
+        QCOMPARE(pages->item(0)->text(), QStringLiteral("Algemeen"));
+        QCOMPARE(loop->text(), QStringLiteral("Afbeeldingen rondgaan"));
+
+        language->setCurrentIndex(language->findData(QStringLiteral("en_US")));
+        QCoreApplication::sendPostedEvents();
+        QCOMPARE(window.windowTitle(), QStringLiteral("Settings"));
+        QCOMPARE(pages->item(0)->text(), QStringLiteral("General"));
+        QCOMPARE(loop->text(), QStringLiteral("Loop images"));
+        window.reject();
+        keepTheLanguagesThatShip({QStringLiteral("en_US")});
+    }
+
+    // **Cancel puts the language before back** (13.7.2), as it does the scale,
+    // and nothing is written.
+    void cancel_puts_the_language_before_back()
+    {
+        keepTheLanguagesThatShip(languagesFoundIn(whereTheTranslationsAre()));
+        QVERIFY(switchToTheLanguage(QStringLiteral("en_US")));
+        Settings settings;
+        settings.setLanguage(QStringLiteral("en_US"));
+        SettingsWindow window(settings, someWords());
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        auto *language = window.findChild<QComboBox *>(QStringLiteral("the_language"));
+        QVERIFY(language != nullptr);
+
+        language->setCurrentIndex(language->findData(QStringLiteral("nl")));
+        QCOMPARE(theLanguageInUse(), QStringLiteral("nl"));
+        window.reject();
+        QCoreApplication::sendPostedEvents();
+        QCOMPARE(theLanguageInUse(), QStringLiteral("en_US"));
+        QCOMPARE(QCoreApplication::translate("SettingsWindow", "Settings"), QStringLiteral("Settings"));
+        QCOMPARE(Settings().language(), QStringLiteral("en_US"));
+        keepTheLanguagesThatShip({QStringLiteral("en_US")});
     }
 
     void the_window_first_opens_at_730_by_760()
@@ -1293,6 +1353,15 @@ private slots:
         QVERIFY(command.endsWith(QLatin1String("\"%1\"")));
         QVERIFY(!command.contains(QLatin1String("%%")));
         QVERIFY(theOpenCommandFor(QString()).isEmpty());
+    }
+
+    // **Each kind of picture carries the program's own icon** (17.2.1), so
+    // Windows' Open with shows it and not Windows' own blank one.
+    void each_kind_of_picture_carries_the_programs_own_icon()
+    {
+        QCOMPARE(theIconOfAKindFor(QStringLiteral("C:\\Program Files\\Chrono Viewer\\chrono-viewer.exe")),
+                 QStringLiteral("\"C:\\Program Files\\Chrono Viewer\\chrono-viewer.exe\",0"));
+        QVERIFY(theIconOfAKindFor(QString()).isEmpty());
     }
 
     void the_keys_are_written_when_ok_is_pressed()

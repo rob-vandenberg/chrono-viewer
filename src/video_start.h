@@ -27,9 +27,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// video_start.h 1.0.6
+// video_start.h 1.0.7
 
 // --- Version history ----------------------------------------------------
+// v1.0.7: A video not where the sheet says is looked for beside the sheet
 // v1.0.6: The desktop's own Open with dialog, and no closing of the videos already playing
 // v1.0.5: Renamed from the film start
 // v1.0.4: The second runs while the looking runs, and not a moment longer
@@ -99,6 +100,18 @@ bool askTheDesktopToChoose(const QString &video);
 bool thePathIsOneWeWillUse(const QString &video);
 
 /**
+ * **Where the video is looked for when it is not where the sheet says** (12.8.1): a file of the same name in the
+ * folder of the sheet itself, by the owner's word of 18 November 2026. The name is taken from the path the sheet
+ * wrote, whether it was written the Windows way or the Linux way, and a path that is refused by
+ * `thePathIsOneWeWillUse` — one that reaches out over the network — is no exception: the folder looked in is the
+ * sheet's own, which the person opened, and nothing is reached out to. The name itself must still name a video
+ * and hold nothing that does not belong in a path. Nothing where it does not.
+ *
+ * It touches no disk, so the window may ask it (OR-5).
+ */
+QString theVideoBesideTheSheet(const QString &video, const QString &sheet);
+
+/**
  * Looks for the video and starts it, away from the thread that draws the window (OR-5, 15.6).
  *
  * **The player is whatever Settings > Videos names** (12.7.1), and this program starts it itself: the video is
@@ -128,6 +141,7 @@ public:
      * `wanted` is which player the settings name and the line of words it is given (13.5).
      */
     void start(const QString &video,
+               const QString &besideTheSheet,
                double seconds,
                quint64 request,
                const PlayerWanted &wanted);
@@ -156,6 +170,7 @@ signals:
     void theLookingHasBegunFor(quint64 request);
 
     void askTheWorker(const QString &video,
+                      const QString &besideTheSheet,
                       double seconds,
                       quint64 request,
                       const PlayerWanted &wanted);
@@ -224,7 +239,10 @@ public:
     explicit VideoStartWorker(std::shared_ptr<std::atomic<quint64>> wanted);
 
 public slots:
+    // `video` is the path the sheet gave, or nothing where it is refused;
+    // `besideTheSheet` is where it is looked for when it is not there.
     void start(const QString &video,
+               const QString &besideTheSheet,
                double seconds,
                quint64 request,
                const PlayerWanted &wanted);

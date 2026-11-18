@@ -32,6 +32,7 @@
 #include <QDialogButtonBox>
 #include "file_pickers.h"
 #include "remembered_window.h"
+#include "said_again.h"
 
 #include <QFileDialog>
 #include <QFileInfo>
@@ -72,6 +73,29 @@
 // v1.0.0: Initial release
 
 namespace {
+
+// Says a lasting text of this window through `SaidAgain`, so it is said
+// again in whatever language is chosen next (13.3). Its words are marked with
+// QT_TR_NOOP where they are written, and gathered under this window's name.
+void said(QObject *object, const char *words, SaidAgain::Where where = SaidAgain::Where::Text)
+{
+    SaidAgain::say(object, "SettingsWindow", words, where);
+}
+
+// One line of a dropdown, said the same way.
+void anItem(QComboBox *box, const char *words, int value)
+{
+    box->addItem(QString(), value);
+    SaidAgain::sayItem(box, box->count() - 1, "SettingsWindow", words);
+}
+
+// The words before a field of a row, said the same way.
+QLabel *aRowCalled(QWidget *page, const char *words)
+{
+    auto *called = new QLabel(page);
+    said(called, words);
+    return called;
+}
 
 // How many columns the types stand in on the File types page (13.6).
 constexpr int kTypeColumns = 4;
@@ -135,9 +159,10 @@ SettingsWindow::SettingsWindow(Settings &settings,
     , m_settings(settings)
     , m_themeWhenOpened(settings.theme())
     , m_scaleWhenOpened(settings.programScale())
+    , m_languageWhenOpened(theLanguageInUse())
 {
     setObjectName(QStringLiteral("the_settings_window"));
-    setWindowTitle(tr("Settings"));
+    said(this, QT_TR_NOOP("Settings"), SaidAgain::Where::WindowTitle);
 
     // **The pages stand as a plain list down the left** — not tabs, not
     // icons, not a tree — one of them always chosen and marked as chosen
@@ -147,16 +172,16 @@ SettingsWindow::SettingsWindow(Settings &settings,
     m_pageShown = new QStackedWidget(this);
     m_pageShown->setObjectName(QStringLiteral("the_page_shown"));
 
-    addThePage(tr("General"), theGeneralPage());
-    addThePage(tr("Videos"), theVideosPage());
+    addThePage(QT_TR_NOOP("General"), theGeneralPage());
+    addThePage(QT_TR_NOOP("Videos"), theVideosPage());
 
     m_shortcuts = new ShortcutsPage(theWordsOfActions, m_settings.theKeysTheyHaveSet());
-    addThePage(tr("Keyboard shortcuts"), m_shortcuts);
+    addThePage(QT_TR_NOOP("Keyboard shortcuts"), m_shortcuts);
 
     // On Linux the File types page is not there at all: the desktop settles
     // that itself (13.6).
     if (thereIsAFileTypesPage())
-        addThePage(tr("File types"), theFileTypesPage());
+        addThePage(QT_TR_NOOP("File types"), theFileTypesPage());
 
     connect(m_pages, &QListWidget::currentRowChanged, m_pageShown, &QStackedWidget::setCurrentIndex);
     m_pages->setCurrentRow(0);
@@ -170,7 +195,8 @@ SettingsWindow::SettingsWindow(Settings &settings,
     // **OK, Cancel and Restore defaults sit at the bottom right** (13.1.3).
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
     buttons->setObjectName(QStringLiteral("the_buttons"));
-    m_restoreDefaults = buttons->addButton(tr("Restore defaults"), QDialogButtonBox::ResetRole);
+    m_restoreDefaults = buttons->addButton(QString(), QDialogButtonBox::ResetRole);
+    said(m_restoreDefaults, QT_TR_NOOP("Restore defaults"));
     m_restoreDefaults->setObjectName(QStringLiteral("restore_defaults"));
     connect(buttons, &QDialogButtonBox::accepted, this, &SettingsWindow::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &SettingsWindow::reject);
@@ -210,9 +236,10 @@ SettingsWindow::SettingsWindow(Settings &settings,
     putItBackWhereItWas();
 }
 
-void SettingsWindow::addThePage(const QString &words, QWidget *page)
+void SettingsWindow::addThePage(const char *words, QWidget *page)
 {
-    m_pages->addItem(words);
+    m_pages->addItem(QString());
+    SaidAgain::sayItem(m_pages, m_pages->count() - 1, "SettingsWindow", words);
     m_thePagesThemselves.append(page);
     m_pageShown->addWidget(inSomethingThatScrolls(page));
 }
@@ -367,6 +394,43 @@ void SettingsWindow::changeEvent(QEvent *event)
 
         makeItFit(true);
     }
+
+    // **A language has been chosen** (13.3), here or anywhere: every word
+    // of this window is said again in it, at once.
+    if (event->type() == QEvent::LanguageChange)
+        sayEverythingAgainInTheNewLanguage();
+}
+
+void SettingsWindow::sayEverythingAgainInTheNewLanguage()
+{
+    SaidAgain::sayEverythingAgain(this);
+    if (m_showTheStatusBar != nullptr)
+        m_showTheStatusBar->setText(theStatusBarSaysItsKey());
+    if (m_lineExplained != nullptr)
+        m_lineExplained->setText(theLineExplainedInWords());
+    const QString note = tr("Note: this video player will start playing from the start of the video.");
+    for (QLabel *mark : m_marksOnPlayers) {
+        if (mark != nullptr)
+            mark->setToolTip(note);
+    }
+    for (QRadioButton *player : m_players) {
+        if (player != nullptr && player->property("carriesTheNote").toBool())
+            player->setToolTip(player->property("theProgram").toString() + QLatin1Char('\n') + note);
+    }
+
+    // Words of another length want another width: the dropdowns are as wide
+    // as their widest line, and the window fits what it holds (13.1.4).
+    for (QComboBox *box : {m_picturesOpenAt, m_howOften}) {
+        if (box != nullptr)
+            asWideAsItsWidestLine(box);
+    }
+    makeItFit(true);
+}
+
+void SettingsWindow::takeTheWordsOfActions(const QHash<QString, QString> &theWordsOfActions)
+{
+    if (m_shortcuts != nullptr)
+        m_shortcuts->takeTheWordsOfActions(theWordsOfActions);
 }
 
 int SettingsWindow::thePageShown() const
@@ -434,33 +498,33 @@ QWidget *SettingsWindow::theGeneralPage()
     auto *oneUnderTheOther = new QVBoxLayout(page);
 
     // **Language, the very first field of the page**, by the owner's word of
-    // 17 November 2026 (13.3). Each language is listed by its own name, so a
-    // person finds theirs whichever one the program speaks. A different
-    // choice takes effect at the next start, and the page says so beside it.
+    // 17 November 2026 (13.3). Each language is listed by its own name, in
+    // the alphabetical order of those names, so a person finds theirs
+    // whichever one the program speaks. **A choice takes effect at once**,
+    // in every window, and Cancel puts the one before back (13.7.2).
     auto *languageRow = new QFormLayout;
     m_language = new QComboBox(page);
     m_language->setObjectName(QStringLiteral("the_language"));
     for (const QString &code : theLanguagesThatShip())
         m_language->addItem(theNameOfTheLanguage(code), code);
     m_language->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Fixed);
-    m_languageNote = new QLabel(tr("Takes effect the next time Chrono Viewer starts."), page);
-    m_languageNote->setObjectName(QStringLiteral("the_language_note"));
-    m_languageNote->setVisible(false);
     auto *languageSideBySide = new QHBoxLayout;
     languageSideBySide->addWidget(m_language);
-    languageSideBySide->addWidget(m_languageNote, 1);
-    languageRow->addRow(tr("Language"), languageSideBySide);
+    languageSideBySide->addStretch(1);
+    languageRow->addRow(aRowCalled(page, QT_TR_NOOP("Language")), languageSideBySide);
     oneUnderTheOther->addLayout(languageRow);
-    connect(m_language, &QComboBox::currentIndexChanged, this, [this] {
-        m_languageNote->setVisible(m_language->currentData().toString() != theLanguageInUse());
-    });
+    connect(m_language, &QComboBox::currentIndexChanged, this, &SettingsWindow::languageAsChosen);
 
     // The theme (6.7), which takes effect at once (6.7.5).
-    auto *theme = new QGroupBox(tr("Theme"), page);
+    auto *theme = new QGroupBox(page);
+    said(theme, QT_TR_NOOP("Theme"));
     auto *themeUnder = new QVBoxLayout(theme);
-    m_light = new QRadioButton(tr("Light"), theme);
-    m_dark = new QRadioButton(tr("Dark"), theme);
-    m_followTheSystem = new QRadioButton(tr("Follow the system"), theme);
+    m_light = new QRadioButton(theme);
+    m_dark = new QRadioButton(theme);
+    m_followTheSystem = new QRadioButton(theme);
+    said(m_light, QT_TR_NOOP("Light"));
+    said(m_dark, QT_TR_NOOP("Dark"));
+    said(m_followTheSystem, QT_TR_NOOP("Follow the system"));
     m_light->setObjectName(QStringLiteral("the_light_theme"));
     m_dark->setObjectName(QStringLiteral("the_dark_theme"));
     m_followTheSystem->setObjectName(QStringLiteral("follow_the_system"));
@@ -504,16 +568,16 @@ QWidget *SettingsWindow::theGeneralPage()
     auto *scaleSideBySide = new QHBoxLayout;
     scaleSideBySide->addWidget(m_scale, 1);
     scaleSideBySide->addWidget(m_scaleSays);
-    theRest->addRow(tr("UI scaling"), scaleSideBySide);
+    theRest->addRow(aRowCalled(page, QT_TR_NOOP("UI scaling")), scaleSideBySide);
 
     // What a picture opens at (7.1), in the order the brief lists them.
     m_picturesOpenAt = new QComboBox(page);
     m_picturesOpenAt->setObjectName(QStringLiteral("a_picture_opens_at"));
-    m_picturesOpenAt->addItem(tr("Fit to window, never enlarging"), int(HowAPictureOpens::FitNeverEnlarging));
-    m_picturesOpenAt->addItem(tr("Fit to window"), int(HowAPictureOpens::Fit));
-    m_picturesOpenAt->addItem(tr("Actual size"), int(HowAPictureOpens::ActualSize));
-    m_picturesOpenAt->addItem(tr("Custom percentage"), int(HowAPictureOpens::APercentage));
-    m_picturesOpenAt->addItem(tr("Keep the previous zoom"), int(HowAPictureOpens::KeepTheLastZoom));
+    anItem(m_picturesOpenAt, QT_TR_NOOP("Fit to window, never enlarging"), int(HowAPictureOpens::FitNeverEnlarging));
+    anItem(m_picturesOpenAt, QT_TR_NOOP("Fit to window"), int(HowAPictureOpens::Fit));
+    anItem(m_picturesOpenAt, QT_TR_NOOP("Actual size"), int(HowAPictureOpens::ActualSize));
+    anItem(m_picturesOpenAt, QT_TR_NOOP("Custom percentage"), int(HowAPictureOpens::APercentage));
+    anItem(m_picturesOpenAt, QT_TR_NOOP("Keep the previous zoom"), int(HowAPictureOpens::KeepTheLastZoom));
 
     m_theirPercentage = new QSpinBox(page);
     m_theirPercentage->setObjectName(QStringLiteral("their_own_percentage"));
@@ -539,34 +603,37 @@ QWidget *SettingsWindow::theGeneralPage()
     openAt->addWidget(m_picturesOpenAt);
     openAt->addWidget(m_theirPercentage);
     openAt->addStretch(1);
-    theRest->addRow(tr("Open pictures at"), openAt);
+    theRest->addRow(aRowCalled(page, QT_TR_NOOP("Open pictures at")), openAt);
 
     // How often the program asks whether there is a newer version (16.8.2).
     m_howOften = new QComboBox(page);
     m_howOften->setObjectName(QStringLiteral("how_often_to_check"));
-    m_howOften->addItem(tr("Daily"), int(HowOftenToCheck::Daily));
-    m_howOften->addItem(tr("Weekly"), int(HowOftenToCheck::Weekly));
-    m_howOften->addItem(tr("Monthly"), int(HowOftenToCheck::Monthly));
-    m_howOften->addItem(tr("Never"), int(HowOftenToCheck::Never));
+    anItem(m_howOften, QT_TR_NOOP("Daily"), int(HowOftenToCheck::Daily));
+    anItem(m_howOften, QT_TR_NOOP("Weekly"), int(HowOftenToCheck::Weekly));
+    anItem(m_howOften, QT_TR_NOOP("Monthly"), int(HowOftenToCheck::Monthly));
+    anItem(m_howOften, QT_TR_NOOP("Never"), int(HowOftenToCheck::Never));
     asWideAsItsWidestLine(m_howOften);
     auto *howOftenRow = new QHBoxLayout;
     howOftenRow->addWidget(m_howOften);
     howOftenRow->addStretch(1);
-    theRest->addRow(tr("Check for updates"), howOftenRow);
+    theRest->addRow(aRowCalled(page, QT_TR_NOOP("Check for updates")), howOftenRow);
     oneUnderTheOther->addLayout(theRest);
 
-    m_stepByTheEdges = new QCheckBox(tr("Show the navigation arrows"), page);
+    m_stepByTheEdges = new QCheckBox(page);
+    said(m_stepByTheEdges, QT_TR_NOOP("Show the navigation arrows"));
     m_stepByTheEdges->setObjectName(QStringLiteral("step_by_clicking_the_edges"));
-    m_rememberTheWindow = new QCheckBox(tr("Remember the window's location and size"), page);
+    m_rememberTheWindow = new QCheckBox(page);
+    said(m_rememberTheWindow, QT_TR_NOOP("Remember the window's location and size"));
     m_rememberTheWindow->setObjectName(QStringLiteral("remember_the_window"));
     m_showTheStatusBar = new QCheckBox(theStatusBarSaysItsKey(), page);
     m_showTheStatusBar->setObjectName(QStringLiteral("show_the_status_bar"));
-    m_theWheelZooms = new QCheckBox(tr("Mouse wheel zooms (off = Mouse wheel navigates)"),
-                                    page);
+    m_theWheelZooms = new QCheckBox(page);
+    said(m_theWheelZooms, QT_TR_NOOP("Mouse wheel zooms (off = Mouse wheel navigates)"));
     m_theWheelZooms->setObjectName(QStringLiteral("the_wheel_zooms"));
     // **Go round at the ends** (8.5.4 as the owner changed it): at the last
     // picture, next goes to the first.
-    m_loopImages = new QCheckBox(tr("Loop images"), page);
+    m_loopImages = new QCheckBox(page);
+    said(m_loopImages, QT_TR_NOOP("Loop images"));
     m_loopImages->setObjectName(QStringLiteral("loop_images"));
 
     for (QCheckBox *one : {m_stepByTheEdges, m_loopImages, m_rememberTheWindow,
@@ -577,7 +644,8 @@ QWidget *SettingsWindow::theGeneralPage()
     // `Keep the last [10] pictures in File > Recent`. The sentence is in two
     // strings because a box stands in the middle of it, and neither half is
     // glued to the other anywhere in the code (16.7).
-    m_keepTheRecent = new QCheckBox(tr("Keep the last"), page);
+    m_keepTheRecent = new QCheckBox(page);
+    said(m_keepTheRecent, QT_TR_NOOP("Keep the last"));
     m_keepTheRecent->setObjectName(QStringLiteral("keep_the_recent_pictures"));
 
     // **How many of them**, which used to be ten and nothing else.
@@ -585,7 +653,8 @@ QWidget *SettingsWindow::theGeneralPage()
     m_howManyRecent->setObjectName(QStringLiteral("how_many_recent"));
     m_howManyRecent->setRange(Settings::kFewestRecentKept, Settings::kMostRecentKept);
 
-    m_recentSaysTheRest = new QLabel(tr("pictures in File > Recent"), page);
+    m_recentSaysTheRest = new QLabel(page);
+    said(m_recentSaysTheRest, QT_TR_NOOP("pictures in File > Recent"));
     m_recentSaysTheRest->setObjectName(QStringLiteral("the_rest_of_the_recent_line"));
     m_recentSaysTheRest->setTextFormat(Qt::PlainText);
 
@@ -595,7 +664,8 @@ QWidget *SettingsWindow::theGeneralPage()
         m_howManyRecent->setEnabled(keeping);
         m_recentSaysTheRest->setEnabled(keeping);
     });
-    m_emptyTheRecent = new QPushButton(tr("Clear list"), page);
+    m_emptyTheRecent = new QPushButton(page);
+    said(m_emptyTheRecent, QT_TR_NOOP("Clear list"));
     m_emptyTheRecent->setObjectName(QStringLiteral("empty_the_recent"));
 
     // **This button is not a setting and does not wait for OK** (13.7.1):
@@ -705,6 +775,15 @@ void SettingsWindow::themeAsChosen()
     putTheThemeInUse(qobject_cast<QApplication *>(QCoreApplication::instance()), chosen);
 }
 
+void SettingsWindow::languageAsChosen()
+{
+    // **At once** (13.3): the program speaks the language the moment it is
+    // picked. It is written down with OK, like every setting (13.1.3).
+    const QString code = m_language->currentData().toString();
+    if (!code.isEmpty() && code != theLanguageInUse())
+        switchToTheLanguage(code);
+}
+
 void SettingsWindow::scaleAsChosen()
 {
     m_scaleSays->setText(tr("%1%").arg(m_scale->value()));
@@ -750,13 +829,15 @@ QWidget *SettingsWindow::theVideosPage()
     page->setObjectName(QStringLiteral("the_videos_page"));
     auto *oneUnderTheOther = new QVBoxLayout(page);
 
-    auto *which = new QGroupBox(tr("Video player"), page);
+    auto *which = new QGroupBox(page);
+    said(which, QT_TR_NOOP("Video player"));
     m_playersStandHere = new QVBoxLayout(which);
 
     // Finding out which players this machine has reads the disk and asks
     // the desktop, so it is done away from this thread (OR-5) and the page
     // says so until the answer is here.
-    m_lookingForPlayers = new QLabel(tr("Searching for players…"), which);
+    m_lookingForPlayers = new QLabel(which);
+    said(m_lookingForPlayers, QT_TR_NOOP("Searching for players…"));
     m_lookingForPlayers->setObjectName(QStringLiteral("looking_for_the_players"));
     m_lookingForPlayers->setTextFormat(Qt::PlainText);
     m_playersStandHere->addWidget(m_lookingForPlayers);
@@ -770,7 +851,8 @@ QWidget *SettingsWindow::theVideosPage()
     auto *lineUnder = new QVBoxLayout(line);
     lineUnder->setContentsMargins(0, 0, 0, 0);
 
-    auto *lineIsCalled = new QLabel(tr("Command line"), line);
+    auto *lineIsCalled = new QLabel(line);
+    said(lineIsCalled, QT_TR_NOOP("Command line"));
     lineIsCalled->setObjectName(QStringLiteral("the_line_is_called"));
     lineIsCalled->setTextFormat(Qt::PlainText);
     lineUnder->addWidget(lineIsCalled);
@@ -789,20 +871,15 @@ QWidget *SettingsWindow::theVideosPage()
     lineUnder->addWidget(m_line);
 
     // **Directly under it, a line that explains them** (13.5.3.2).
-    m_lineExplained = new QLabel(tr("%1 = video file · %2 = seconds (62.250) · %3 = milliseconds (62250) · "
-                                    "%4 = time (00:01:02)\nExample: --start-time=%2 %1")
-                                     .arg(QStringLiteral("%video%"),
-                                          QStringLiteral("%seconds%"),
-                                          QStringLiteral("%milliseconds%"),
-                                          QStringLiteral("%clock%")),
-                                 line);
+    m_lineExplained = new QLabel(theLineExplainedInWords(), line);
     m_lineExplained->setObjectName(QStringLiteral("the_line_explained"));
     m_lineExplained->setTextFormat(Qt::PlainText);
     m_lineExplained->setWordWrap(true);
     lineUnder->addWidget(m_lineExplained);
 
     // **Reset to what we know** beside the field puts ours back (13.5.3.3).
-    m_resetTheLine = new QPushButton(tr("Reset"), line);
+    m_resetTheLine = new QPushButton(line);
+    said(m_resetTheLine, QT_TR_NOOP("Reset"));
     m_resetTheLine->setObjectName(QStringLiteral("reset_the_line"));
     m_resetTheLine->setEnabled(false); // for the reason beside the field
     connect(m_resetTheLine, &QPushButton::clicked, this, [this] {
@@ -831,6 +908,16 @@ QWidget *SettingsWindow::theVideosPage()
     });
 
     return page;
+}
+
+QString SettingsWindow::theLineExplainedInWords() const
+{
+    return tr("%1 = video file · %2 = seconds (62.250) · %3 = milliseconds (62250) · "
+              "%4 = time (00:01:02)\nExample: --start-time=%2 %1")
+        .arg(QStringLiteral("%video%"),
+             QStringLiteral("%seconds%"),
+             QStringLiteral("%milliseconds%"),
+             QStringLiteral("%clock%"));
 }
 
 void SettingsWindow::showTheVideosPage()
@@ -869,7 +956,8 @@ void SettingsWindow::buildThePlayers()
     // **The associated player**, the first choice (13.5.1.1): the program
     // this machine opens that kind of video with, worked out by us and
     // started by us.
-    m_theAssociatedOne = new QRadioButton(tr("Associated player"), where);
+    m_theAssociatedOne = new QRadioButton(where);
+    said(m_theAssociatedOne, QT_TR_NOOP("Associated player"));
     m_theAssociatedOne->setObjectName(QStringLiteral("the_associated_player"));
     m_playersStandHere->addWidget(m_theAssociatedOne);
 
@@ -901,6 +989,7 @@ void SettingsWindow::buildThePlayers()
         const QString note = tr("Note: this video player will start playing from the start of the video.");
         mark->setToolTip(note);
         button->setToolTip(one.program + QLatin1Char('\n') + note);
+        button->setProperty("carriesTheNote", true);
         sideBySide->addWidget(button);
         sideBySide->addWidget(mark);
         sideBySide->addStretch(1);
@@ -909,9 +998,11 @@ void SettingsWindow::buildThePlayers()
 
     // **Custom**, with a Browse button and the path of the chosen program
     // beside it (13.5.1.3).
-    m_custom = new QRadioButton(tr("Custom"), where);
+    m_custom = new QRadioButton(where);
+    said(m_custom, QT_TR_NOOP("Custom"));
     m_custom->setObjectName(QStringLiteral("a_custom_player"));
-    m_browse = new QPushButton(tr("Browse…"), where);
+    m_browse = new QPushButton(where);
+    said(m_browse, QT_TR_NOOP("Browse…"));
     m_browse->setObjectName(QStringLiteral("browse_for_a_player"));
     m_customSays = new QLabel(where);
     m_customSays->setObjectName(QStringLiteral("the_custom_player"));
@@ -1265,10 +1356,10 @@ QWidget *SettingsWindow::theFileTypesPage()
     // **Windows itself guards which program actually opens a type, and no
     // program may take that over** (13.6): this says so in one line, and
     // names where in Windows the person chooses it.
-    auto *says = new QLabel(tr("Registers these types with Windows, so Chrono Viewer appears under "
-                               "Open with. Which program actually opens a type is set in Windows, "
-                               "under Settings > Apps > Default apps."),
-                            page);
+    auto *says = new QLabel(page);
+    said(says, QT_TR_NOOP("Registers these types with Windows, so Chrono Viewer appears under "
+                          "Open with. Which program actually opens a type is set in Windows, "
+                          "under Settings > Apps > Default apps."));
     says->setTextFormat(Qt::PlainText);
     says->setWordWrap(true);
     oneUnderTheOther->addWidget(says);
@@ -1297,7 +1388,8 @@ QWidget *SettingsWindow::theFileTypesPage()
         inColumns->setColumnStretch(column, 1);
     oneUnderTheOther->addLayout(inColumns);
 
-    m_register = new QPushButton(tr("Register the selected file types"), page);
+    m_register = new QPushButton(page);
+    said(m_register, QT_TR_NOOP("Register the selected file types"));
     m_register->setObjectName(QStringLiteral("register_the_types"));
     m_registerSays = new QLabel(page);
     m_registerSays->setObjectName(QStringLiteral("what_registering_said"));
@@ -1355,6 +1447,8 @@ void SettingsWindow::reject()
     // opened (13.7.2).
     putTheThemeInUse(qobject_cast<QApplication *>(QCoreApplication::instance()), m_themeWhenOpened);
     putTheProgramScaleInUse(qobject_cast<QApplication *>(QCoreApplication::instance()), m_scaleWhenOpened);
+    if (theLanguageInUse() != m_languageWhenOpened)
+        switchToTheLanguage(m_languageWhenOpened);
     QDialog::reject();
 }
 

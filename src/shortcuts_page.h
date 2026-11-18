@@ -27,9 +27,10 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// shortcuts_page.h 1.0.1
+// shortcuts_page.h 1.0.2
 
 // --- Version history ----------------------------------------------------
+// v1.0.2: The rows are said again in the language just chosen
 // v1.0.1: The words of the page as the owner asked for them
 // v1.0.0: Initial release
 
@@ -83,6 +84,10 @@ public:
     // when OK is pressed, so Restore defaults and then Cancel changes
     // nothing.
     void putEveryKeyBack();
+
+    // **The words of the actions in the language just chosen** (13.3): every
+    // row is built again in them, with the keys as they stand on the page.
+    void takeTheWordsOfActions(const QHash<QString, QString> &theWordsOfActions);
 
     // For the tests: the one row of this action, and what it shows.
     QString theKeysOfActionWritten(const QString &action) const;

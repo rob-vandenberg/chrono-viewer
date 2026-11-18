@@ -20,6 +20,7 @@
 #include "video_player.h"
 #include "player_line.h"
 
+#include <QDir>
 #include <QFileInfo>
 #include <QProcess>
 #include <QStringList>
@@ -37,9 +38,10 @@
 #endif
 
 // --- Version ------------------------------------------------------------
-// video_start.cpp 1.0.9
+// video_start.cpp 1.0.10
 
 // --- Version history ----------------------------------------------------
+// v1.0.10: A video not where the sheet says is looked for beside the sheet, network paths included
 // v1.0.9: The associated player is given its own button's line
 // v1.0.8: The associated player is given the person's own line where they wrote one
 // v1.0.7: The desktop's own Open with dialog, and no closing of the videos already playing
@@ -162,6 +164,24 @@ bool thePathIsOneWeWillUse(const QString &video)
     return isVideo(video);
 }
 
+QString theVideoBesideTheSheet(const QString &video, const QString &sheet)
+{
+    if (sheet.isEmpty())
+        return QString();
+
+    // The name after the last separator of either kind: a sheet made on
+    // Windows names its video with backslashes, one made here with slashes.
+    const qsizetype lastSeparator = qMax(video.lastIndexOf(u'/'), video.lastIndexOf(u'\\'));
+    const QString name = video.mid(lastSeparator + 1);
+    if (name.isEmpty() || name.startsWith(u'-') || !isVideo(name))
+        return QString();
+    for (const QChar &ch : name) {
+        if (ch.unicode() < u' ')
+            return QString();
+    }
+    return QDir(QFileInfo(sheet).absolutePath()).filePath(name);
+}
+
 // --- The worker ---------------------------------------------------------
 
 VideoStartWorker::VideoStartWorker(std::shared_ptr<std::atomic<quint64>> wanted)
@@ -169,7 +189,8 @@ VideoStartWorker::VideoStartWorker(std::shared_ptr<std::atomic<quint64>> wanted)
 {
 }
 
-void VideoStartWorker::start(const QString &video,
+void VideoStartWorker::start(const QString &asTheSheetSaysIt,
+                            const QString &besideTheSheet,
                             double seconds,
                             quint64 request,
                             const PlayerWanted &wanted)
@@ -181,9 +202,25 @@ void VideoStartWorker::start(const QString &video,
 
     // The order is: the checks on the path, then the video is looked for, and
     // only then anything about a player (12.10.1.1).
-    const QFileInfo about(video);
-    if (!about.exists() || !about.isFile()) {
-        emit done(request, int(VideoStartResult::NotOnThisMachine), video, QString());
+    //
+    // **Where the sheet says first, and then beside the sheet** (12.8.1): a
+    // video whose path is wrong — written on another machine, or over a
+    // network path that reads differently here — is most likely right next
+    // to its sheet. Only when it is in neither place is it not found, and
+    // the person is told the path the sheet gave.
+    const auto isThere = [](const QString &path) {
+        if (path.isEmpty())
+            return false;
+        const QFileInfo about(path);
+        return about.exists() && about.isFile();
+    };
+    QString video;
+    if (isThere(asTheSheetSaysIt))
+        video = asTheSheetSaysIt;
+    else if (isThere(besideTheSheet))
+        video = besideTheSheet;
+    else {
+        emit done(request, int(VideoStartResult::NotOnThisMachine), asTheSheetSaysIt, QString());
         return;
     }
 
@@ -430,13 +467,16 @@ void VideoStart::nobodyWantsItAnyMore()
 }
 
 void VideoStart::start(const QString &video,
+                      const QString &besideTheSheet,
                       double seconds,
                       quint64 request,
                       const PlayerWanted &wanted)
 {
     // The checks on the path are made before anything else happens, and
-    // they touch no disk (12.10.1.1).
-    if (!thePathIsOneWeWillUse(video)) {
+    // they touch no disk (12.10.1.1). A path refused is never looked at; the
+    // place beside the sheet still is (12.8.1).
+    const QString asTheSheetSaysIt = thePathIsOneWeWillUse(video) ? video : QString();
+    if (asTheSheetSaysIt.isEmpty() && besideTheSheet.isEmpty()) {
         answer(request, VideoStartResult::NotOnThisMachine, video);
         return;
     }
@@ -471,7 +511,7 @@ void VideoStart::start(const QString &video,
     // video was not found when nobody had looked for it yet (12.10.2). The
     // worker says when it has the request in its hands, and the second
     // starts then.
-    emit askTheWorker(video, seconds, request, wanted);
+    emit askTheWorker(asTheSheetSaysIt, besideTheSheet, seconds, request, wanted);
 }
 
 void VideoStart::onTheLookingEnded(quint64 request)

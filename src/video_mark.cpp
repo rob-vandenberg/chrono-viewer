@@ -24,9 +24,10 @@
 #include <QPalette>
 
 // --- Version ------------------------------------------------------------
-// video_mark.cpp 1.0.3
+// video_mark.cpp 1.0.4
 
 // --- Version history ----------------------------------------------------
+// v1.0.4: Its words are said again the moment another language is chosen
 // v1.0.3: The button fills its widget; in the status bar that is the bar's whole height
 // v1.0.2: A comment that named a setting which no longer exists
 // v1.0.1: Four times as large over the picture, and a button standing on the status bar
@@ -99,6 +100,10 @@ void VideoMark::changeEvent(QEvent *event)
         updateGeometry();
         update();
     }
+
+    // A language has been chosen (13.3): its words are said again in it.
+    if (event->type() == QEvent::LanguageChange)
+        setToolTip(tr("This picture carries a video. Click to play it from the start."));
 }
 
 void VideoMark::paintEvent(QPaintEvent *event)

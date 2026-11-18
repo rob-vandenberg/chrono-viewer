@@ -17,12 +17,13 @@
 
 cmake_minimum_required(VERSION 3.21)
 
-project(chrono-viewer VERSION 1.1.37 LANGUAGES CXX)
+project(chrono-viewer VERSION 1.1.38 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 1.1.37
+# CMakeLists.txt 1.1.38
 
 # --- Version history ----------------------------------------------------
+# v1.1.38: A language switches at once; US English primary, UK English a translation; Open with shows the icon
 # v1.1.37: Dutch inside the program, Qt's own Dutch words with it
 # v1.1.36: Every text of the program gathered for the translator, and the Dutch translation
 # v1.1.35: Sub-folders only for the folder chosen in Open folder; always in Open with on Windows
@@ -194,6 +195,7 @@ set(CHRONO_VIEWER_SOURCES
     src/places_here.cpp
     src/this_pc.cpp
     src/remembered_window.cpp
+    src/said_again.cpp
     src/save_turn.cpp
     src/player_line.cpp
     src/players_here.cpp
@@ -242,7 +244,9 @@ add_executable(chrono-viewer WIN32
 # program was started. The tool comes with Qt and is looked up, never named by
 # a path (17.5).
 find_package(Qt6 6.8 REQUIRED COMPONENTS LinguistTools)
-set(CHRONO_VIEWER_LANGUAGES nl)
+# US English is the program's own and needs no file; UK English is a
+# translation of it, and Qt's own words are English already (2.12).
+set(CHRONO_VIEWER_LANGUAGES en_GB nl)
 set(CHRONO_VIEWER_LANGUAGE_FOLDER ${CMAKE_BINARY_DIR}/translations)
 set(CHRONO_VIEWER_LANGUAGE_FILES)
 foreach(code IN LISTS CHRONO_VIEWER_LANGUAGES)
@@ -254,12 +258,15 @@ foreach(code IN LISTS CHRONO_VIEWER_LANGUAGES)
         COMMENT "Building the ${code} translation into the program"
         VERBATIM
     )
-    set(qts ${QT6_INSTALL_PREFIX}/${QT6_INSTALL_TRANSLATIONS}/qtbase_${code}.qm)
-    if(NOT EXISTS ${qts})
-        message(FATAL_ERROR "Qt's own words in '${code}' are missing: ${qts}")
+    list(APPEND CHRONO_VIEWER_LANGUAGE_FILES ${ours})
+    if(NOT code MATCHES "^en")
+        set(qts ${QT6_INSTALL_PREFIX}/${QT6_INSTALL_TRANSLATIONS}/qtbase_${code}.qm)
+        if(NOT EXISTS ${qts})
+            message(FATAL_ERROR "Qt's own words in '${code}' are missing: ${qts}")
+        endif()
+        configure_file(${qts} ${CHRONO_VIEWER_LANGUAGE_FOLDER}/qtbase_${code}.qm COPYONLY)
+        list(APPEND CHRONO_VIEWER_LANGUAGE_FILES ${CHRONO_VIEWER_LANGUAGE_FOLDER}/qtbase_${code}.qm)
     endif()
-    configure_file(${qts} ${CHRONO_VIEWER_LANGUAGE_FOLDER}/qtbase_${code}.qm COPYONLY)
-    list(APPEND CHRONO_VIEWER_LANGUAGE_FILES ${ours} ${CHRONO_VIEWER_LANGUAGE_FOLDER}/qtbase_${code}.qm)
 endforeach()
 add_custom_target(chrono_viewer_languages DEPENDS ${CHRONO_VIEWER_LANGUAGE_FILES})
 

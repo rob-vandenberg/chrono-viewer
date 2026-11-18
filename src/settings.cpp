@@ -28,9 +28,10 @@
 #include <QTemporaryFile>
 
 // --- Version ------------------------------------------------------------
-// settings.cpp 1.0.14
+// settings.cpp 1.0.15
 
 // --- Version history ----------------------------------------------------
+// v1.0.15: English of before 1.1.38 is read as US English
 // v1.0.14: Open picture and Open folder each keep their own place and record
 // v1.0.13: --reset skips reading the file at startup, and nothing more
 // v1.0.12: The language the program speaks
@@ -453,6 +454,11 @@ QString Settings::language() const
     if (!mayRead(QLatin1String(kLanguage)))
         return toBeginWith;
     const QString written = m_settings->value(QLatin1String(kLanguage)).toString();
+
+    // **A file of before 1.1.38 wrote plain English**, which is the program's
+    // own, US English (2.12).
+    if (written == QLatin1String(kEnglishOfBefore))
+        return QString::fromLatin1(kEnglish);
     return shipped.contains(written) ? written : toBeginWith;
 }
 

@@ -19,12 +19,17 @@
 
 #include <QCoreApplication>
 #include <QDir>
+#include <QList>
+#include <QPointer>
 #include <QTranslator>
 
+#include <algorithm>
+
 // --- Version ------------------------------------------------------------
-// languages.cpp 1.0.1
+// languages.cpp 1.0.2
 
 // --- Version history ----------------------------------------------------
+// v1.0.2: US English is the program's own, UK English a translation; a language switches at once
 // v1.0.1: The languages are inside the program, with Qt's own words beside each
 // v1.0.0: Initial release
 
@@ -42,6 +47,35 @@ QString &theInUse()
     return inUse;
 }
 
+// The translators of the language in use, owned by the application, so they
+// go with it. Nothing while US English is in use.
+QPointer<QTranslator> &ourWordsInUse()
+{
+    static QPointer<QTranslator> ours;
+    return ours;
+}
+
+QPointer<QTranslator> &qtsWordsInUse()
+{
+    static QPointer<QTranslator> qts;
+    return qts;
+}
+
+QList<QPointer<QTranslator>> &keptOnTop()
+{
+    static QList<QPointer<QTranslator>> onTop;
+    return onTop;
+}
+
+void takeAway(QPointer<QTranslator> &translator)
+{
+    if (translator.isNull())
+        return;
+    QCoreApplication::removeTranslator(translator);
+    translator->deleteLater();
+    translator.clear();
+}
+
 } // namespace
 
 QStringList languagesFoundIn(const QString &folder)
@@ -53,6 +87,9 @@ QStringList languagesFoundIn(const QString &folder)
         if (!code.isEmpty() && !codes.contains(code))
             codes.append(code);
     }
+    std::sort(codes.begin(), codes.end(), [](const QString &one, const QString &other) {
+        return QString::localeAwareCompare(theNameOfTheLanguage(one), theNameOfTheLanguage(other)) < 0;
+    });
     return codes;
 }
 
@@ -61,16 +98,59 @@ QString whereTheTranslationsAre()
     return QStringLiteral(":/translations");
 }
 
-bool putTheLanguageInUse(const QString &code, QTranslator &ours, QTranslator &qts)
+bool switchToTheLanguage(const QString &code)
 {
-    if (code == QLatin1String(kEnglish))
+    QCoreApplication *application = QCoreApplication::instance();
+    if (application == nullptr)
         return false;
-    if (!ours.load(QStringLiteral("chrono-viewer_") + code, whereTheTranslationsAre())
-        || !QCoreApplication::installTranslator(&ours))
-        return false;
-    if (qts.load(QStringLiteral("qtbase_") + code, whereTheTranslationsAre()))
-        QCoreApplication::installTranslator(&qts);
+
+    // The new language is read before anything is taken away, so a language
+    // that is not there leaves the one in use as it was.
+    QPointer<QTranslator> ours;
+    QPointer<QTranslator> qts;
+    if (code != QLatin1String(kEnglish)) {
+        ours = new QTranslator(application);
+        if (!ours->load(QStringLiteral("chrono-viewer_") + code, whereTheTranslationsAre())) {
+            delete ours;
+            return false;
+        }
+        qts = new QTranslator(application);
+        if (!qts->load(QStringLiteral("qtbase_") + code, whereTheTranslationsAre())) {
+            delete qts;
+            qts.clear();
+        }
+    }
+
+    takeAway(qtsWordsInUse());
+    takeAway(ourWordsInUse());
+
+    // Qt asks the translator installed last first: Qt's own words, then
+    // ours, then whatever must stay on top. A translation with no word that
+    // differs yet — UK English, as it ships now — is put in use all the
+    // same, and Qt merely says it holds nothing.
+    if (!qts.isNull())
+        QCoreApplication::installTranslator(qts);
+    if (!ours.isNull())
+        QCoreApplication::installTranslator(ours);
+    qtsWordsInUse() = qts;
+    ourWordsInUse() = ours;
+    for (const QPointer<QTranslator> &one : keptOnTop()) {
+        if (one.isNull())
+            continue;
+        QCoreApplication::removeTranslator(one);
+        QCoreApplication::installTranslator(one);
+    }
+
+    keepTheLanguageInUse(code);
     return true;
+}
+
+void keepThisTranslatorOnTop(QTranslator *translator)
+{
+    if (translator == nullptr)
+        return;
+    keptOnTop().append(translator);
+    QCoreApplication::installTranslator(translator);
 }
 
 void keepTheLanguagesThatShip(const QStringList &codes)
@@ -107,10 +187,13 @@ QString theLanguageInUse()
 
 QString theNameOfTheLanguage(const QString &code)
 {
-    // Qt names the English of no country in particular after one country;
-    // the program's own language is simply English.
+    // **The two Englishes by their countries** (13.3), so that sorted by
+    // name they stand side by side. Each language is named in itself, so
+    // these are never translated.
     if (code == QLatin1String(kEnglish))
-        return QStringLiteral("English");
+        return QStringLiteral("English (United States)");
+    if (code == QLatin1String("en_GB"))
+        return QStringLiteral("English (United Kingdom)");
     QString name = QLocale(code).nativeLanguageName();
     if (name.isEmpty())
         return code;

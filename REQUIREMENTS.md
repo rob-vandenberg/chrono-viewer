@@ -151,9 +151,11 @@ altogether. **No camera RAW** either, until a reader for it comes with Qt or wit
 library of its own and the kind of handling — white balance, curves — that belongs in a photo editor. Everything
 else the readers we ship can open, opens: Photoshop files included (4.1.0.4).
 
-2.12 **English and Dutch, and a language setting**, by the owner's word of 17 November 2026 and, for Dutch, of
-18 November 2026: **Language** is the very first field of the General page (13.3), and lists English and every
-language whose translation is built into the program — Dutch, for now. **Every string the person can see is written so that translating it later needs no
+2.12 **US English, UK English and Dutch, and a language setting**, by the owner's word of 17 November 2026 and,
+for the rest, of 18 November 2026: **Language** is the very first field of the General page (13.3), and lists every
+language built into the program — English (United Kingdom), English (United States) and Nederlands, for now. **US
+English is the primary language**: the program is written and developed in it, and every other language, UK English
+among them, is a translation of it (16.7.8). **Every string the person can see is written so that translating it later needs no
 change to the code** (16.7). The owner intends to translate it one day; what that costs now is a habit, and what it
 would cost later is a sweep through every file.
 
@@ -1605,8 +1607,12 @@ itself names, the lists under the ending, the person's own lists Explorer keeps,
 Every one of these is said plainly, and none of them is a double-click that silently does nothing:
 
 12.8.1 **The video is not on this machine.** A sheet carries the path of the machine that made it; a sheet made on
-Windows names a Windows path. The status bar says that the video was not found on this machine, and names the path
-the sheet gave.
+Windows names a Windows path. **When the video is not at the path the sheet gives, it is first looked for in the
+same folder as the sheet**, by the same name, by the owner's word of 18 November 2026: a wrong path is the most
+likely reason it is not found, above all for sheets made of videos over a network path. This holds for a network
+path as well — the folder looked in is the sheet's own, so nothing is reached out to (12.10.5.1). Only when the
+video is not there either does the status bar say that the video was not found on this machine, naming the path the
+sheet gave.
 
 12.8.2 **No player could be started.** Either the one the settings name is not there any more, or "the associated
 player" is chosen and this machine says something we cannot unpick safely (12.7.2.3). A message says which of those
@@ -1777,7 +1783,7 @@ environment the program is started in. Nothing else uses it, and a person never 
 
 | Setting | Starts as |
 |---|---|
-| **Language**, the very first field of the page: English and every language whose translation is built into the program, each by its own name. A different choice takes effect the next time the program starts, and the page says so beside the field | The system's own language when it ships, English otherwise |
+| **Language**, the very first field of the page: every language built into the program, each by its own name — the two Englishes as English (United Kingdom) and English (United States) — in the alphabetical order of those names, so the two stand side by side. **A choice takes effect at once**, in every window that is open, without a restart and without waiting for OK; Cancel puts the one before back (13.7.2) | The system's own language when it ships, US English otherwise; a settings file that says plain English is read as US English |
 | **Theme: Light, Dark, or Follow the system** (6.7), taking effect at once | Follow the system |
 | **UI scaling**: the words, then a slider from 50% to 400% with marks every 50% and any value between, then the percentage (6.9). **It takes effect when the slider is let go**, not while it is dragged: everything in the window is drawn larger or smaller as it changes, the slider under the hand with it, so a scale that followed the drag could not be aimed. Set any other way — the arrow keys, a click on the groove — it takes effect at once | 100%, which is what the desktop itself uses |
 | **Check for updates**: Daily, Weekly, Monthly or Never (16.8) | Daily |
@@ -1882,10 +1888,10 @@ emptying the list of recent pictures (13.3), and registering the program for the
 the moment they are pressed, and Cancel does not undo them. Each button says so in its own words, and each says what
 it did afterwards. A button that acted and then appeared not to have would be worse than either.
 
-13.7.2 **The theme and the scale are the two settings that do not wait for OK** (6.7.5, 6.9.4): they change as they
-are chosen, so that the person sees what they are choosing. **Cancel puts them back** to what they were when the
-window opened, as Cancel does with everything else; Restore defaults sets them to Follow the system and 100%, which
-shows at once too, and is likewise undone by Cancel.
+13.7.2 **The theme, the scale and the language are the three settings that do not wait for OK** (6.7.5, 6.9.4,
+13.3): they change as they are chosen, so that the person sees what they are choosing. **Cancel puts them back** to
+what they were when the window opened, as Cancel does with everything else; Restore defaults sets them to Follow the
+system, 100% and the system's own language, which shows at once too, and is likewise undone by Cancel.
 
 13.8 A settings file that is damaged, or from a newer version, is used as far as it can be read; anything else falls
 back to the defaults above. It never stops the program from starting.
@@ -2117,6 +2123,16 @@ words in Dutch are built in with it**, so that with Dutch chosen Qt's own window
 among them — speak Dutch too, and a person never sees half the program in one language and half in the other. Every
 text of the program is in the translation; `translations/chrono-viewer_nl.po` is the file Poedit edits.
 
+16.7.8 **US English is the primary language**, by the owner's word of 18 November 2026: the source of every text,
+the language the program is developed in, and every new text is written in US spelling. **UK English is a
+translation** of it, `translations/chrono-viewer_en_GB.po`, built in like Dutch; it holds only the texts that are
+spelled differently, and a text it does not hold shows in US English. A machine whose own language is UK English
+starts in UK English, any other English in US English.
+
+16.7.9 **The translations are updated only at milestone versions**, by the owner's word of 18 November 2026, never
+after each change to the code. Between milestones a text added since the last update shows in US English whatever
+language is chosen, until the next milestone translates it.
+
 ### 16.8 Checking whether there is a newer version
 
 16.8.1 The program can ask whether a newer version of itself has been released, and say so. **It never downloads
@@ -2320,6 +2336,10 @@ me, folder, one tick, ready, installing, finish with "Launch Chrono Viewer".
 17.2.1 One tick: **A desktop icon**, off. **The installer always puts Chrono Viewer in Open with and Default apps**;
 there is no tick for it (the owner's words of 18 November 2026: *"no need to make that an option. chrono viewer IS a
 picture viewer."*).
+
+17.2.1.1 **Open with shows the program's own icon**: every kind of picture the program registers — by the installer
+or by the button of 13.6 — carries the program's own icon, so Windows does not show its own blank one beside the
+name (the owner's word of 18 November 2026).
 
 17.2.2 The installer writes the registry entries that let Windows offer the program in Open with and in Default apps,
 and removes them again when the program is uninstalled. **Where it writes them follows the choice the person made on

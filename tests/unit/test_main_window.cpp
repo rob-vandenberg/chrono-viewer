@@ -22,6 +22,7 @@
 #include "a_sheet.h"
 #include "file_pickers.h"
 #include "main_window.h"
+#include "languages.h"
 #include "video_start.h"
 
 #include "message_line.h"
@@ -71,9 +72,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// test_main_window.cpp 1.0.16
+// test_main_window.cpp 1.0.17
 
 // --- Version history ----------------------------------------------------
+// v1.0.17: A language chosen changes the menus at once
 // v1.0.16: The play button as tall as the bar, and a folder with its sub-folders staying whole
 // v1.0.15: Save the rotation
 // v1.0.14: Edit > Preferences…
@@ -203,6 +205,7 @@ class TestMainWindow : public QObject
     Q_OBJECT
 
 private slots:
+    void a_language_chosen_changes_the_menus_at_once();
     void init();
     void cleanup();
 
@@ -587,6 +590,27 @@ void TestMainWindow::unlockTheSettingsFolder()
         QFile::setPermissions(m_settingsFile, QFile::ReadOwner | QFile::WriteOwner);
     m_settingsFolder.clear();
     m_settingsFile.clear();
+}
+
+// **A language chosen takes effect at once** (13.3): the menus of the window
+// already open speak it, with no restart, and go back with it.
+void TestMainWindow::a_language_chosen_changes_the_menus_at_once()
+{
+    Settings settings;
+    MainWindow window(settings);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    const QList<QAction *> menus = window.menuBar()->actions();
+    QVERIFY(!menus.isEmpty());
+    QCOMPARE(menus.first()->text(), QStringLiteral("&File"));
+
+    QVERIFY(switchToTheLanguage(QStringLiteral("nl")));
+    QCoreApplication::sendPostedEvents();
+    QCOMPARE(menus.first()->text(), QStringLiteral("&Bestand"));
+
+    QVERIFY(switchToTheLanguage(QStringLiteral("en_US")));
+    QCoreApplication::sendPostedEvents();
+    QCOMPARE(menus.first()->text(), QStringLiteral("&File"));
 }
 
 void TestMainWindow::save_the_rotation_is_greyed_until_the_picture_is_turned()

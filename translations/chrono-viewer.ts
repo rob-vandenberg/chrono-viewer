@@ -4,7 +4,7 @@
 <context>
     <name>CatchAKey</name>
     <message>
-        <location filename="../src/shortcuts_page.cpp" line="+66"/>
+        <location filename="../src/shortcuts_page.cpp" line="+67"/>
         <source>Press the new key</source>
         <translation type="unfinished"></translation>
     </message>
@@ -50,13 +50,13 @@
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../src/main_window.cpp" line="+393"/>
+        <location filename="../src/main_window.cpp" line="+396"/>
         <source>Reading %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+29"/>
-        <location line="+1250"/>
+        <location line="+1268"/>
         <source>%1%</source>
         <translation type="unfinished"></translation>
     </message>
@@ -71,18 +71,19 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-2084"/>
+        <location line="-2099"/>
         <source>Open picture…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-101"/>
-        <location line="+2997"/>
+        <location line="-104"/>
+        <location line="+2994"/>
+        <location line="+56"/>
         <source>Open a picture (%1) or drop one here</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-2895"/>
+        <location line="-2945"/>
         <source>Open folder…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -113,12 +114,12 @@
     </message>
     <message>
         <location line="+1"/>
-        <location line="+2237"/>
+        <location line="+2252"/>
         <source>Save the rotation</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-2233"/>
+        <location line="-2248"/>
         <source>Pan left</source>
         <translation type="unfinished"></translation>
     </message>
@@ -194,12 +195,12 @@
     </message>
     <message>
         <location line="+2"/>
-        <location line="+226"/>
+        <location line="+233"/>
         <source>About Chrono Viewer</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-225"/>
+        <location line="-232"/>
         <source>Keyboard shortcuts…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -210,22 +211,22 @@
     </message>
     <message>
         <location line="+40"/>
-        <location line="+1253"/>
+        <location line="+1268"/>
         <source>No picture open (%1 to open one)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-1059"/>
+        <location line="-1064"/>
         <source>Check for update</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+5"/>
         <source>Close</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+27"/>
         <source>Release page</source>
         <translation type="unfinished"></translation>
     </message>
@@ -240,7 +241,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1164"/>
+        <location line="+1167"/>
         <source>Video not found: %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -373,12 +374,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+249"/>
+        <location line="+273"/>
         <source>Leave full screen, or quit</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+146"/>
+        <location line="+157"/>
         <location line="+32"/>
         <source>Could not check for updates.</source>
         <translation type="unfinished"></translation>
@@ -404,7 +405,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-2971"/>
+        <location line="-3021"/>
         <source>Quit</source>
         <translation type="unfinished"></translation>
     </message>
@@ -424,38 +425,36 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+31"/>
+        <location line="+32"/>
         <source>&amp;File</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+7"/>
         <source>Recent</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+18"/>
         <source>&amp;View</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+5"/>
-        <location line="+4"/>
-        <location line="+2662"/>
-        <location line="+66"/>
+        <location line="+2701"/>
+        <location line="+12"/>
         <source>Zoom in</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-2726"/>
-        <location line="+4"/>
-        <location line="+2657"/>
-        <location line="+69"/>
+        <location line="-2708"/>
+        <location line="+2697"/>
+        <location line="+15"/>
         <source>Zoom out</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-2712"/>
+        <location line="-2694"/>
         <source>Sort by</source>
         <translation type="unfinished"></translation>
     </message>
@@ -480,7 +479,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+13"/>
         <source>Ascending</source>
         <translation type="unfinished"></translation>
     </message>
@@ -490,22 +489,22 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+16"/>
         <source>&amp;Go</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-66"/>
+        <location line="-69"/>
         <source>&amp;Edit</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+78"/>
+        <location line="+82"/>
         <source>&amp;Help</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+155"/>
+        <location line="+160"/>
         <source>&lt;p&gt;&lt;b&gt;Chrono Viewer %1&lt;/b&gt;&lt;/p&gt;&lt;p&gt;Copyright © 2026 Rob Vandenberg&lt;/p&gt;&lt;p&gt;GNU Affero General Public License, version 3 only.&lt;br&gt;This program comes with no warranty of any kind.&lt;/p&gt;&lt;p&gt;Built against Qt %2.&lt;/p&gt;</source>
         <translation type="unfinished"></translation>
     </message>
@@ -530,7 +529,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+305"/>
+        <location line="+308"/>
         <source>%1 of %2</source>
         <translation type="unfinished"></translation>
     </message>
@@ -540,12 +539,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-549"/>
+        <location line="-552"/>
         <source>Chrono Viewer</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1288"/>
+        <location line="+1291"/>
         <source>Cannot find that file: %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -646,7 +645,7 @@
 <context>
     <name>SettingsWindow</name>
     <message>
-        <location filename="../src/settings_window.cpp" line="+140"/>
+        <location filename="../src/settings_window.cpp" line="+165"/>
         <source>Settings</source>
         <translation type="unfinished"></translation>
     </message>
@@ -671,20 +670,20 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+15"/>
         <source>Restore defaults</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+228"/>
+        <location line="+266"/>
         <location line="+97"/>
-        <location line="+133"/>
-        <location line="+79"/>
+        <location line="+139"/>
+        <location line="+88"/>
         <source>%1%</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-285"/>
+        <location line="-300"/>
         <source>Show the status bar</source>
         <translation type="unfinished"></translation>
     </message>
@@ -694,22 +693,17 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+20"/>
-        <source>Takes effect the next time Chrono Viewer starts.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+6"/>
+        <location line="+24"/>
         <source>Language</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+6"/>
         <source>Theme</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+5"/>
         <source>Light</source>
         <translation type="unfinished"></translation>
     </message>
@@ -789,17 +783,17 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+4"/>
         <source>Show the navigation arrows</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+3"/>
         <source>Remember the window&apos;s location and size</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+5"/>
         <source>Mouse wheel zooms (off = Mouse wheel navigates)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -809,17 +803,17 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+12"/>
         <source>Keep the last</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+9"/>
         <source>pictures in File &gt; Recent</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+11"/>
         <source>Clear list</source>
         <translation type="unfinished"></translation>
     </message>
@@ -829,48 +823,49 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+147"/>
+        <location line="+157"/>
         <source>Video player</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+7"/>
         <source>Searching for players…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+15"/>
         <source>Command line</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+60"/>
         <source>%1 = video file · %2 = seconds (62.250) · %3 = milliseconds (62250) · %4 = time (00:01:02)
 Example: --start-time=%2 %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="-33"/>
         <source>Reset</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+67"/>
+        <location line="+78"/>
         <source>Associated player</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="-549"/>
+        <location line="+578"/>
         <source>Note: this video player will start playing from the start of the video.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+13"/>
         <source>Custom</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+3"/>
         <source>Browse…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -900,7 +895,7 @@ Example: --start-time=%2 %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+94"/>
+        <location line="+95"/>
         <source>Registers these types with Windows, so Chrono Viewer appears under Open with. Which program actually opens a type is set in Windows, under Settings &gt; Apps &gt; Default apps.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -932,7 +927,7 @@ Example: --start-time=%2 %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+58"/>
+        <location line="+60"/>
         <source>%1 restored to defaults. Press OK to keep.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -940,7 +935,7 @@ Example: --start-time=%2 %1</source>
 <context>
     <name>ShortcutsPage</name>
     <message>
-        <location filename="../src/shortcuts_page.cpp" line="+97"/>
+        <location filename="../src/shortcuts_page.cpp" line="+112"/>
         <source>Add another key for “%1”</source>
         <translation type="unfinished"></translation>
     </message>
@@ -973,7 +968,8 @@ Example: --start-time=%2 %1</source>
 <context>
     <name>VideoMark</name>
     <message>
-        <location filename="../src/video_mark.cpp" line="+67"/>
+        <location filename="../src/video_mark.cpp" line="+68"/>
+        <location line="+38"/>
         <source>This picture carries a video. Click to play it from the start.</source>
         <translation type="unfinished"></translation>
     </message>

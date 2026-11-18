@@ -17,6 +17,8 @@
 
 #include "main_window.h"
 
+#include "said_again.h"
+
 #include "program_scale.h"
 #include "settings_window.h"
 #include "shortcuts.h"
@@ -80,9 +82,10 @@
 #include <QWindow>
 
 // --- Version ------------------------------------------------------------
-// main_window.cpp 1.0.29
+// main_window.cpp 1.0.30
 
 // --- Version history ----------------------------------------------------
+// v1.0.30: Every word is said again the moment another language is chosen; the video is looked for beside the sheet
 // v1.0.29: Sub-folders only for the folder chosen in Open folder with its tick
 // v1.0.28: The busy mark and the busy pointer while a video player starts
 // v1.0.27: A folder opened with its sub-folders stays whole, and the play button stands on the bar as tall as it
@@ -538,9 +541,12 @@ void MainWindow::makeTheActions()
     // bar is hidden (6.5.7): the menu bar is a way to reach them, never the
     // thing that owns them.
     const auto add = [this](QLatin1String itsName,
-                            const QString &what,
+                            const char *what,
                             void (MainWindow::*doIt)()) {
-        auto *action = new QAction(what, this);
+        // Its words are said through `SaidAgain`, so they are said again in
+        // whatever language is chosen next (13.3).
+        auto *action = new QAction(this);
+        SaidAgain::say(action, "MainWindow", what);
         action->setShortcuts(theKeysFor(m_keys, itsName));
         action->setShortcutContext(Qt::WindowShortcut);
 
@@ -570,37 +576,37 @@ void MainWindow::makeTheActions()
         return action;
     };
 
-    add(kActionOpenPicture, tr("Open picture…"), &MainWindow::askForAPicture);
-    add(kActionOpenFolder, tr("Open folder…"),
+    add(kActionOpenPicture, QT_TR_NOOP("Open picture…"), &MainWindow::askForAPicture);
+    add(kActionOpenFolder, QT_TR_NOOP("Open folder…"),
         &MainWindow::askForAFolder);
 
-    add(kActionResetTheView, tr("Reset the view"), &MainWindow::resetTheView);
-    add(kActionActualSize, tr("Actual size"), &MainWindow::actualSize);
-    add(kActionFitToWindow, tr("Fit to window"), &MainWindow::fitToWindow);
+    add(kActionResetTheView, QT_TR_NOOP("Reset the view"), &MainWindow::resetTheView);
+    add(kActionActualSize, QT_TR_NOOP("Actual size"), &MainWindow::actualSize);
+    add(kActionFitToWindow, QT_TR_NOOP("Fit to window"), &MainWindow::fitToWindow);
 
-    add(kActionTurnRight, tr("Turn right"), &MainWindow::turnRight);
-    add(kActionTurnLeft, tr("Turn left"), &MainWindow::turnLeft);
-    add(kActionSaveTheRotation, tr("Save the rotation"), &MainWindow::saveTheRotation);
+    add(kActionTurnRight, QT_TR_NOOP("Turn right"), &MainWindow::turnRight);
+    add(kActionTurnLeft, QT_TR_NOOP("Turn left"), &MainWindow::turnLeft);
+    add(kActionSaveTheRotation, QT_TR_NOOP("Save the rotation"), &MainWindow::saveTheRotation);
 
     // Ctrl with an arrow key pans by a tenth of the window (7.4.2).
     repeating(
-        add(kActionPanLeft, tr("Pan left"), &MainWindow::panLeft));
+        add(kActionPanLeft, QT_TR_NOOP("Pan left"), &MainWindow::panLeft));
     repeating(
-        add(kActionPanRight, tr("Pan right"), &MainWindow::panRight));
+        add(kActionPanRight, QT_TR_NOOP("Pan right"), &MainWindow::panRight));
     repeating(
-        add(kActionPanUp, tr("Pan up"), &MainWindow::panUp));
+        add(kActionPanUp, QT_TR_NOOP("Pan up"), &MainWindow::panUp));
     repeating(
-        add(kActionPanDown, tr("Pan down"), &MainWindow::panDown));
+        add(kActionPanDown, QT_TR_NOOP("Pan down"), &MainWindow::panDown));
 
-    repeating(add(kActionNextPicture, tr("Next picture"),
+    repeating(add(kActionNextPicture, QT_TR_NOOP("Next picture"),
         &MainWindow::goNext));
-    repeating(add(kActionPreviousPicture, tr("Previous picture"),
+    repeating(add(kActionPreviousPicture, QT_TR_NOOP("Previous picture"),
         &MainWindow::goPrevious));
-    add(kActionFirstPicture, tr("First picture"), &MainWindow::goFirst);
-    add(kActionLastPicture, tr("Last picture"), &MainWindow::goLast);
-    add(kActionGoTo, tr("Go to…"), &MainWindow::askForANumber);
+    add(kActionFirstPicture, QT_TR_NOOP("First picture"), &MainWindow::goFirst);
+    add(kActionLastPicture, QT_TR_NOOP("Last picture"), &MainWindow::goLast);
+    add(kActionGoTo, QT_TR_NOOP("Go to…"), &MainWindow::askForANumber);
 
-    QAction *theStatusBar = add(kActionStatusBar, tr("Status bar"),
+    QAction *theStatusBar = add(kActionStatusBar, QT_TR_NOOP("Status bar"),
                                &MainWindow::showOrHideTheStatusBar);
 
     // A thing that is on or off shows which it is (6.4, G-2): the Sort by
@@ -610,7 +616,7 @@ void MainWindow::makeTheActions()
 
     // Full screen (chapter 10). The entry is checkable, so that the menu
     // says which it is, as the status bar entry does (6.4, G-2).
-    QAction *fullScreen = add(kActionFullScreen, tr("Full screen"),
+    QAction *fullScreen = add(kActionFullScreen, QT_TR_NOOP("Full screen"),
                               &MainWindow::toggleFullScreen);
     fullScreen->setCheckable(true);
     fullScreen->setChecked(false);
@@ -619,23 +625,23 @@ void MainWindow::makeTheActions()
     // entry of its own — 6.5 fixes what the menus hold — but it is an
     // action like any other, so its key is the person's to change and the
     // Keyboard shortcuts page knows it by these words.
-    add(kActionPlayVideo, tr("Play video"), &MainWindow::playTheVideo);
+    add(kActionPlayVideo, QT_TR_NOOP("Play video"), &MainWindow::playTheVideo);
 
-    add(kActionShowInFileManager, tr("Show in file manager"),
+    add(kActionShowInFileManager, QT_TR_NOOP("Show in file manager"),
         &MainWindow::showInTheFileManager);
-    add(kActionCopyPicture, tr("Copy picture"), &MainWindow::copyThePicture);
-    add(kActionCopyPath, tr("Copy path"),
+    add(kActionCopyPicture, QT_TR_NOOP("Copy picture"), &MainWindow::copyThePicture);
+    add(kActionCopyPath, QT_TR_NOOP("Copy path"),
         &MainWindow::copyThePath);
-    add(kActionAbout, tr("About Chrono Viewer"), &MainWindow::aboutThisProgram);
-    add(kActionKeyboardShortcuts, tr("Keyboard shortcuts…"), &MainWindow::showTheKeys);
+    add(kActionAbout, QT_TR_NOOP("About Chrono Viewer"), &MainWindow::aboutThisProgram);
+    add(kActionKeyboardShortcuts, QT_TR_NOOP("Keyboard shortcuts…"), &MainWindow::showTheKeys);
 
     // **The settings window** (13.1), which the person reaches with
     // Ctrl+Shift+P, from Edit > Preferences… and from the right-click menu.
     // The entry is called Preferences by the owner's word of 17 November
     // 2026; the window it opens keeps its title, Settings.
-    add(kActionSettings, tr("Preferences…"), &MainWindow::openTheSettings);
+    add(kActionSettings, QT_TR_NOOP("Preferences…"), &MainWindow::openTheSettings);
 
-    add(kActionQuit, tr("Quit"), &MainWindow::closeThisWindow);
+    add(kActionQuit, QT_TR_NOOP("Quit"), &MainWindow::closeThisWindow);
 
     // **Escape is not an action**, because it does one thing at a time: in
     // full screen it leaves full screen, and outside it quits (10.1.1).
@@ -643,8 +649,8 @@ void MainWindow::makeTheActions()
     // as every other and is answered in the window's own key handler, which
     // knows which of the two the moment asks for (11.1.4).
 
-    repeating(add(kActionTenPicturesOn, tr("Ten pictures forward"), &MainWindow::tenPicturesOn));
-    repeating(add(kActionTenPicturesBack, tr("Ten pictures back"), &MainWindow::tenPicturesBack));
+    repeating(add(kActionTenPicturesOn, QT_TR_NOOP("Ten pictures forward"), &MainWindow::tenPicturesOn));
+    repeating(add(kActionTenPicturesBack, QT_TR_NOOP("Ten pictures back"), &MainWindow::tenPicturesBack));
 }
 
 void MainWindow::closeThisWindow()
@@ -698,13 +704,15 @@ void MainWindow::makeTheMenus()
     // reason a person can see (6.5, 6.5.8). Each entry shows the first key
     // of chapter 11 for that action, which is the action's own first
     // shortcut (6.5.6).
-    QMenu *file = menuBar()->addMenu(tr("&File"));
+    QMenu *file = menuBar()->addMenu(QString());
+    SaidAgain::say(file, "MainWindow", QT_TR_NOOP("&File"));
     file->addAction(anAction(kActionOpenPicture));
     file->addAction(anAction(kActionOpenFolder));
     file->addAction(anAction(kActionSaveTheRotation));
     file->addSeparator();
     file->addAction(anAction(kActionShowInFileManager));
-    m_recent = file->addMenu(tr("Recent"));
+    m_recent = file->addMenu(QString());
+    SaidAgain::say(m_recent, "MainWindow", QT_TR_NOOP("Recent"));
 
     // The list is built as the **File** menu opens, not as Recent itself
     // opens. A sub-menu with nothing in it is greyed, and a greyed sub-menu
@@ -714,13 +722,15 @@ void MainWindow::makeTheMenus()
     file->addSeparator();
     file->addAction(anAction(kActionQuit));
 
-    QMenu *edit = menuBar()->addMenu(tr("&Edit"));
+    QMenu *edit = menuBar()->addMenu(QString());
+    SaidAgain::say(edit, "MainWindow", QT_TR_NOOP("&Edit"));
     edit->addAction(anAction(kActionCopyPicture));
     edit->addAction(anAction(kActionCopyPath));
     edit->addSeparator();
     edit->addAction(anAction(kActionSettings));
 
-    QMenu *view = menuBar()->addMenu(tr("&View"));
+    QMenu *view = menuBar()->addMenu(QString());
+    SaidAgain::say(view, "MainWindow", QT_TR_NOOP("&View"));
 
     // The two zoom entries show their key without owning it: the key is
     // answered in `keyPressEvent`, because only the key event says whether
@@ -729,14 +739,12 @@ void MainWindow::makeTheMenus()
         if (!thereIsNoPictureToWorkOn())
             m_view->zoomIn(false);
     });
-    m_zoomIn->setText(tr("Zoom in") + QLatin1Char('\t')
-                      + theseKeysWritten(theKeysFor(m_keys, kActionZoomIn), kOneKey, QString()));
+
     m_zoomOut = view->addAction(tr("Zoom out"), this, [this] {
         if (!thereIsNoPictureToWorkOn())
             m_view->zoomOut(false);
     });
-    m_zoomOut->setText(tr("Zoom out") + QLatin1Char('\t')
-                       + theseKeysWritten(theKeysFor(m_keys, kActionZoomOut), kOneKey, QString()));
+    sayTheZoomEntries();
 
     view->addAction(anAction(kActionActualSize));
     view->addAction(anAction(kActionFitToWindow));
@@ -749,14 +757,16 @@ void MainWindow::makeTheMenus()
     view->addSeparator();
 
     // Sort by: the order the whole program uses (8.2, 8.2.0).
-    QMenu *sort = view->addMenu(tr("Sort by"));
-    const QList<QPair<QString, FolderSort>> orders{{tr("Name"), FolderSort::Name},
-                                                   {tr("Date modified"), FolderSort::DateModified},
-                                                   {tr("Type"), FolderSort::Type},
-                                                   {tr("Size"), FolderSort::Size}};
+    QMenu *sort = view->addMenu(QString());
+    SaidAgain::say(sort, "MainWindow", QT_TR_NOOP("Sort by"));
+    const QList<QPair<const char *, FolderSort>> orders{{QT_TR_NOOP("Name"), FolderSort::Name},
+                                                        {QT_TR_NOOP("Date modified"), FolderSort::DateModified},
+                                                        {QT_TR_NOOP("Type"), FolderSort::Type},
+                                                        {QT_TR_NOOP("Size"), FolderSort::Size}};
     auto *whichOrder = new QActionGroup(this);
     for (const auto &one : orders) {
-        QAction *entry = sort->addAction(one.first, this, [this, one] { sortBy(one.second); });
+        QAction *entry = sort->addAction(QString(), this, [this, one] { sortBy(one.second); });
+        SaidAgain::say(entry, "MainWindow", one.first);
         entry->setCheckable(true);
         entry->setChecked(m_folder.sort() == one.second);
         whichOrder->addAction(entry);
@@ -764,13 +774,14 @@ void MainWindow::makeTheMenus()
     }
     sort->addSeparator();
     auto *whichWay = new QActionGroup(this);
-    const QList<QPair<QString, SortDirection>> ways{
-        {tr("Ascending"), SortDirection::Ascending},
-        {tr("Descending"), SortDirection::Descending}};
+    const QList<QPair<const char *, SortDirection>> ways{
+        {QT_TR_NOOP("Ascending"), SortDirection::Ascending},
+        {QT_TR_NOOP("Descending"), SortDirection::Descending}};
     for (const auto &one : ways) {
-        QAction *entry = sort->addAction(one.first, this, [this, one] {
+        QAction *entry = sort->addAction(QString(), this, [this, one] {
             sortTheOtherWay(one.second);
         });
+        SaidAgain::say(entry, "MainWindow", one.first);
         entry->setCheckable(true);
         entry->setChecked(m_folder.direction() == one.second);
         whichWay->addAction(entry);
@@ -780,7 +791,8 @@ void MainWindow::makeTheMenus()
     view->addSeparator();
     view->addAction(anAction(kActionStatusBar));
 
-    QMenu *go = menuBar()->addMenu(tr("&Go"));
+    QMenu *go = menuBar()->addMenu(QString());
+    SaidAgain::say(go, "MainWindow", QT_TR_NOOP("&Go"));
     // The five entries 6.5.3 lists, and no others: the builder adds none
     // unasked (6.5). Page down and Page up are keys of chapter 11 and work,
     // with no entry of their own.
@@ -792,7 +804,8 @@ void MainWindow::makeTheMenus()
     go->addSeparator();
     go->addAction(anAction(kActionGoTo));
 
-    QMenu *help = menuBar()->addMenu(tr("&Help"));
+    QMenu *help = menuBar()->addMenu(QString());
+    SaidAgain::say(help, "MainWindow", QT_TR_NOOP("&Help"));
     help->addAction(anAction(kActionAbout));
     help->addAction(anAction(kActionKeyboardShortcuts));
 
@@ -852,7 +865,7 @@ void MainWindow::aboutThisProgram()
     // (16.8.5.1).
     m_aboutBox = new QDialog(this);
     m_aboutBox->setObjectName(QStringLiteral("the_about_box"));
-    m_aboutBox->setWindowTitle(tr("About Chrono Viewer"));
+    SaidAgain::say(m_aboutBox, "MainWindow", QT_TR_NOOP("About Chrono Viewer"), SaidAgain::Where::WindowTitle);
     m_aboutBox->setAttribute(Qt::WA_DeleteOnClose);
 
     auto *icon = new QLabel(m_aboutBox);
@@ -860,10 +873,12 @@ void MainWindow::aboutThisProgram()
     icon->setAlignment(Qt::AlignTop);
 
     auto *says = new QLabel(theAboutText(), m_aboutBox);
+    says->setObjectName(QStringLiteral("what_the_about_box_says"));
     says->setTextFormat(Qt::RichText);
     says->setWordWrap(true);
 
     auto *formats = new QLabel(theFormatsThisCopyCanOpen(), m_aboutBox);
+    formats->setObjectName(QStringLiteral("the_formats_this_copy_opens"));
     formats->setTextFormat(Qt::PlainText);
     formats->setWordWrap(true);
 
@@ -877,11 +892,13 @@ void MainWindow::aboutThisProgram()
     // browser will not open, the address of the release page stands here.
     m_aboutSays->setTextInteractionFlags(Qt::TextSelectableByMouse);
 
-    m_checkNow = new QPushButton(tr("Check for update"), m_aboutBox);
+    m_checkNow = new QPushButton(m_aboutBox);
+    SaidAgain::say(m_checkNow, "MainWindow", QT_TR_NOOP("Check for update"));
     m_checkNow->setObjectName(QStringLiteral("check_for_update"));
     connect(m_checkNow, &QPushButton::clicked, this, [this] { checkForANewerVersion(true); });
 
-    auto *close = new QPushButton(tr("Close"), m_aboutBox);
+    auto *close = new QPushButton(m_aboutBox);
+    SaidAgain::say(close, "MainWindow", QT_TR_NOOP("Close"));
     close->setObjectName(QStringLiteral("close_the_about_box"));
     connect(close, &QPushButton::clicked, m_aboutBox, &QDialog::close);
 
@@ -907,7 +924,8 @@ void MainWindow::aboutThisProgram()
 
     // Beside the answer, a button that opens that release's page (16.8.5.1).
     // It is not there until there is a page to open.
-    m_openThePage = new QPushButton(tr("Release page"), m_aboutBox);
+    m_openThePage = new QPushButton(m_aboutBox);
+    SaidAgain::say(m_openThePage, "MainWindow", QT_TR_NOOP("Release page"));
     m_openThePage->setObjectName(QStringLiteral("open_the_release_page"));
     m_openThePage->setVisible(false);
     connect(m_openThePage, &QPushButton::clicked, this, &MainWindow::openTheReleasePage);
@@ -1555,6 +1573,9 @@ void MainWindow::changeEvent(QEvent *event)
 {
     QMainWindow::changeEvent(event);
 
+    if (event->type() == QEvent::LanguageChange)
+        sayEverythingAgainInTheNewLanguage();
+
     // **The player's window has come up and taken the focus**, which is the
     // sign that it is there: the busy mark has said enough (12.11.4).
     if (event->type() == QEvent::ActivationChange && !isActiveWindow()
@@ -2094,7 +2115,8 @@ void MainWindow::startThisVideo(const QString &video, double seconds, quint64 re
     // line of words the person wrote for it. In one place, so that a
     // double-click and Play video can never come to differ.
     showThatTheVideoIsStarting();
-    m_video.start(video, seconds, request, m_settings.thePlayerWanted());
+    m_video.start(video, theVideoBesideTheSheet(video, m_pictureOnScreen), seconds, request,
+                  m_settings.thePlayerWanted());
 }
 
 void MainWindow::lookAgainIfTheMarkIsForAnotherPicture()
@@ -3376,26 +3398,7 @@ void MainWindow::openTheSettings()
         return;
     }
 
-    // The words of each action's own menu entry, so that the Keyboard
-    // shortcuts page knows every action by the same words as its menu entry
-    // and the two can never drift apart (13.5.5).
-    QHash<QString, QString> words;
-    for (auto one = m_actions.constBegin(); one != m_actions.constEnd(); ++one) {
-        if (one.value() == nullptr)
-            continue;
-
-        // The entries that show a key without owning one carry it in their
-        // own text, after a tab; the words are what stands before it.
-        words.insert(one.key(), one.value()->text().section(QLatin1Char('\t'), 0, 0));
-    }
-
-    // The two the window answers itself have no menu entry of their own
-    // (D-007), so they are named here, in the words the list behind F1 uses.
-    words.insert(kActionZoomIn, tr("Zoom in"));
-    words.insert(kActionZoomOut, tr("Zoom out"));
-    words.insert(kActionLeaveOrQuit, tr("Leave full screen, or quit"));
-
-    m_settingsWindow = new SettingsWindow(m_settings, words, this);
+    m_settingsWindow = new SettingsWindow(m_settings, theWordsOfTheActions(), this);
     m_settingsWindow->setAttribute(Qt::WA_DeleteOnClose);
     connect(m_settingsWindow, &QObject::destroyed, this, [this] { m_settingsWindow = nullptr; });
     connect(m_settingsWindow, &SettingsWindow::theSettingsWereChanged,
@@ -3415,6 +3418,67 @@ void MainWindow::openTheSettings()
     watching->setFuture(QtConcurrent::run(lookForThePlayers));
 
     m_settingsWindow->show();
+}
+
+QHash<QString, QString> MainWindow::theWordsOfTheActions() const
+{
+    // The words of each action's own menu entry, so that the Keyboard
+    // shortcuts page knows every action by the same words as its menu entry
+    // and the two can never drift apart (13.5.5).
+    QHash<QString, QString> words;
+    for (auto one = m_actions.constBegin(); one != m_actions.constEnd(); ++one) {
+        if (one.value() == nullptr)
+            continue;
+
+        // The entries that show a key without owning one carry it in their
+        // own text, after a tab; the words are what stands before it.
+        words.insert(one.key(), one.value()->text().section(QLatin1Char('\t'), 0, 0));
+    }
+
+    // The two the window answers itself have no menu entry of their own
+    // (D-007), so they are named here, in the words the list behind F1 uses.
+    words.insert(kActionZoomIn, tr("Zoom in"));
+    words.insert(kActionZoomOut, tr("Zoom out"));
+    words.insert(kActionLeaveOrQuit, tr("Leave full screen, or quit"));
+
+    return words;
+}
+
+void MainWindow::sayTheZoomEntries()
+{
+    // The two entries that show a key without owning it say what the key is
+    // now (6.5.6), in the language in use.
+    if (m_zoomIn != nullptr) {
+        m_zoomIn->setText(tr("Zoom in") + QLatin1Char('\t')
+                          + theseKeysWritten(theKeysFor(m_keys, kActionZoomIn), kOneKey, QString()));
+    }
+    if (m_zoomOut != nullptr) {
+        m_zoomOut->setText(tr("Zoom out") + QLatin1Char('\t')
+                           + theseKeysWritten(theKeysFor(m_keys, kActionZoomOut), kOneKey, QString()));
+    }
+}
+
+void MainWindow::sayEverythingAgainInTheNewLanguage()
+{
+    // **A language has been chosen** (13.3): every word that stands in this
+    // window is said again in it, at once. The words that stand still were
+    // set through `SaidAgain`; the ones with something in them that varies
+    // are worked out again here. A message already on the screen keeps its
+    // words until the next one comes.
+    SaidAgain::sayEverythingAgain(this);
+    sayTheZoomEntries();
+    m_view->setLineWhenEmpty(tr("Open a picture (%1) or drop one here")
+                                 .arg(theKeyFor(kActionOpenPicture)));
+    updateTitle();
+    updateTheStatusBar();
+    if (m_aboutBox != nullptr) {
+        if (auto *says = m_aboutBox->findChild<QLabel *>(QStringLiteral("what_the_about_box_says")))
+            says->setText(theAboutText());
+        if (auto *formats = m_aboutBox->findChild<QLabel *>(QStringLiteral("the_formats_this_copy_opens")))
+            formats->setText(theFormatsThisCopyCanOpen());
+    }
+    if (m_settingsWindow != nullptr)
+        m_settingsWindow->takeTheWordsOfActions(theWordsOfTheActions());
 }
 
 void MainWindow::applyTheSettingsAgain()
@@ -3456,14 +3520,7 @@ void MainWindow::applyTheSettingsAgain()
 
     // The two entries that show a key without owning it say what the key is
     // now (6.5.6).
-    if (m_zoomIn != nullptr) {
-        m_zoomIn->setText(tr("Zoom in") + QLatin1Char('\t')
-                          + theseKeysWritten(theKeysFor(m_keys, kActionZoomIn), kOneKey, QString()));
-    }
-    if (m_zoomOut != nullptr) {
-        m_zoomOut->setText(tr("Zoom out") + QLatin1Char('\t')
-                           + theseKeysWritten(theKeysFor(m_keys, kActionZoomOut), kOneKey, QString()));
-    }
+    sayTheZoomEntries();
 
     // The line of 5.5 names the real key of the real action (6.5.6).
     m_view->setLineWhenEmpty(tr("Open a picture (%1) or drop one here")

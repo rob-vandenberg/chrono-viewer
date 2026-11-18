@@ -38,9 +38,10 @@
 #include <QStringList>
 
 // --- Version ------------------------------------------------------------
-// main_window.h 1.0.22
+// main_window.h 1.0.23
 
 // --- Version history ----------------------------------------------------
+// v1.0.23: Every word of the window is said again the moment another language is chosen
 // v1.0.22: Sub-folders only for the folder chosen in Open folder with its tick
 // v1.0.21: The busy mark and the busy pointer while a video player starts
 // v1.0.20: The play button stands on the status bar over a place the row keeps for it
@@ -255,6 +256,15 @@ public:
 
 protected:
     void changeEvent(QEvent *event) override;
+
+private:
+    // **A language chosen takes effect at once** (13.3): every word of this
+    // window is said again in it.
+    void sayEverythingAgainInTheNewLanguage();
+    void sayTheZoomEntries();
+    QHash<QString, QString> theWordsOfTheActions() const;
+
+protected:
     void closeEvent(QCloseEvent *event) override;
     void contextMenuEvent(QContextMenuEvent *event) override;
     void moveEvent(QMoveEvent *event) override;
