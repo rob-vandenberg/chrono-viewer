@@ -331,6 +331,8 @@ private slots:
     void each_picker_keeps_its_own_record();
     void a_folder_with_its_sub_folders_stays_whole_when_its_first_picture_shows();
     void a_picture_outside_the_folder_still_changes_the_folder();
+    void only_open_folder_reads_what_is_below();
+    void an_empty_folder_chosen_with_the_tick_leaves_the_folder_browsed_alone();
     void two_clicks_on_the_mark_play_the_video_once();
     void full_screen_lets_go_of_a_play_that_was_waiting();
     void a_click_on_the_mark_never_reaches_the_picture_under_it();
@@ -3997,7 +3999,7 @@ void TestMainWindow::a_folder_with_its_sub_folders_stays_whole_when_its_first_pi
     MainWindow window(settings);
     window.show();
     QVERIFY(QTest::qWaitForWindowExposed(&window));
-    window.openThisFolder(top);
+    window.openThisFolder(top, true); // as Open folder does, with its tick
 
     QTRY_COMPARE(window.folder().current(), top + QStringLiteral("/one/a.png"));
     QTest::qWait(100);
@@ -4009,6 +4011,84 @@ void TestMainWindow::a_folder_with_its_sub_folders_stays_whole_when_its_first_pi
     QTRY_COMPARE(window.folder().current(), top + QStringLiteral("/two/b.png"));
     QTest::qWait(100);
     QCOMPARE(window.folder().folderPath(), top);
+    QCOMPARE(window.folder().count(), 2);
+}
+
+void TestMainWindow::only_open_folder_reads_what_is_below()
+{
+    // 8.1.1, by the owner's word of 18 November 2026: the tick of Open folder
+    // is for the folder chosen there and nothing else. A folder or a picture
+    // opened any other way — a drop, the command line — is that folder alone,
+    // even with the tick stored as ticked.
+    QImage plain(16, 12, QImage::Format_RGB32);
+    plain.fill(Qt::darkYellow);
+    const QString top = m_where + QStringLiteral("/top");
+    QVERIFY(QDir().mkpath(top + QStringLiteral("/below")));
+    QVERIFY(plain.save(top + QStringLiteral("/a.png"), "PNG"));
+    QVERIFY(plain.save(top + QStringLiteral("/below/b.png"), "PNG"));
+
+    Settings settings;
+    settings.setIncludeSubFolders(true);
+
+    // From the command line: the folder alone.
+    {
+        MainWindow window(settings);
+        window.show();
+        window.openThisFolder(top);
+        QTRY_COMPARE(window.folder().current(), top + QStringLiteral("/a.png"));
+        QTest::qWait(100);
+        QCOMPARE(window.folder().count(), 1);
+    }
+
+    MainWindow window(settings);
+    window.show();
+
+    // From Open folder with its tick: the folder and what is below it.
+    window.openThisFolder(top, true);
+    QTRY_COMPARE(window.folder().count(), 2);
+
+    // A folder dropped afterwards: that folder alone.
+    window.openTheseDropped({top});
+    QTRY_COMPARE(window.folder().count(), 1);
+
+    // A single picture dropped from inside the sub-folder: its folder alone.
+    window.openThisFolder(top, true);
+    QTRY_COMPARE(window.folder().count(), 2);
+    window.openTheseDropped({m_where + QStringLiteral("/../") + QFileInfo(m_where).fileName()
+                             + QStringLiteral("/top/below/b.png")});
+    QTRY_COMPARE(window.folder().current(), QDir::cleanPath(top + QStringLiteral("/below/b.png")));
+    QTRY_COMPARE(window.folder().folderPath(), top + QStringLiteral("/below"));
+    QCOMPARE(window.folder().count(), 1);
+}
+
+void TestMainWindow::an_empty_folder_chosen_with_the_tick_leaves_the_folder_browsed_alone()
+{
+    // 8.1.1: a folder chosen in Open folder with the tick that holds no
+    // picture leaves the person where they were — and the folder they are in
+    // goes on being read as it was opened, alone, when something in it
+    // changes.
+    QImage plain(16, 12, QImage::Format_RGB32);
+    plain.fill(Qt::darkYellow);
+    const QString solo = m_where + QStringLiteral("/solo");
+    const QString empty = m_where + QStringLiteral("/empty");
+    QVERIFY(QDir().mkpath(solo + QStringLiteral("/below")));
+    QVERIFY(QDir().mkpath(empty));
+    QVERIFY(plain.save(solo + QStringLiteral("/a.png"), "PNG"));
+    QVERIFY(plain.save(solo + QStringLiteral("/below/b.png"), "PNG"));
+
+    Settings settings;
+    MainWindow window(settings);
+    window.show();
+    window.openThisFolder(solo);
+    QTRY_COMPARE(window.folder().count(), 1);
+
+    window.openThisFolder(empty, true);
+    QTRY_VERIFY(messageIn(window).startsWith(QStringLiteral("No pictures in that folder")));
+
+    // Something changes in the folder being browsed, and it is read again.
+    QVERIFY(plain.save(solo + QStringLiteral("/c.png"), "PNG"));
+    QTRY_COMPARE(window.folder().count(), 2);
+    QTest::qWait(500);
     QCOMPARE(window.folder().count(), 2);
 }
 
@@ -4031,7 +4111,7 @@ void TestMainWindow::a_picture_outside_the_folder_still_changes_the_folder()
     MainWindow window(settings);
     window.show();
     QVERIFY(QTest::qWaitForWindowExposed(&window));
-    window.openThisFolder(top);
+    window.openThisFolder(top, true); // as Open folder does, with its tick
     QTRY_COMPARE(window.folder().current(), top + QStringLiteral("/one/a.png"));
 
     window.openThisPicture(elsewhere + QStringLiteral("/c.png"));

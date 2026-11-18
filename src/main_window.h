@@ -38,9 +38,10 @@
 #include <QStringList>
 
 // --- Version ------------------------------------------------------------
-// main_window.h 1.0.21
+// main_window.h 1.0.22
 
 // --- Version history ----------------------------------------------------
+// v1.0.22: Sub-folders only for the folder chosen in Open folder with its tick
 // v1.0.21: The busy mark and the busy pointer while a video player starts
 // v1.0.20: The play button stands on the status bar over a place the row keeps for it
 // v1.0.19: Save the rotation
@@ -142,7 +143,9 @@ public:
     void openThisPicture(const QString &given);
 
     // One folder: its first picture in the order being used (5.2).
-    void openThisFolder(const QString &given);
+    // `withWhatIsBelow` only from Open folder, with its tick (8.1.1); every
+    // other way a folder is opened reads that folder alone.
+    void openThisFolder(const QString &given, bool withWhatIsBelow = false);
 
     // What was dropped on the window: the first picture among them, and how
     // many were left (5.7).
@@ -365,6 +368,11 @@ private:
     void rememberGeometry();
     void stopSayingItIsBeingRead();
     void stopShowingItUnlessThePlayerIsComing();
+
+    // **Every listing says whether it goes below the folder** (8.1.1): only
+    // a folder chosen in Open folder with its tick does, and a re-read of a
+    // folder keeps the answer it was opened with.
+    void listThisFolder(const QString &folder, bool withWhatIsBelow);
     void noteTheGeometry();
     void onLoaded(const QString &path, const QImage &image);
     void onFailed(const QString &path, LoadFailure failure, const QString &reason);
@@ -485,6 +493,17 @@ private:
     QTimer *m_theVideoIsStarting = nullptr;
     bool m_thePlayerWasStarted = false;   // its answer came back as started
     bool m_theBusyPointerIsUp = false;
+
+    // Whether the folder asked for, and the folder being browsed, were
+    // opened with everything below them (8.1.1).
+    bool m_askingWithWhatIsBelow = false;
+    bool m_browsingWithWhatIsBelow = false;
+
+    // **A picture opened by hand** — a drop, Open picture, Recent, the
+    // command line — reads its own folder alone when it arrives, even where
+    // the folder being browsed went below itself and already holds it
+    // (8.1.1). Moving through the listing keeps the listing.
+    QString m_openedByHand;
     QMenu *m_recent = nullptr;
     QMenu *m_rightClick = nullptr;
 

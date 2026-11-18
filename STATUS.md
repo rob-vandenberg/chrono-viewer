@@ -2,6 +2,12 @@
 
 ## Now
 
+**Version 1.1.35**: **the "Include sub-folders" tick applies only to Open folder and the folder it then reads**
+(`REQUIREMENTS.md` 8.1.1, the owner's words): every other way a file or folder is opened — a drop, the command line,
+Open picture, Recent — reads that folder alone, and a picture opened by hand inside a folder that was opened with its
+sub-folders reads its own folder alone. **The Windows installer always puts Chrono Viewer in Open with**; the tick
+for it is gone (17.2.1). `test_main_window` 152 and 1 skipped. Two reviewer rounds; the second found nothing real.
+
 **Version 1.1.34**: **the Windows program file carries its own icon** (`packaging/chrono-viewer.rc`,
 `REQUIREMENTS.md` 17.0.1), so Open with, Explorer and the taskbar show it instead of Windows' generic one.
 

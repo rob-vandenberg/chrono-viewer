@@ -17,12 +17,13 @@
 
 cmake_minimum_required(VERSION 3.21)
 
-project(chrono-viewer VERSION 1.1.34 LANGUAGES CXX)
+project(chrono-viewer VERSION 1.1.35 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 1.1.34
+# CMakeLists.txt 1.1.35
 
 # --- Version history ----------------------------------------------------
+# v1.1.35: Sub-folders only for the folder chosen in Open folder; always in Open with on Windows
 # v1.1.34: The Windows program file carries its own icon
 # v1.1.33: Video players found through avi, mp4, mpg and mkv; the installer puts the program in Open with
 # v1.1.32: The busy mark and the busy pointer while a video player starts

@@ -80,9 +80,10 @@
 #include <QWindow>
 
 // --- Version ------------------------------------------------------------
-// main_window.cpp 1.0.28
+// main_window.cpp 1.0.29
 
 // --- Version history ----------------------------------------------------
+// v1.0.29: Sub-folders only for the folder chosen in Open folder with its tick
 // v1.0.28: The busy mark and the busy pointer while a video player starts
 // v1.0.27: A folder opened with its sub-folders stays whole, and the play button stands on the bar as tall as it
 // v1.0.26: Save the rotation
@@ -397,17 +398,17 @@ MainWindow::MainWindow(Settings &settings, QWidget *parent)
     m_listAgain->setInterval(kSettleBeforeListingAgain);
     connect(m_listAgain, &QTimer::timeout, this, [this] {
         if (!m_folderAskedFor.isEmpty())
-            m_lister.list(m_folderAskedFor);
+            listThisFolder(m_folderAskedFor, m_askingWithWhatIsBelow);
     });
 
     m_folder.setOrder(m_settings.folderSort(), m_settings.folderSortDirection());
 
     connect(&m_loader, &ImageLoader::loaded, this, &MainWindow::onLoaded);
     connect(&m_loader, &ImageLoader::failed, this, &MainWindow::onFailed);
-    // **The person's last answer to the picker's tick box** holds from the
-    // first folder opened in this run, however it is opened: from the
-    // command line, from a drop, or from the menu.
-    m_lister.setAlsoBelow(m_settings.includeSubFolders());
+    // **No folder goes below itself unless Open folder said so** (8.1.1):
+    // the tick box is Open folder's own, and a folder opened any other way —
+    // the command line, a drop, a picture — is that folder alone.
+    m_lister.setAlsoBelow(false);
 
     connect(&m_lister, &FolderLister::listed, this, &MainWindow::onListed);
 
@@ -2306,7 +2307,16 @@ void MainWindow::onLoaded(const QString &path, const QImage &image)
     // "another folder" and narrowed the whole listing down to it.
     const QString folder = QFileInfo(path).absolutePath();
     const bool inTheListing = m_folder.numberOf(path) > 0;
-    if (folder != m_folder.folderPath() && !inTheListing) {
+
+    // **Opened by hand, it reads its own folder alone** (8.1.1): the folder
+    // being browsed went below itself only because Open folder said so, and
+    // that was for that folder, not for a file opened afterwards.
+    const bool byHand = !m_openedByHand.isEmpty() && path == m_openedByHand;
+    if (byHand)
+        m_openedByHand.clear();
+    const bool aloneThisTime = byHand && m_browsingWithWhatIsBelow;
+
+    if ((folder != m_folder.folderPath() && !inTheListing) || aloneThisTime) {
         const FolderSort sort = m_folder.sort();
         const SortDirection direction = m_folder.direction();
         m_folder = Folder();
@@ -2314,7 +2324,7 @@ void MainWindow::onLoaded(const QString &path, const QImage &image)
         m_folder.showing(path);
         m_loader.forgetWhatIsHeld();
         m_folderAskedFor = folder;
-        m_lister.list(folder);
+        listThisFolder(folder, false);
         watchThisFolder(folder);
     } else {
         if (m_folder.numberOf(path) != m_folder.currentNumber() || m_folder.current() != path)
@@ -2447,6 +2457,7 @@ void MainWindow::onListed(const QString &folder,
     }
 
     m_folder.take(folder, entries);
+    m_browsingWithWhatIsBelow = m_askingWithWhatIsBelow;
     watchThisFolder(folder);
 
     if (itIsTheOneWeWaitFor) {
@@ -2613,6 +2624,13 @@ void MainWindow::theFolderWeAreInIsTheOneWeAskAbout()
 {
     m_waitingForFirstOf.clear();
     m_folderAskedFor = m_folder.folderPath();
+
+    // **Back to the folder being browsed, with the answer it was opened
+    // with** (8.1.1): a folder chosen with the tick that turned out empty or
+    // gone must not leave its "with what is below" behind for the next
+    // re-read of the folder the person is still in.
+    m_askingWithWhatIsBelow = m_browsingWithWhatIsBelow;
+    m_lister.setAlsoBelow(m_browsingWithWhatIsBelow);
     if (m_folderAskedFor.isEmpty())
         return; // there is no folder yet; the picture's arrival settles it
 
@@ -2623,7 +2641,7 @@ void MainWindow::theFolderWeAreInIsTheOneWeAskAbout()
     // and the person would be told "the folder is still being read" for ever
     // (8.4).
     if (!m_folder.hasBeenListed())
-        m_lister.list(m_folderAskedFor);
+        listThisFolder(m_folderAskedFor, m_browsingWithWhatIsBelow);
 }
 
 void MainWindow::sayWhereTheFolderEnds(bool back)
@@ -3147,10 +3165,11 @@ void MainWindow::openThisPicture(const QString &given)
     m_droppedInAll = 0;
     m_othersLeft = 0;
     theFolderWeAreInIsTheOneWeAskAbout();
+    m_openedByHand = path;
     showPicture(path);
 }
 
-void MainWindow::openThisFolder(const QString &given)
+void MainWindow::openThisFolder(const QString &given, bool withWhatIsBelow)
 {
     const QString path = theWholePath(given);
     if (path.isEmpty())
@@ -3169,6 +3188,13 @@ void MainWindow::openThisFolder(const QString &given)
     // next and previous go on working.
     m_waitingForFirstOf = folder;
     m_folderAskedFor = folder;
+    listThisFolder(folder, withWhatIsBelow);
+}
+
+void MainWindow::listThisFolder(const QString &folder, bool withWhatIsBelow)
+{
+    m_askingWithWhatIsBelow = withWhatIsBelow;
+    m_lister.setAlsoBelow(withWhatIsBelow);
     m_lister.list(folder);
 }
 
@@ -3196,6 +3222,7 @@ void MainWindow::tryTheNextDropped()
     // How many were left is counted as 5.3 counts it: every other path that
     // was given, whichever of them turned out to be the picture (5.7).
     m_othersLeft = m_droppedInAll - 1;
+    m_openedByHand = next;
     showPicture(next);
 }
 
@@ -3221,15 +3248,13 @@ void MainWindow::askForAFolder()
     const FilePickers::FolderChosen said =
         FilePickers::askForAFolder(this, m_settings, m_folder.folderPath());
 
-    // **The tick box answers whatever button was pressed**, and for the
-    // next folder opened any way at all — a drop, the command line — until
-    // the person says otherwise (8.1.1). It is how they want folders
-    // opened, not part of this one answer, so Cancel does not undo it.
-    m_lister.setAlsoBelow(said.includingSubFolders);
-
+    // **The tick box is for this folder alone** (8.1.1, by the owner's word
+    // of 18 November 2026): it is what the folder chosen here is read with,
+    // and nothing else. Open folder remembers how it was left for the next
+    // time it opens; no other way of opening a file or folder reads it.
     if (said.folder.isEmpty())
         return;
-    openThisFolder(said.folder);
+    openThisFolder(said.folder, said.includingSubFolders);
 }
 
 void MainWindow::askForANumber()
@@ -3270,6 +3295,7 @@ void MainWindow::act(const StartRequest &request)
     // picture nor become the folder they are browsing.
     theFolderWeAreInIsTheOneWeAskAbout();
     m_othersLeft = request.othersLeft;
+    m_openedByHand = request.path;
     showPicture(request.path);
 }
 

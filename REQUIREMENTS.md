@@ -891,8 +891,10 @@ it. The program never browses more than one folder at a time.
 
 8.1.1 **It goes into sub-folders when the person asks it to.** The folder picker carries a tick box, **Include
 sub-folders**; ticked, the folder and everything below it are shown as one list, and every folder walked through is
-watched for changes as the folder itself is. The answer is remembered and is what the next folder opened any way at
-all is read with. Sorting by name then sorts by the whole path, since two pictures in different folders may share a
+watched for changes as the folder itself is. **The tick applies only to Open folder and the folder it then reads**
+(the owner's words of 18 November 2026: *"It ONLY applies for the Open folder dialog and the directory it will then
+read when i click ok"*): every other way a file or folder is opened — a drop, the command line, Open picture,
+Recent — reads that folder alone. Open folder shows the tick as it was last left. Sorting by name then sorts by the whole path, since two pictures in different folders may share a
 name.
 
 8.2 **The order is the person's to choose**: by **name**, by **date modified**, by **type**, by **size**, or — when
@@ -2307,9 +2309,11 @@ exist.
 
 17.2 Windows: `chrono-viewer_<version>_x64_setup.exe`, built by a script on the Windows machine with **Inno Setup**,
 which is what the owner's other chrono programs use, with the same flow as those: welcome, licence, all users or just
-me, folder, two ticks, ready, installing, finish with "Launch Chrono Viewer".
+me, folder, one tick, ready, installing, finish with "Launch Chrono Viewer".
 
-17.2.1 The two ticks: **Open picture files with Chrono Viewer**, on; **A desktop icon**, off.
+17.2.1 One tick: **A desktop icon**, off. **The installer always puts Chrono Viewer in Open with and Default apps**;
+there is no tick for it (the owner's words of 18 November 2026: *"no need to make that an option. chrono viewer IS a
+picture viewer."*).
 
 17.2.2 The installer writes the registry entries that let Windows offer the program in Open with and in Default apps,
 and removes them again when the program is uninstalled. **Where it writes them follows the choice the person made on
@@ -2317,7 +2321,7 @@ the installer's own "all users or just me" page**: for all users, the machine's 
 why that choice asks for an administrator; for just me, this person's part alone. The button of 13.6, pressed later
 in the running program, always writes this person's part only (5.8).
 
-17.2.3 The flow named in 17.2 is the whole of it: those **eight** steps, two ticks on the ticks page (17.2.1), the
+17.2.3 The flow named in 17.2 is the whole of it: those **eight** steps, one tick on the ticks page (17.2.1), the
 licence page showing `LICENSE`, and Rob Vandenberg as the publisher. Where the installer's own way of asking "all
 users or just me" is a dialog of its own before the welcome page, that is accepted — it is how that tool asks, and
 the other chrono programs ask the same way. The builder needs nothing from the owner's other installers beyond
