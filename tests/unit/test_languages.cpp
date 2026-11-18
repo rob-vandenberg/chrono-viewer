@@ -20,11 +20,13 @@
 #include <QFile>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTranslator>
 
 // --- Version ------------------------------------------------------------
-// test_languages.cpp 1.0.0
+// test_languages.cpp 1.0.1
 
 // --- Version history ----------------------------------------------------
+// v1.0.1: Dutch is inside the program, and speaks with Qt's own words too
 // v1.0.0: Initial release
 
 class TestLanguages : public QObject
@@ -59,6 +61,40 @@ private slots:
         QCOMPARE(theLanguageToBeginWith(shipped, QLocale(QStringLiteral("pt_BR"))), QStringLiteral("pt_BR"));
         QCOMPARE(theLanguageToBeginWith(shipped, QLocale(QStringLiteral("fr_FR"))), QStringLiteral("en"));
         QCOMPARE(theLanguageToBeginWith({QStringLiteral("en")}, QLocale(QStringLiteral("nl_NL"))), QStringLiteral("en"));
+    }
+
+    // **Dutch is inside the program** (2.12): nothing beside it is needed.
+    void dutch_is_inside_the_program()
+    {
+        QCOMPARE(whereTheTranslationsAre(), QStringLiteral(":/translations"));
+        QCOMPARE(languagesFoundIn(whereTheTranslationsAre()), QStringList({QStringLiteral("en"), QStringLiteral("nl")}));
+    }
+
+    // **With Dutch chosen, the program and Qt's own windows both speak it**:
+    // our words, and the words of Qt's file picker.
+    void dutch_in_use_speaks_for_the_program_and_for_qt()
+    {
+        QTranslator ours;
+        QTranslator qts;
+        QVERIFY(putTheLanguageInUse(QStringLiteral("nl"), ours, qts));
+        QCOMPARE(QCoreApplication::translate("FilePickers", "Open folder"), QStringLiteral("Map openen"));
+        QCOMPARE(QCoreApplication::translate("MainWindow", "&File"), QStringLiteral("&Bestand"));
+        QCOMPARE(QCoreApplication::translate("QFileDialog", "Look in:"), QStringLiteral("Zoeken in:"));
+        QCoreApplication::removeTranslator(&qts);
+        QCoreApplication::removeTranslator(&ours);
+    }
+
+    // English is the program's own: nothing is looked for or put in use, and
+    // a language that is not inside the program is not either.
+    void english_and_a_missing_language_put_nothing_in_use()
+    {
+        QTranslator ours;
+        QTranslator qts;
+        QVERIFY(!putTheLanguageInUse(QStringLiteral("en"), ours, qts));
+        QVERIFY(!putTheLanguageInUse(QStringLiteral("fr"), ours, qts));
+        QVERIFY(ours.isEmpty());
+        QVERIFY(qts.isEmpty());
+        QCOMPARE(QCoreApplication::translate("FilePickers", "Open folder"), QStringLiteral("Open folder"));
     }
 
     void each_language_is_named_in_itself()

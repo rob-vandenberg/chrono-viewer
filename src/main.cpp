@@ -35,9 +35,10 @@
 #include <QTranslator>
 
 // --- Version ------------------------------------------------------------
-// main.cpp 1.0.9
+// main.cpp 1.0.10
 
 // --- Version history ----------------------------------------------------
+// v1.0.10: The language chosen is taken from inside the program, with Qt's own words in it
 // v1.0.9: The whole machine is called This PC in the pickers on Windows
 // v1.0.8: The language the person chose, put in use before any window
 // v1.0.7: --which-can-be-read, for the checks of a release
@@ -118,22 +119,21 @@ int main(int argc, char *argv[])
     // A start that hands over to a copy already running never gets this far
     // (5.6.3), so `--reset` is what *this* program starts on and never
     // something done to the one already on the screen.
-    // **The languages that ship** are the translation files beside the
-    // program, read once here, before any window exists (OR-5); the settings
-    // window only ever asks what was found.
+    // **The languages that ship** are the translations inside the program
+    // (2.12), listed once here, before any window exists; the settings window
+    // only ever asks what was found.
     keepTheLanguagesThatShip(languagesFoundIn(whereTheTranslationsAre()));
 
     Settings settings(withoutTheSettingsFile ? Settings::Reading::SkipTheFileAtStartup
                                              : Settings::Reading::TheFile);
 
     // **The language the person chose**, put in use before any window
-    // exists, so that every word is in it from the first frame. English is
-    // the program's own and needs no file.
+    // exists, so that every word is in it from the first frame, Qt's own
+    // words with it. English is the program's own and needs no file.
     QTranslator translation;
+    QTranslator qtsOwnWords;
     const QString language = settings.language();
-    if (language != QLatin1String(kEnglish)
-        && translation.load(QStringLiteral("chrono-viewer_") + language, whereTheTranslationsAre())
-        && QCoreApplication::installTranslator(&translation))
+    if (putTheLanguageInUse(language, translation, qtsOwnWords))
         keepTheLanguageInUse(language);
 
 #ifdef Q_OS_WIN

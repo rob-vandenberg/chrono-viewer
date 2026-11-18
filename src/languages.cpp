@@ -19,11 +19,13 @@
 
 #include <QCoreApplication>
 #include <QDir>
+#include <QTranslator>
 
 // --- Version ------------------------------------------------------------
-// languages.cpp 1.0.0
+// languages.cpp 1.0.1
 
 // --- Version history ----------------------------------------------------
+// v1.0.1: The languages are inside the program, with Qt's own words beside each
 // v1.0.0: Initial release
 
 namespace {
@@ -56,7 +58,19 @@ QStringList languagesFoundIn(const QString &folder)
 
 QString whereTheTranslationsAre()
 {
-    return QCoreApplication::applicationDirPath() + QStringLiteral("/translations");
+    return QStringLiteral(":/translations");
+}
+
+bool putTheLanguageInUse(const QString &code, QTranslator &ours, QTranslator &qts)
+{
+    if (code == QLatin1String(kEnglish))
+        return false;
+    if (!ours.load(QStringLiteral("chrono-viewer_") + code, whereTheTranslationsAre())
+        || !QCoreApplication::installTranslator(&ours))
+        return false;
+    if (qts.load(QStringLiteral("qtbase_") + code, whereTheTranslationsAre()))
+        QCoreApplication::installTranslator(&qts);
+    return true;
 }
 
 void keepTheLanguagesThatShip(const QStringList &codes)

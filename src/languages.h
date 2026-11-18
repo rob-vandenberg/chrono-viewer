@@ -21,17 +21,22 @@
 #include <QString>
 #include <QStringList>
 
+class QTranslator;
+
 // --- Version ------------------------------------------------------------
-// languages.h 1.0.0
+// languages.h 1.0.1
 
 // --- Version history ----------------------------------------------------
+// v1.0.1: The languages are inside the program, with Qt's own words beside each
 // v1.0.0: Initial release
 
 // **The language the program speaks**, chosen on the General page (13.3), by
 // the owner's word of 17 November 2026. English is the program's own and is
-// always there; every other language is a translation file that ships beside
-// the program, in its translations folder, named chrono-viewer_<code>.qm. A
-// different choice takes effect the next time the program starts.
+// always there; every other language is a translation built into the program
+// itself, among its resources under /translations, named
+// chrono-viewer_<code>.qm, with Qt's own words in that language beside it as
+// qtbase_<code>.qm. A different choice takes effect the next time the program
+// starts.
 
 // The code of the program's own language.
 inline constexpr auto kEnglish = "en";
@@ -41,8 +46,15 @@ inline constexpr auto kEnglish = "en";
 // is asked once at start, before any window exists (OR-5).
 QStringList languagesFoundIn(const QString &folder);
 
-// The folder the translation files ship in: beside the program.
+// Where the translations are: inside the program (2.12).
 QString whereTheTranslationsAre();
+
+// **Puts a language in use**: the program's own words into `ours` and Qt's
+// own words — the pickers, the standard buttons — into `qts`, both installed.
+// English needs neither and is never looked for. False, with nothing
+// installed, when the program's own translation is not there; Qt's is then
+// not wanted either, so a person never sees a half-translated program.
+bool putTheLanguageInUse(const QString &code, QTranslator &ours, QTranslator &qts);
 
 // What was found at start, kept for the settings window, which never reads
 // the disk itself. Until something is kept, English alone.

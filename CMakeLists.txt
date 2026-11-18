@@ -17,12 +17,13 @@
 
 cmake_minimum_required(VERSION 3.21)
 
-project(chrono-viewer VERSION 1.1.36 LANGUAGES CXX)
+project(chrono-viewer VERSION 1.1.37 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 1.1.36
+# CMakeLists.txt 1.1.37
 
 # --- Version history ----------------------------------------------------
+# v1.1.37: Dutch inside the program, Qt's own Dutch words with it
 # v1.1.36: Every text of the program gathered for the translator, and the Dutch translation
 # v1.1.35: Sub-folders only for the folder chosen in Open folder; always in Open with on Windows
 # v1.1.34: The Windows program file carries its own icon
@@ -232,6 +233,46 @@ add_executable(chrono-viewer WIN32
     ${CHRONO_VIEWER_SOURCES}
     ${CHRONO_VIEWER_RESOURCES}
 )
+
+# **The languages are inside the program** (2.12, 16.7): each translation
+# the owner made is turned from the file Poedit edits into the one Qt reads,
+# and put among the program's own resources under /translations, with Qt's own
+# words in that language beside it, so that Qt's windows and buttons speak it
+# too. Nothing ships beside the program for this, so it is there however the
+# program was started. The tool comes with Qt and is looked up, never named by
+# a path (17.5).
+find_package(Qt6 6.8 REQUIRED COMPONENTS LinguistTools)
+set(CHRONO_VIEWER_LANGUAGES nl)
+set(CHRONO_VIEWER_LANGUAGE_FOLDER ${CMAKE_BINARY_DIR}/translations)
+set(CHRONO_VIEWER_LANGUAGE_FILES)
+foreach(code IN LISTS CHRONO_VIEWER_LANGUAGES)
+    set(ours ${CHRONO_VIEWER_LANGUAGE_FOLDER}/chrono-viewer_${code}.qm)
+    add_custom_command(OUTPUT ${ours}
+        COMMAND ${CMAKE_COMMAND} -E make_directory ${CHRONO_VIEWER_LANGUAGE_FOLDER}
+        COMMAND Qt6::lconvert -i ${CMAKE_CURRENT_SOURCE_DIR}/translations/chrono-viewer_${code}.po -o ${ours}
+        DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/translations/chrono-viewer_${code}.po
+        COMMENT "Building the ${code} translation into the program"
+        VERBATIM
+    )
+    set(qts ${QT6_INSTALL_PREFIX}/${QT6_INSTALL_TRANSLATIONS}/qtbase_${code}.qm)
+    if(NOT EXISTS ${qts})
+        message(FATAL_ERROR "Qt's own words in '${code}' are missing: ${qts}")
+    endif()
+    configure_file(${qts} ${CHRONO_VIEWER_LANGUAGE_FOLDER}/qtbase_${code}.qm COPYONLY)
+    list(APPEND CHRONO_VIEWER_LANGUAGE_FILES ${ours} ${CHRONO_VIEWER_LANGUAGE_FOLDER}/qtbase_${code}.qm)
+endforeach()
+add_custom_target(chrono_viewer_languages DEPENDS ${CHRONO_VIEWER_LANGUAGE_FILES})
+
+# The program and the tests that need the languages take them the same way.
+function(chrono_viewer_add_the_languages target)
+    add_dependencies(${target} chrono_viewer_languages)
+    set_source_files_properties(${CHRONO_VIEWER_LANGUAGE_FILES} PROPERTIES GENERATED TRUE)
+    qt_add_resources(${target} "chrono_viewer_languages"
+        PREFIX "/translations"
+        BASE ${CHRONO_VIEWER_LANGUAGE_FOLDER}
+        FILES ${CHRONO_VIEWER_LANGUAGE_FILES})
+endfunction()
+chrono_viewer_add_the_languages(chrono-viewer)
 
 # **On Windows the program file carries its own icon** (17.0), which is what
 # Open with, Explorer and the taskbar show.

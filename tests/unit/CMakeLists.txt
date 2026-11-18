@@ -311,6 +311,8 @@ target_compile_definitions(test_every_string_translatable PRIVATE
 
 # The languages that ship and the one a person starts with (13.3).
 chrono_viewer_test(test_languages ${CMAKE_SOURCE_DIR}/src/languages.cpp)
+# With the languages inside it, as the program has them (2.12).
+chrono_viewer_add_the_languages(test_languages)
 
 # Saving a turn into the picture, and the JPEG turned without loss (7.12, 18.4.3).
 chrono_viewer_test(test_jpeg_turn ${CMAKE_SOURCE_DIR}/src/jpeg_turn.cpp)

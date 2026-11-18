@@ -2,6 +2,13 @@
 
 ## Now
 
+**Version 1.1.37**: **Dutch is inside the program** (`REQUIREMENTS.md` 2.12, 16.7.7). At build time
+`translations/chrono-viewer_nl.po` becomes `chrono-viewer_nl.qm` and is built into the program's resources under
+`:/translations`, with Qt's own `qtbase_nl.qm` beside it, so with Dutch chosen Qt's pickers and buttons speak Dutch
+too. Nothing ships beside the program for it. "Nederlands" stands in the Language field on the General page; a
+choice takes effect at the next start. `test_languages` 9 passed. One reviewer round of two; nothing real. Both
+release builds made.
+
 **Version 1.1.36**: **every text of the program is gathered for the translator, and the Dutch translation is written**.
 `translations/chrono-viewer.pot` was gathered again and holds all 186 texts; the four of the file pickers (Open
 folder, Open picture, Include sub-folders, Choose a player) went through a helper the gatherer could not read

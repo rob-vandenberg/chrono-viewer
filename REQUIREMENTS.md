@@ -151,9 +151,9 @@ altogether. **No camera RAW** either, until a reader for it comes with Qt or wit
 library of its own and the kind of handling — white balance, curves — that belongs in a photo editor. Everything
 else the readers we ship can open, opens: Photoshop files included (4.1.0.4).
 
-2.12 **English is the only language that ships for now, but there is a language setting**, by the owner's word of
-17 November 2026: **Language** is the very first field of the General page (13.3), and lists English and every
-language whose translation file ships beside the program. **Every string the person can see is written so that translating it later needs no
+2.12 **English and Dutch, and a language setting**, by the owner's word of 17 November 2026 and, for Dutch, of
+18 November 2026: **Language** is the very first field of the General page (13.3), and lists English and every
+language whose translation is built into the program — Dutch, for now. **Every string the person can see is written so that translating it later needs no
 change to the code** (16.7). The owner intends to translate it one day; what that costs now is a habit, and what it
 would cost later is a sweep through every file.
 
@@ -1777,7 +1777,7 @@ environment the program is started in. Nothing else uses it, and a person never 
 
 | Setting | Starts as |
 |---|---|
-| **Language**, the very first field of the page: English and every language whose translation file ships beside the program, each by its own name. A different choice takes effect the next time the program starts, and the page says so beside the field | The system's own language when it ships, English otherwise |
+| **Language**, the very first field of the page: English and every language whose translation is built into the program, each by its own name. A different choice takes effect the next time the program starts, and the page says so beside the field | The system's own language when it ships, English otherwise |
 | **Theme: Light, Dark, or Follow the system** (6.7), taking effect at once | Follow the system |
 | **UI scaling**: the words, then a slider from 50% to 400% with marks every 50% and any value between, then the percentage (6.9). **It takes effect when the slider is let go**, not while it is dragged: everything in the window is drawn larger or smaller as it changes, the slider under the hand with it, so a scale that followed the drag could not be aimed. Set any other way — the arrow keys, a click on the groove — it takes effect at once | 100%, which is what the desktop itself uses |
 | **Check for updates**: Daily, Weekly, Monthly or Never (16.8) | Daily |
@@ -2089,7 +2089,7 @@ is met honestly, and it is the only place a person can read those terms, so it i
 16.6 Credit to the project that inspired this one goes on the owner's website, in his own words. It is not in the
 source and not in the About box (0.4).
 
-### 16.7 Written so that it can be translated, though it ships in English alone
+### 16.7 Written so that it can be translated, and translated into Dutch
 
 16.7.1 **Every string the person can see goes through Qt's own translation call**: window titles, menus, buttons,
 the status bar, every message of chapter 14, the About box, the settings pages.
@@ -2110,6 +2110,12 @@ Poedit's and back with `lconvert`, which comes with Qt, so no decision about fil
 in the code changes when that day comes.
 
 16.7.6 A test holds this to it (18.10), because a rule nobody checks lasts until the first hurry.
+
+16.7.7 **The Dutch translation is inside the program**, by the owner's word of 18 November 2026: not a file beside
+it, but built into the program itself when it is built, so it is there however the program was started. **Qt's own
+words in Dutch are built in with it**, so that with Dutch chosen Qt's own windows and buttons — the file pickers
+among them — speak Dutch too, and a person never sees half the program in one language and half in the other. Every
+text of the program is in the translation; `translations/chrono-viewer_nl.po` is the file Poedit edits.
 
 ### 16.8 Checking whether there is a newer version
 
