@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# tests/unit/CMakeLists.txt 1.0.16
+# tests/unit/CMakeLists.txt 1.0.17
 
 # --- Version history ----------------------------------------------------
+# v1.0.17: The strip under the picture (9.10)
 # v1.0.16: The folder view, the thumbnail cache and maker, and the sizes in pixels
 # v1.0.15: Saving a turn, and the JPEG library
 # v1.0.14: The languages, and their test
@@ -50,6 +51,7 @@ set(CHRONO_VIEWER_FOLDER_VIEW_SOURCES
     ${CMAKE_SOURCE_DIR}/src/pixel_sizes.cpp
     ${CMAKE_SOURCE_DIR}/src/thumbnail_cache.cpp
     ${CMAKE_SOURCE_DIR}/src/thumbnail_maker.cpp
+    ${CMAKE_SOURCE_DIR}/src/thumbnail_strip.cpp
 )
 
 # No test takes longer than twenty seconds, and none of them needs a screen
@@ -145,6 +147,16 @@ chrono_viewer_test(test_pixel_sizes
     ${CMAKE_SOURCE_DIR}/src/folder_order.cpp
 )
 chrono_viewer_test(test_folder_view
+    ${CHRONO_VIEWER_FOLDER_VIEW_SOURCES}
+    ${CMAKE_SOURCE_DIR}/src/folder_order.cpp
+    ${CMAKE_SOURCE_DIR}/src/program_scale.cpp
+    ${CMAKE_SOURCE_DIR}/src/display_text.cpp
+    ${CMAKE_SOURCE_DIR}/src/image_limits.cpp
+    ${CMAKE_SOURCE_DIR}/src/decode_budget.cpp
+)
+
+# The strip under the picture (9.10).
+chrono_viewer_test(test_thumbnail_strip
     ${CHRONO_VIEWER_FOLDER_VIEW_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/folder_order.cpp
     ${CMAKE_SOURCE_DIR}/src/program_scale.cpp

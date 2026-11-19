@@ -28,9 +28,10 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// image_view.h 1.0.9
+// image_view.h 1.0.10
 
 // --- Version history ----------------------------------------------------
+// v1.0.10: The bands stop above what lies over the bottom of the picture: the strip in full screen
 // v1.0.9: The fade is measured by the clock, not counted in steps
 // v1.0.8: The fade is a third of a second, and the pointer can be told it moved from outside
 // v1.0.7: An arrow with nowhere to go is not drawn and there is no band there; the fade is a third of a second
@@ -153,6 +154,12 @@ public:
     // Where the bands lie now, for the tests.
     EdgeBands bandsNow() const;
 
+    // **What lies over the bottom of the picture** in full screen: the strip
+    // (9.10.2.2). The bands stop above it (7.11.3.2), so a click on the
+    // strip is never a step and the round button stands in the middle of
+    // what is left.
+    void setRoomTakenAtTheBottom(int pixels);
+
     // Full screen (chapter 10): the picture stands on black (10.2), and the
     // mouse pointer hides itself after two seconds without movement and
     // comes back at the first movement (10.4). The round button of 7.11.1
@@ -242,6 +249,7 @@ private:
     StandingAt m_standingAt = StandingAt::TheFittingScale;
 
     bool m_edgesStep = true;
+    int m_roomTakenAtTheBottom = 0;
     bool m_theWheelZooms = true;
     bool m_canGoBack = false;
     bool m_canGoForward = false;

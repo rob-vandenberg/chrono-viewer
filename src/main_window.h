@@ -40,9 +40,10 @@
 #include <QStringList>
 
 // --- Version ------------------------------------------------------------
-// main_window.h 1.0.24
+// main_window.h 1.0.25
 
 // --- Version history ----------------------------------------------------
+// v1.0.25: The strip under the picture (9.10)
 // v1.0.24: The folder view, the thumbnail cache and the fifth order (chapter 9)
 // v1.0.23: Every word of the window is said again the moment another language is chosen
 // v1.0.22: Sub-folders only for the folder chosen in Open folder with its tick
@@ -75,6 +76,7 @@ class MessageLine;
 class PixelSizes;
 class ThumbnailCache;
 class ThumbnailMaker;
+class ThumbnailStrip;
 class UpdateCheck;
 class QAction;
 class QMenu;
@@ -87,8 +89,8 @@ class Settings;
 // The one window (5.6): the picture area, the five menus of 6.5 and the
 // right-click menu of chapter 11, the status bar of 6.3 with the place where
 // messages appear (6.3.5), full screen (chapter 10) with the line of text
-// over the picture (10.3.1), the theme of 6.7, and the folder view of
-// chapter 9. What it has not got yet is the strip (9.10).
+// over the picture (10.3.1), the theme of 6.7, the folder view of chapter 9
+// and the strip under the picture (9.10).
 class MainWindow : public QMainWindow
 {
     Q_OBJECT
@@ -249,6 +251,16 @@ public:
     // A picture opened from the folder view, which closes it (9.4.2).
     void openFromTheFolderView(const QString &path);
 
+    // **The strip under the picture** (9.10): T and View > Thumbnail strip
+    // turn it on and off, and whether it shows is remembered (9.10.2). It is
+    // not shown while the folder view is open (9.10.2.3).
+    void showOrHideTheStrip();
+    bool theStripIsShown() const;
+    ThumbnailStrip *theStrip() const;
+
+    // A single click on the strip opens that picture (9.10.3).
+    void openFromTheStrip(const QString &path);
+
     // **A click on a heading of Details** (9.0.2): sorts by it, and the
     // same heading again turns the order round.
     void sortAskedInDetails(FolderSort sort);
@@ -332,6 +344,16 @@ private:
     // The folder being browsed has changed, or its order has: the folder
     // view shows it as it is now, and the sizes in pixels are asked for.
     void theFolderChanged();
+
+    // **The strip shows when the person wants it and the folder view is not
+    // open** (9.10.2.3), and is given the folder the moment it appears.
+    void putTheStripWhereItBelongs();
+
+    // **In a window the strip takes its own room** under the picture, and
+    // the picture has that much less (9.10.2.1); **in full screen it lies
+    // over the bottom of the picture**, and the bands and the line of text
+    // stop above it (9.10.2.2, 7.11.3.2).
+    void placeThePictureAndTheStrip();
 
     // **The sizes in pixels, read only while the Dimensions column is on**
     // (9.0.4), and what is done when more of them are known.
@@ -740,6 +762,18 @@ private:
     ThumbnailCache *m_thumbnailCache = nullptr;
     ThumbnailMaker *m_thumbnailMaker = nullptr;
     FolderView *m_folderView = nullptr;
+
+    // **The strip, with threads of its own** (9.10.6): its thumbnails come
+    // from the same cache as the folder view's, but it asks its own maker,
+    // so that neither ever empties the other's queue. The two never work at
+    // once, since the strip is hidden while the folder view is open.
+    ThumbnailMaker *m_stripMaker = nullptr;
+    ThumbnailStrip *m_strip = nullptr;
+    bool m_theStripIsWanted = false;
+
+    // The picture and the strip under it, together the window's central
+    // place (6.1).
+    QWidget *m_pictureArea = nullptr;
     PixelSizes *m_pixelSizes = nullptr;
 
     // The video of the picture selected in the folder view is read from its

@@ -21,9 +21,10 @@
 #include <QHash>
 
 // --- Version ------------------------------------------------------------
-// shortcuts.cpp 1.0.6
+// shortcuts.cpp 1.0.7
 
 // --- Version history ----------------------------------------------------
+// v1.0.7: The thumbnail strip, on T
 // v1.0.6: The folder view, on Shift+T (9.1)
 // v1.0.5: Save the rotation, on Ctrl+S
 // v1.0.4: Play video, on both Enter keys
@@ -104,6 +105,7 @@ const QVector<KeysOfAnAction> &theKeysChapterElevenLists()
         {kActionPanDown, {QKeySequence(Qt::CTRL | Qt::Key_Down)}},
         {kActionTurnRight, {QKeySequence(Qt::Key_R)}},
         {kActionTurnLeft, {QKeySequence(Qt::SHIFT | Qt::Key_R)}},
+        {kActionThumbnailStrip, {QKeySequence(Qt::Key_T)}},
         {kActionFullScreen, {QKeySequence(Qt::Key_F11)}},
         {kActionLeaveOrQuit, {QKeySequence(Qt::Key_Escape)}},
         {kActionFolderView, {QKeySequence(Qt::SHIFT | Qt::Key_T)}},

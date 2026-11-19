@@ -35,9 +35,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// settings.h 1.0.14
+// settings.h 1.0.15
 
 // --- Version history ----------------------------------------------------
+// v1.0.15: Whether the strip under the picture shows
 // v1.0.14: The folder view's shape and columns, and the Thumbnails page
 // v1.0.13: Open picture and Open folder each keep their own place and record
 // v1.0.12: --reset skips reading the file at startup, and nothing more
@@ -270,6 +271,12 @@ public:
     // On to begin with.
     bool namesUnderTheThumbnails() const;
     void setNamesUnderTheThumbnails(bool showing);
+
+    // **Whether the strip under the picture shows** (9.10.2): remembered,
+    // and not showing to begin with (13.9). It stands on no page, so Restore
+    // defaults does not touch it.
+    bool showTheStrip() const;
+    void setShowTheStrip(bool showing);
 
     // **How much disk the thumbnail cache may use** (9.7.2, 13.4), in
     // megabytes: 128 to 2048, 512 to begin with.

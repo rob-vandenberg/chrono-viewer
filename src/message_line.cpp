@@ -26,9 +26,10 @@
 #include <QTimer>
 
 // --- Version ------------------------------------------------------------
-// message_line.cpp 1.0.1
+// message_line.cpp 1.0.2
 
 // --- Version history ----------------------------------------------------
+// v1.0.2: The line stands above the strip in full screen
 // v1.0.1: A message that offers something to open, which stands until the person moves on
 // v1.0.0: Initial release
 
@@ -202,7 +203,15 @@ void MessageLine::putItselfAtTheBottom()
         return;
 
     const int high = fontMetrics().height() + 2 * kRoomAround;
-    setGeometry(0, over->height() - high, over->width(), high);
+    setGeometry(0, over->height() - m_roomTakenBelow - high, over->width(), high);
+}
+
+void MessageLine::setRoomTakenBelow(int pixels)
+{
+    if (m_roomTakenBelow == pixels)
+        return;
+    m_roomTakenBelow = pixels;
+    putItselfAtTheBottom();
 }
 
 bool MessageLine::eventFilter(QObject *watched, QEvent *event)

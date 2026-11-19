@@ -28,9 +28,10 @@
 #include <QTemporaryFile>
 
 // --- Version ------------------------------------------------------------
-// settings.cpp 1.0.16
+// settings.cpp 1.0.17
 
 // --- Version history ----------------------------------------------------
+// v1.0.17: Whether the strip under the picture shows
 // v1.0.16: The folder view's shape and columns, and the Thumbnails page
 // v1.0.15: English of before 1.1.38 is read as US English
 // v1.0.14: Open picture and Open folder each keep their own place and record
@@ -101,6 +102,7 @@ constexpr auto kLoopImages = "view/loop_images";
 constexpr auto kFolderShape = "thumbnails/the_folder_view";
 constexpr auto kShowTheDimensions = "thumbnails/show_the_dimensions";
 constexpr auto kNamesUnderThumbnails = "thumbnails/names_under_the_thumbnails";
+constexpr auto kShowTheStrip = "thumbnails/the_strip_shows";
 constexpr auto kCacheMegabytes = "thumbnails/cache_megabytes";
 constexpr auto kColumnsOfDetails = "thumbnails/the_columns_of_details";
 constexpr auto kIncludeSubFolders = "folder/include_sub_folders";
@@ -823,6 +825,19 @@ bool Settings::namesUnderTheThumbnails() const
 void Settings::setNamesUnderTheThumbnails(bool showing)
 {
     write(QLatin1String(kNamesUnderThumbnails), showing);
+    m_settings->sync();
+}
+
+bool Settings::showTheStrip() const
+{
+    if (!mayRead(QLatin1String(kShowTheStrip)))
+        return false;
+    return theAnswerTo(*m_settings, kShowTheStrip, false);
+}
+
+void Settings::setShowTheStrip(bool showing)
+{
+    write(QLatin1String(kShowTheStrip), showing);
     m_settings->sync();
 }
 

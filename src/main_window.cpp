@@ -36,6 +36,7 @@
 
 #include "display_text.h"
 #include "folder_view.h"
+#include "thumbnail_strip.h"
 #include "image_view.h"
 #include "pixel_sizes.h"
 #include "thumbnail_cache.h"
@@ -89,9 +90,10 @@
 #include <QWindow>
 
 // --- Version ------------------------------------------------------------
-// main_window.cpp 1.0.31
+// main_window.cpp 1.0.32
 
 // --- Version history ----------------------------------------------------
+// v1.0.32: The strip under the picture (9.10)
 // v1.0.31: The folder view, the thumbnail cache, Details, Dimensions and the fifth order (chapter 9)
 // v1.0.30: Every word is said again the moment another language is chosen; the video is looked for beside the sheet
 // v1.0.29: Sub-folders only for the folder chosen in Open folder with its tick
@@ -245,7 +247,14 @@ MainWindow::MainWindow(Settings &settings, QWidget *parent)
     , m_busy(new QLabel(this))
     , m_sayWhatIsBeingRead(new QTimer(this))
 {
-    setCentralWidget(m_view);
+    // **The picture and the strip under it** share the window's central
+    // place (6.1, 9.10): the strip is placed by hand, because in a window it
+    // takes its own room and in full screen it lies over the picture
+    // (9.10.2.1, 9.10.2.2).
+    m_pictureArea = new QWidget(this);
+    m_pictureArea->setObjectName(QStringLiteral("the_picture_and_the_strip"));
+    m_view->setParent(m_pictureArea);
+    setCentralWidget(m_pictureArea);
     // The line of 5.5 names the real key of the real action, so it is set
     // once the actions exist: see the end of this constructor.
     m_view->setEdgesStep(m_settings.stepByClickingTheEdges());
@@ -433,6 +442,18 @@ MainWindow::MainWindow(Settings &settings, QWidget *parent)
     connect(m_folderView, &FolderView::sortAsked, this, &MainWindow::sortAskedInDetails);
     connect(m_folderView, &FolderView::stepTheShape, this, &MainWindow::stepTheShape);
 
+    // --- The strip under the picture (9.10) ---
+    //
+    // Off to begin with, and whether it shows is remembered (13.9). It is
+    // made hidden, and nothing is read for it until it is shown (9.10.5).
+    m_theStripIsWanted = m_settings.showTheStrip();
+    m_stripMaker = new ThumbnailMaker(m_thumbnailCache, this);
+    m_strip = new ThumbnailStrip(m_stripMaker, m_pictureArea);
+    m_strip->hide();
+    connect(m_strip, &ThumbnailStrip::openThis, this, &MainWindow::openFromTheStrip);
+    connect(m_strip, &ThumbnailStrip::itsHeightChanged, this, &MainWindow::placeThePictureAndTheStrip);
+    m_pictureArea->installEventFilter(this);
+
     // **The sizes in pixels, only while the Dimensions column is on**
     // (9.0.4).
     m_pixelSizes = new PixelSizes(this);
@@ -515,6 +536,9 @@ MainWindow::MainWindow(Settings &settings, QWidget *parent)
     sayWhetherTheTurnCanBeSaved(); // greyed until a picture is on the screen and turned (7.12.1)
     makeTheRightClickMenu();
 
+    // **The strip as it was left** (9.10.2, 13.9).
+    putTheStripWhereItBelongs();
+
     // **A remembered order by dimensions with the column off becomes by
     // name, upwards** (9.0.4.3), and the status bar says so: an order nobody
     // can see is not an order.
@@ -577,12 +601,17 @@ MainWindow::~MainWindow()
     delete m_settingsWindow;
     m_settingsWindow = nullptr;
 
-    // The folder view asks the maker for thumbnails, and the maker writes
-    // into the cache, so they go in that order and the cache last.
+    // The folder view and the strip ask their makers for thumbnails, and the
+    // makers write into the cache, so they go in that order and the cache
+    // last.
     delete m_folderView;
     m_folderView = nullptr;
+    delete m_strip;
+    m_strip = nullptr;
     delete m_thumbnailMaker;
     m_thumbnailMaker = nullptr;
+    delete m_stripMaker;
+    m_stripMaker = nullptr;
     delete m_thumbnailCache;
     m_thumbnailCache = nullptr;
 
@@ -690,6 +719,13 @@ void MainWindow::makeTheActions()
                               &MainWindow::showOrHideTheFolderView);
     folderView->setCheckable(true);
     folderView->setChecked(false);
+
+    // **The strip under the picture** (9.10.2), on T, shown as on or off in
+    // the menu as the folder view is.
+    QAction *strip = add(kActionThumbnailStrip, QT_TR_NOOP("Thumbnail strip"),
+                         &MainWindow::showOrHideTheStrip);
+    strip->setCheckable(true);
+    strip->setChecked(m_theStripIsWanted);
 
     // **Play the video this picture carries** (12.11). It has no menu
     // entry of its own — 6.5 fixes what the menus hold — but it is an
@@ -824,6 +860,7 @@ void MainWindow::makeTheMenus()
     view->addAction(anAction(kActionTurnLeft));
     view->addSeparator();
     view->addAction(anAction(kActionFullScreen));
+    view->addAction(anAction(kActionThumbnailStrip));
     view->addAction(anAction(kActionFolderView));
     view->addSeparator();
 
@@ -1671,6 +1708,13 @@ void MainWindow::followTheWindowIntoOrOutOfFullScreen()
     if (m_folderView != nullptr)
         m_folderView->setInFullScreen(m_showingFullScreen);
 
+    // **The strip takes its own room in a window and lies over the picture
+    // in full screen** (9.10.2.1, 9.10.2.2).
+    if (m_strip != nullptr) {
+        m_strip->setInFullScreen(m_showingFullScreen);
+        placeThePictureAndTheStrip();
+    }
+
     // And it is said again, where messages go now.
     sayItAgain(saying);
 
@@ -2021,6 +2065,11 @@ bool MainWindow::eventFilter(QObject *watched, QEvent *event)
     // size that place is.
     if (watched == m_view && event->type() == QEvent::Resize && m_folderView != nullptr)
         m_folderView->setGeometry(m_view->rect());
+
+    // **The picture and the strip share the central place**, whatever size
+    // it is (9.10.2).
+    if (watched == m_pictureArea && event->type() == QEvent::Resize)
+        placeThePictureAndTheStrip();
     return QMainWindow::eventFilter(watched, event);
 }
 
@@ -2433,6 +2482,11 @@ void MainWindow::onLoaded(const QString &path, const QImage &image)
 
     m_pictureOnScreen = path;
     m_view->showImage(image);
+
+    // **The picture being shown is marked in the strip**, and kept in sight
+    // (9.10.1).
+    if (theStripIsShown())
+        m_strip->markThis(path);
     m_waitingForTheSavedPicture.clear();
     sayWhetherTheTurnCanBeSaved();
 
@@ -3928,6 +3982,10 @@ void MainWindow::openTheFolderView()
 
     showOrHideTheVideoMark();
     applyWhatTheFolderViewAllows();
+
+    // **The strip is not shown while the folder view is open**, and nothing
+    // is read for it (9.10.2.3).
+    putTheStripWhereItBelongs();
     m_folderView->takeTheKeyboard();
     if (QAction *entry = anAction(kActionFolderView))
         entry->setChecked(true);
@@ -3944,6 +4002,10 @@ void MainWindow::closeTheFolderView()
     // Every key is the picture's again.
     letEveryKeyWorkAgain();
     showOrHideTheVideoMark();
+
+    // **Closing the folder view brings the strip back if it was on**
+    // (9.10.2.3).
+    putTheStripWhereItBelongs();
     m_view->setFocus(Qt::OtherFocusReason);
     if (QAction *entry = anAction(kActionFolderView))
         entry->setChecked(false);
@@ -3995,6 +4057,11 @@ void MainWindow::theFolderChanged()
         m_folderView->takeTheFolder(m_folder.entries(), m_pictureOnScreen);
         m_folderView->showTheOrder(m_folder.sort(), m_folder.direction());
     }
+
+    // The strip holds the folder only while it is shown (9.10.5); it is
+    // given the folder again the moment it appears.
+    if (theStripIsShown())
+        m_strip->takeTheFolder(m_folder.entries(), m_pictureOnScreen);
     readTheSizesIfTheyAreWanted();
 }
 
@@ -4025,6 +4092,93 @@ void MainWindow::stepTheShape(bool towardsLarger)
     m_folderView->setShape(next);
     if (QAction *entry = m_actions.value(QLatin1String("shape:") + nameOfShape(next)))
         entry->setChecked(true);
+}
+
+void MainWindow::showOrHideTheStrip()
+{
+    // **T does nothing while the folder view is open** (9.4.5, 9.10.2.3);
+    // its action is dead then, and this says so once more.
+    if (theFolderViewIsOpen())
+        return;
+    m_view->dropAWaitingClick();
+    m_theStripIsWanted = !m_theStripIsWanted;
+    m_settings.setShowTheStrip(m_theStripIsWanted);
+    theSettingsAreWritten(false);
+    putTheStripWhereItBelongs();
+}
+
+bool MainWindow::theStripIsShown() const
+{
+    return m_strip != nullptr && !m_strip->isHidden();
+}
+
+ThumbnailStrip *MainWindow::theStrip() const
+{
+    return m_strip;
+}
+
+void MainWindow::putTheStripWhereItBelongs()
+{
+    if (m_strip == nullptr)
+        return;
+    const bool shows = m_theStripIsWanted && !theFolderViewIsOpen();
+    if (shows && m_strip->isHidden()) {
+        // **It appears at once**, with grey squares that fill in (15.4):
+        // the folder as it is now, the picture on the screen marked.
+        // It is placed before it is shown, so that it appears at its real
+        // width with the picture in its middle.
+        m_strip->setInFullScreen(m_showingFullScreen);
+        m_strip->takeTheFolder(m_folder.entries(), m_pictureOnScreen);
+        placeThePictureAndTheStrip();
+        m_strip->show();
+    } else if (!shows && !m_strip->isHidden()) {
+        // **Turning it off stops the work** (9.10.5).
+        m_strip->hide();
+    }
+    placeThePictureAndTheStrip();
+    if (QAction *entry = anAction(kActionThumbnailStrip))
+        entry->setChecked(m_theStripIsWanted);
+}
+
+void MainWindow::placeThePictureAndTheStrip()
+{
+    if (m_pictureArea == nullptr || m_strip == nullptr)
+        return;
+    const QRect area = m_pictureArea->rect();
+
+    // Where it is to be, not whether it is already shown: it is placed just
+    // before it appears.
+    const bool stripThere = m_theStripIsWanted && !theFolderViewIsOpen();
+    const int high = stripThere ? qMin(m_strip->sizeHint().height(), area.height()) : 0;
+
+    if (!stripThere) {
+        m_view->setGeometry(area);
+    } else if (m_showingFullScreen) {
+        // Over the bottom of the picture, which keeps the whole monitor.
+        m_view->setGeometry(area);
+        m_strip->setGeometry(0, area.height() - high, area.width(), high);
+        m_strip->raise();
+    } else {
+        // Its own room: the picture has that much less, and is fitted again
+        // as 7.9 says by the resize itself.
+        m_view->setGeometry(0, 0, area.width(), area.height() - high);
+        m_strip->setGeometry(0, area.height() - high, area.width(), high);
+    }
+
+    // **The bands and the line of text stop above the strip** where it lies
+    // over the picture (7.11.3.2, 9.10.2.2).
+    const int over = stripThere && m_showingFullScreen ? high : 0;
+    m_view->setRoomTakenAtTheBottom(over);
+    m_line->setRoomTakenBelow(over);
+}
+
+void MainWindow::openFromTheStrip(const QString &path)
+{
+    // **A single click opens that picture**; the strip stays as it is
+    // (9.10.3). The one already on the screen is simply there again.
+    m_view->dropAWaitingClick();
+    if (!path.isEmpty() && path != m_pictureOnScreen)
+        goTo(path);
 }
 
 void MainWindow::openFromTheFolderView(const QString &path)

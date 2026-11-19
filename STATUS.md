@@ -2,6 +2,14 @@
 
 ## Now
 
+**Version 1.1.41** (`decisions/D-027.md`): **the strip under the picture, part two of chapter 9**. T and View >
+Thumbnail strip turn it on and off, and whether it shows is remembered, off to begin with. One row of thumbnails, 64
+pixels at 100%, no names, in the order of the whole program; the picture on the screen is marked and kept in sight.
+In a window it takes its own room and the picture is fitted again; in full screen it lies half-transparent over the
+bottom of the picture, with the line of text and the clickable edges stopping above it. It is hidden while the folder
+view is open and comes back when it closes. A click opens a picture, the wheel and dragging scroll it, and nothing of
+the mouse goes through it. Nothing is read for it while it is off. **Chapter 9 is complete.**
+
 **Version 1.1.40** (`decisions/D-026.md`): **the folder view, part one of chapter 9**. Shift+T opens it over the
 picture in four shapes — Large, Medium and Small icons and Details — chosen in View, stepped through with Ctrl+wheel
 and remembered; choosing one from View while a picture is on the screen opens it. The thumbnails are made in the
@@ -461,9 +469,9 @@ that: if a piece of code exists to handle a situation, it is probably wrong.
    the associated player kept by its program's whole path and given to it when a video really starts, the pickers
    showing the places of the person's own file windows, the Browse line left as it was, the invented sentence out
    of 5.9, and a debug version 1.1.20.1 built and taken out again for the Escape hunt.
-10. **The strip and the folder view** (chapter 9) come last, by the owner's word, in two parts. **Part one, the
-   folder view, is done** in version 1.1.40 (`decisions/D-026.md`), with the Thumbnails page and the fifth way of
-   sorting. **Part two, the strip under the picture (9.10), is next.**
+10. ~~**The strip and the folder view** (chapter 9), in two parts.~~ Done: the folder view in version 1.1.40
+   (`decisions/D-026.md`), with the Thumbnails page and the fifth way of sorting, and the strip under the picture in
+   version 1.1.41 (`decisions/D-027.md`).
 11. **What is left after that**: saving a turn into a picture (7.12), the licences folder and the installers
    (item 16), the push script that scans for personal data (item 18), and the twenty-two things of chapter 20 that
    the owner tries himself.

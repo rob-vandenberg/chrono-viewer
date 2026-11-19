@@ -21,9 +21,10 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// message_line.h 1.0.1
+// message_line.h 1.0.2
 
 // --- Version history ----------------------------------------------------
+// v1.0.2: The line stands above the strip in full screen
 // v1.0.1: A message that offers something to open, which stands until the person moves on
 // v1.0.0: Initial release
 
@@ -81,6 +82,11 @@ public:
     // falls to nothing as it fades.
     qreal howVisible() const;
 
+    // **What lies over the bottom of the picture** in full screen: the strip
+    // (9.10.2.2). The line stands above it, never under it, so a message is
+    // never hidden by it.
+    void setRoomTakenBelow(int pixels);
+
 signals:
     // The person clicked the message that offered something (16.8.5).
     void theOfferWasClicked();
@@ -96,6 +102,7 @@ private:
     void fadeAStep();
 
     QString m_words;
+    int m_roomTakenBelow = 0;
     bool m_busy = false;
     bool m_offering = false;
     qreal m_howVisible = 1.0;

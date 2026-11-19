@@ -28,9 +28,10 @@
 #include <QWheelEvent>
 
 // --- Version ------------------------------------------------------------
-// image_view.cpp 1.0.10
+// image_view.cpp 1.0.11
 
 // --- Version history ----------------------------------------------------
+// v1.0.11: The bands stop above what lies over the bottom of the picture: the strip in full screen
 // v1.0.10: The fade is measured by the clock, not counted in steps
 // v1.0.9: The fade is a third of a second, and the pointer can be told it moved from outside
 // v1.0.8: An arrow with nowhere to go is not drawn and there is no band there; the fade is a third of a second
@@ -528,7 +529,15 @@ EdgeBands ImageView::bandsNow() const
 {
     if (!m_edgesStep)
         return EdgeBands();
-    return edgeBandsFor(size());
+    return edgeBandsFor(QSize(width(), qMax(0, height() - m_roomTakenAtTheBottom)));
+}
+
+void ImageView::setRoomTakenAtTheBottom(int pixels)
+{
+    if (m_roomTakenAtTheBottom == pixels)
+        return;
+    m_roomTakenAtTheBottom = pixels;
+    update();
 }
 
 ImageView::Side ImageView::sideAt(const QPoint &where) const

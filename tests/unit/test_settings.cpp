@@ -28,9 +28,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_settings.cpp 1.0.14
+// test_settings.cpp 1.0.15
 
 // --- Version history ----------------------------------------------------
+// v1.0.15: The strip under the picture (9.10)
 // v1.0.14: The folder view's shape and columns, and the Thumbnails page
 // v1.0.13: English written before is read as US English
 // v1.0.12: Every radio button has its own command line, Custom and the associated player included
@@ -133,6 +134,7 @@ private slots:
     void turning_the_number_down_cuts_the_list_at_once();
     void loop_images_is_off_to_begin_with();
     void the_thumbnails_page_starts_as_13_4_says_and_is_remembered();
+    void the_strip_starts_not_showing_and_is_remembered();
     void include_sub_folders_is_off_to_begin_with();
     void the_last_folder_picked_is_remembered();
     void the_folder_a_player_was_taken_from_is_remembered_on_its_own();
@@ -1318,6 +1320,19 @@ void TestSettings::loop_images_is_off_to_begin_with()
 
     Settings again;
     QVERIFY(again.loopImages());
+}
+
+void TestSettings::the_strip_starts_not_showing_and_is_remembered()
+{
+    // **Not showing to begin with, and remembered** (9.10.2, 13.9).
+    Settings settings;
+    QVERIFY(!settings.showTheStrip());
+    settings.setShowTheStrip(true);
+    Settings again;
+    QVERIFY(again.showTheStrip());
+    again.setShowTheStrip(false);
+    Settings third;
+    QVERIFY(!third.showTheStrip());
 }
 
 void TestSettings::the_thumbnails_page_starts_as_13_4_says_and_is_remembered()

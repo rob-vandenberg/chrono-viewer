@@ -22,7 +22,9 @@
 #include "a_sheet.h"
 #include "file_pickers.h"
 #include "main_window.h"
+#include "folder_model.h"
 #include "folder_view.h"
+#include "thumbnail_strip.h"
 #include "languages.h"
 #include "video_start.h"
 
@@ -74,9 +76,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// test_main_window.cpp 1.0.18
+// test_main_window.cpp 1.0.19
 
 // --- Version history ----------------------------------------------------
+// v1.0.19: The strip under the picture (9.10)
 // v1.0.18: The folder view: Shift+T, Escape, the View menu, the keys, the headings and Dimensions
 // v1.0.17: A language chosen changes the menus at once
 // v1.0.16: The play button as tall as the bar, and a folder with its sub-folders staying whole
@@ -219,6 +222,11 @@ private slots:
     void a_dimensions_order_with_the_column_off_becomes_by_name();
     void sorting_by_dimensions_waits_for_the_sizes_and_then_sorts();
     void opening_a_picture_closes_the_folder_view();
+    void t_turns_the_strip_on_and_off_and_it_takes_its_own_room();
+    void the_strip_is_not_shown_while_the_folder_view_is_open();
+    void in_full_screen_the_strip_lies_over_the_picture_under_the_bands_and_the_line();
+    void a_click_on_the_strip_opens_that_picture();
+    void the_strip_appears_with_the_picture_in_its_middle();
     void cleanup();
 
     void save_the_rotation_is_greyed_until_the_picture_is_turned();
@@ -739,6 +747,159 @@ void TestMainWindow::opening_a_picture_closes_the_folder_view()
     QVERIFY(window.theFolderViewIsOpen());
     window.takeHandOver(requestFromPaths({folder + QStringLiteral("/b.png")}));
     QVERIFY(!window.theFolderViewIsOpen());
+}
+
+void TestMainWindow::t_turns_the_strip_on_and_off_and_it_takes_its_own_room()
+{
+    const QString folder = aFolderOfThree();
+    Settings settings;
+    MainWindow window(settings);
+    window.resize(900, 700);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    window.openFromStart(requestFromPaths({folder + QStringLiteral("/b.png")}));
+    QTRY_COMPARE(window.folder().count(), 3);
+    QTRY_VERIFY(!window.view()->pictureSize().isEmpty());
+
+    // **Off to begin with** (9.10.2, 13.9).
+    QVERIFY(!window.theStripIsShown());
+    QCOMPARE(window.view()->geometry(), window.centralWidget()->rect());
+
+    // **T turns it on**, through the action every key goes through (11.1).
+    QAction *strip = entryCalled(menuCalled(window, QStringLiteral("View")), QStringLiteral("Thumbnail strip"));
+    QVERIFY(strip);
+    strip->trigger();
+    QVERIFY(window.theStripIsShown());
+    QVERIFY(strip->isChecked());
+    QVERIFY(settings.showTheStrip());
+
+    // **In a window it takes its own room**: the picture has that much less,
+    // and nothing lies over it (9.10.2.1).
+    const int stripHigh = window.theStrip()->height();
+    QVERIFY(stripHigh > 0);
+    QCOMPARE(window.view()->height(), window.centralWidget()->height() - stripHigh);
+    QCOMPARE(window.theStrip()->geometry().top(), window.view()->geometry().bottom() + 1);
+    QCOMPARE(window.view()->bandsNow().left.height(), window.view()->height());
+
+    // **The picture on the screen is marked** (9.10.1).
+    QTRY_COMPARE(window.theStrip()->marked(), folder + QStringLiteral("/b.png"));
+    window.goNext();
+    QTRY_COMPARE(window.theStrip()->marked(), folder + QStringLiteral("/c.png"));
+
+    // Off again: the picture has its room back.
+    strip->trigger();
+    QVERIFY(!window.theStripIsShown());
+    QVERIFY(!settings.showTheStrip());
+    QCOMPARE(window.view()->geometry(), window.centralWidget()->rect());
+}
+
+void TestMainWindow::the_strip_is_not_shown_while_the_folder_view_is_open()
+{
+    // **Not shown while the folder view is open; T does nothing there; and
+    // closing it brings the strip back** (9.10.2.3).
+    const QString folder = aFolderOfThree();
+    Settings settings;
+    settings.setShowTheStrip(true);
+    MainWindow window(settings);
+    window.show();
+    window.openFromStart(requestFromPaths({folder + QStringLiteral("/a.png")}));
+    QTRY_COMPARE(window.folder().count(), 3);
+    QVERIFY(window.theStripIsShown());
+
+    window.openTheFolderView();
+    QVERIFY(!window.theStripIsShown());
+    QAction *strip = entryCalled(menuCalled(window, QStringLiteral("View")), QStringLiteral("Thumbnail strip"));
+    QVERIFY(strip);
+    QVERIFY(!strip->isEnabled());
+    window.showOrHideTheStrip();
+    QVERIFY(!window.theStripIsShown());
+    QVERIFY(settings.showTheStrip());
+
+    window.closeTheFolderView();
+    QVERIFY(window.theStripIsShown());
+    QVERIFY(strip->isEnabled());
+}
+
+void TestMainWindow::in_full_screen_the_strip_lies_over_the_picture_under_the_bands_and_the_line()
+{
+    // **Over the bottom of the picture, half-transparent; the line of text
+    // above it, and the bands stopping above it** (9.10.2.2, 7.11.3.2).
+    const QString folder = aFolderOfThree();
+    Settings settings;
+    settings.setShowTheStrip(true);
+    MainWindow window(settings);
+    window.show();
+    window.openFromStart(requestFromPaths({folder + QStringLiteral("/b.png")}));
+    QTRY_COMPARE(window.folder().count(), 3);
+    window.toggleFullScreen();
+    QTRY_VERIFY(window.inFullScreen());
+    QVERIFY(window.theStripIsShown());
+    QVERIFY(window.theStrip()->inFullScreen());
+
+    const QWidget *area = window.centralWidget();
+    QTRY_COMPARE(window.view()->geometry(), area->rect());
+    const QRect strip = window.theStrip()->geometry();
+    QCOMPARE(strip.bottom(), area->rect().bottom());
+    QCOMPARE(window.view()->bandsNow().left.bottom(), strip.top() - 1);
+
+    window.say(QStringLiteral("A message in full screen"));
+    const QRect line = window.theLineOverThePicture()->geometry();
+    QVERIFY(window.theLineOverThePicture()->isVisible());
+    QCOMPARE(line.bottom(), strip.top() - 1);
+
+    // Out of full screen it takes its own room again.
+    window.toggleFullScreen();
+    QTRY_VERIFY(!window.inFullScreen());
+    QTRY_COMPARE(window.view()->height(), area->height() - window.theStrip()->height());
+    QVERIFY(!window.theStrip()->inFullScreen());
+}
+
+void TestMainWindow::a_click_on_the_strip_opens_that_picture()
+{
+    // **A single click opens that picture** (9.10.3).
+    const QString folder = aFolderOfThree();
+    Settings settings;
+    settings.setShowTheStrip(true);
+    MainWindow window(settings);
+    window.resize(900, 700);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    window.openFromStart(requestFromPaths({folder + QStringLiteral("/a.png")}));
+    QTRY_COMPARE(window.folder().count(), 3);
+    QTRY_COMPARE(window.theStrip()->model()->rowCount(), 3);
+
+    QListView *row = window.theStrip()->theRow();
+    const QRect third = row->visualRect(window.theStrip()->model()->index(2, FolderModel::NameColumn));
+    QTest::mouseClick(row->viewport(), Qt::LeftButton, Qt::NoModifier, third.center());
+    QTRY_COMPARE(window.folder().currentNumber(), 3);
+    QTRY_COMPARE(window.theStrip()->marked(), folder + QStringLiteral("/c.png"));
+    QVERIFY(!window.inFullScreen());
+}
+
+void TestMainWindow::the_strip_appears_with_the_picture_in_its_middle()
+{
+    // **Turned on, it appears with the picture on the screen in its middle**
+    // at its real width (9.10.1).
+    for (int which = 0; which < 40; ++which)
+        QVERIFY(!writePicture(QStringLiteral("p%1.png").arg(which, 2, 10, QLatin1Char('0')), 16, 12).isEmpty());
+    Settings settings;
+    MainWindow window(settings);
+    window.resize(900, 700);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    const QString shown = m_where + QStringLiteral("/p30.png");
+    window.openFromStart(requestFromPaths({shown}));
+    QTRY_COMPARE(window.folder().count(), 40);
+    QTRY_VERIFY(!window.view()->pictureSize().isEmpty());
+
+    window.showOrHideTheStrip();
+    QVERIFY(window.theStripIsShown());
+    QCOMPARE(window.theStrip()->marked(), shown);
+    QListView *row = window.theStrip()->theRow();
+    QCOMPARE(row->viewport()->width(), window.centralWidget()->width());
+    const QRect cell = row->visualRect(window.theStrip()->model()->index(30, FolderModel::NameColumn));
+    QVERIFY2(qAbs(cell.center().x() - row->viewport()->width() / 2) <= cell.width(),
+             qPrintable(QStringLiteral("cell at %1, strip %2 wide").arg(cell.center().x()).arg(row->viewport()->width())));
 }
 
 void TestMainWindow::init()
@@ -2052,7 +2213,17 @@ void TestMainWindow::the_menus_hold_only_entries_whose_actions_exist()
     QMenu *view = menuCalled(window, QStringLiteral("View"));
     QVERIFY(view);
     QVERIFY(entryCalled(view, QStringLiteral("Full screen")));
-    QVERIFY(!entryCalled(view, QStringLiteral("Thumbnail strip")));
+
+    // **The strip is built now** (9.10.2), on T, between Full screen and
+    // Folder view (6.5.2).
+    QAction *strip = entryCalled(view, QStringLiteral("Thumbnail strip"));
+    QVERIFY(strip);
+    QCOMPARE(strip->shortcut(), QKeySequence(Qt::Key_T));
+    const QList<QAction *> inTheView = view->actions();
+    const qsizetype stripAt = inTheView.indexOf(strip);
+    QVERIFY(stripAt > 0 && stripAt + 1 < inTheView.size());
+    QCOMPARE(inTheView.at(stripAt - 1), entryCalled(view, QStringLiteral("Full screen")));
+    QCOMPARE(inTheView.at(stripAt + 1), entryCalled(view, QStringLiteral("Folder view")));
     QVERIFY(entryCalled(view, QStringLiteral("Status bar")));
     QVERIFY(entryCalled(view, QStringLiteral("Sort by")));
 
@@ -3899,7 +4070,7 @@ void TestMainWindow::a_double_click_that_no_band_claimed_toggles_full_screen()
     window.openThisPicture(folder + QStringLiteral("/a.png"));
     QTRY_VERIFY(!window.view()->pictureSize().isEmpty());
 
-    QWidget *view = window.centralWidget();
+    QWidget *view = const_cast<ImageView *>(window.view());
     QVERIFY(view);
     const QPoint middle(view->width() / 2, view->height() / 2);
     QVERIFY(!window.view()->bandsNow().left.contains(middle));
@@ -3930,7 +4101,7 @@ void TestMainWindow::a_double_click_on_a_picture_that_is_not_there_still_toggles
 
     QVERIFY(QFile::remove(folder + QStringLiteral("/a.png")));
 
-    QWidget *view = window.centralWidget();
+    QWidget *view = const_cast<ImageView *>(window.view());
     QVERIFY(view);
     const QPoint middle(view->width() / 2, view->height() / 2);
 
@@ -4532,7 +4703,7 @@ void TestMainWindow::a_double_click_the_moment_a_picture_opens_is_not_lost()
     window.openThisPicture(sheet);
     QTRY_VERIFY(!window.view()->pictureSize().isEmpty());
 
-    QWidget *view = window.centralWidget();
+    QWidget *view = const_cast<ImageView *>(window.view());
     QVERIFY(view);
 
     // Not waited for: the double-click is made while the mark's reading
@@ -4862,7 +5033,7 @@ void TestMainWindow::a_double_click_in_an_edge_band_still_reaches_the_sheet()
     window.openThisPicture(folder + QStringLiteral("/b.png"));
     QTRY_VERIFY(!window.view()->pictureSize().isEmpty());
 
-    QWidget *view = window.centralWidget();
+    QWidget *view = const_cast<ImageView *>(window.view());
     QVERIFY(view);
 
     // The middle of the left band, which a single click would step with.
@@ -4886,7 +5057,7 @@ void TestMainWindow::a_double_click_on_the_same_picture_does_not_read_the_file_a
     window.openThisPicture(folder + QStringLiteral("/a.png"));
     QTRY_VERIFY(!window.view()->pictureSize().isEmpty());
 
-    QWidget *view = window.centralWidget();
+    QWidget *view = const_cast<ImageView *>(window.view());
     QVERIFY(view);
     const QPoint middle(view->width() / 2, view->height() / 2);
 
