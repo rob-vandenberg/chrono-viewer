@@ -3,7 +3,7 @@
 Every design decision of Chrono Viewer, one short file each in `decisions/`. A decision is written down only after
 the owner approved it with a Proceed (OR-13).
 
-Twenty-two decisions have been taken: how the Linux release is built, before any code; how the skeleton is put
+Twenty-six decisions have been taken: how the Linux release is built, before any code; how the skeleton is put
 together; how the program's words reach a translator; how the program speaks to the person; how the folder is held
 and pictures read ahead; how the view holds what it is showing; how the window's actions, menus and theme are held;
 that the program handles no odd situations at all; how the program knows a settings write worked; what came
@@ -13,8 +13,9 @@ put together; what the owner found in that window; how Play video and the mark t
 together; a fade measured by the clock; the Videos page put right with the desktop's own Open with and `--reset`;
 the command line being the person's for every player with the pickers showing the desktop's own places; and
 every radio button of the Videos page having its own command line; the size the settings window first opens
-at; how the Linux release is built; and Save the rotation, the languages, Preferences and the push
-script. The numbering starts at D-002 because D-001 is the private
+at; how the Linux release is built; Save the rotation, the languages, Preferences and the push script; Open
+picture and Open folder each with its own first size and record; a sheet storing the full network path; the folder
+view with its cache and Thumbnails page; and the strip under the picture. The numbering starts at D-002 because D-001 is the private
 description of the data behind a sheet, named below.
 
 | Decision | What it settles |
