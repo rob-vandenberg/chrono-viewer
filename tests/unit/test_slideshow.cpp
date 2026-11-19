@@ -25,9 +25,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_slideshow.cpp 1.0.0
+// test_slideshow.cpp 1.0.1
 
 // --- Version history ----------------------------------------------------
+// v1.0.1: Paused, a pause mark stands over the picture, and no words are said
 // v1.0.0: Initial release
 
 namespace {
@@ -68,6 +69,7 @@ private slots:
     void a_text_not_shown_or_empty_takes_no_room();
     void the_texts_stand_above_the_strip();
     void the_screen_is_held_awake_and_let_go();
+    void the_pause_mark_stands_centred_at_two_thirds_while_paused();
 };
 
 void TestSlideshow::initTestCase()
@@ -281,6 +283,36 @@ void TestSlideshow::the_screen_is_held_awake_and_let_go()
     QVERIFY(awake.isHeld());
     awake.letGo();
     QVERIFY(!awake.isHeld());
+}
+
+void TestSlideshow::the_pause_mark_stands_centred_at_two_thirds_while_paused()
+{
+    // **150 points across, centred across the picture at two thirds of its
+    // height, only while paused** (10.7.2).
+    SlideshowTexts texts;
+    texts.resize(900, 600);
+    QVERIFY(!texts.thePauseMarkIsShown());
+    QVERIFY(texts.whereThePauseMarkStands().isNull());
+
+    texts.setPaused(true);
+    QVERIFY(texts.thePauseMarkIsShown());
+    const QRect mark = texts.whereThePauseMarkStands();
+    QCOMPARE(mark.width(), 150);
+    QCOMPARE(mark.height(), 150);
+    QVERIFY(qAbs(mark.center().x() - 450) <= 1);
+    QVERIFY(qAbs(mark.center().y() - 400) <= 1);
+
+    // White see-through at its edge, black in its bars.
+    QImage drawn(900, 600, QImage::Format_RGB32);
+    drawn.fill(Qt::red);
+    texts.render(&drawn, QPoint(), QRegion(), QWidget::RenderFlags());
+    const QColor rim(drawn.pixel(mark.center().x(), mark.top() + 8));
+    QVERIFY(rim.green() > 150 && rim.red() == 255);
+    const QColor bar(drawn.pixel(mark.center().x() - 15, mark.center().y()));
+    QCOMPARE(bar, QColor(Qt::black));
+
+    texts.setPaused(false);
+    QVERIFY(texts.whereThePauseMarkStands().isNull());
 }
 
 QTEST_MAIN(TestSlideshow)

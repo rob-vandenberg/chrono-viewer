@@ -78,9 +78,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// test_main_window.cpp 1.0.25
+// test_main_window.cpp 1.0.26
 
 // --- Version history ----------------------------------------------------
+// v1.0.26: Paused, a pause mark stands over the picture, and no words are said
 // v1.0.25: Space in Thumbnails with nothing selected starts at the first picture
 // v1.0.24: The slideshow: Space starts, pauses and resumes it, its page, transitions, texts and details
 // v1.0.23: With no folder known a picker never opens in the program's folder
@@ -622,14 +623,22 @@ void TestMainWindow::space_starts_the_slideshow_pauses_resumes_it_and_escape_sto
     QVERIFY(entry->isChecked());
     QCOMPARE(window.folder().currentNumber(), 1);
 
+    // **Paused, the pause mark says so, and no words do** (10.7.2).
+    const QString saidBefore = window.messageNow();
     QTest::keyClick(&window, Qt::Key_Space);
     QVERIFY(window.theSlideshowIsPaused());
-    QCOMPARE(window.messageNow(), QStringLiteral("Slideshow paused"));
+    QVERIFY(window.theSlideshowTexts()->thePauseMarkIsShown());
+    QCOMPARE(window.messageNow(), saidBefore);
     QVERIFY(entry->isChecked());
     QTest::keyClick(&window, Qt::Key_Space);
     QVERIFY(!window.theSlideshowIsPaused());
     QVERIFY(window.theSlideshowIsOn());
-    QCOMPARE(window.messageNow(), QStringLiteral("Slideshow resumed"));
+    QVERIFY(!window.theSlideshowTexts()->thePauseMarkIsShown());
+    QCOMPARE(window.messageNow(), saidBefore);
+
+    // Paused, Escape stops it, and the mark goes with it.
+    QTest::keyClick(&window, Qt::Key_Space);
+    QVERIFY(window.theSlideshowTexts()->thePauseMarkIsShown());
 
     QKeyEvent escape(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
     QCoreApplication::sendEvent(&window, &escape);
@@ -637,6 +646,7 @@ void TestMainWindow::space_starts_the_slideshow_pauses_resumes_it_and_escape_sto
     QVERIFY(!window.inFullScreen());
     QVERIFY(!window.theScreenIsKeptAwake());
     QVERIFY(!entry->isChecked());
+    QVERIFY(!window.theSlideshowTexts()->thePauseMarkIsShown());
     QVERIFY(window.isVisible());
 }
 

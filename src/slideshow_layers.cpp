@@ -28,9 +28,10 @@
 #include <cmath>
 
 // --- Version ------------------------------------------------------------
-// slideshow_layers.cpp 1.0.0
+// slideshow_layers.cpp 1.0.1
 
 // --- Version history ----------------------------------------------------
+// v1.0.1: Paused, a pause mark stands over the picture, and no words are said
 // v1.0.0: Initial release
 
 namespace {
@@ -356,10 +357,48 @@ QRect SlideshowTexts::whereItStands(Which which) const
     return QRect();
 }
 
+void SlideshowTexts::setPaused(bool paused)
+{
+    if (m_paused == paused)
+        return;
+    m_paused = paused;
+    update();
+}
+
+bool SlideshowTexts::thePauseMarkIsShown() const
+{
+    return m_paused;
+}
+
+QRect SlideshowTexts::whereThePauseMarkStands() const
+{
+    if (!m_paused)
+        return QRect();
+    QRect circle(0, 0, kPauseMarkAcross, kPauseMarkAcross);
+    circle.moveCenter(QPoint(width() / 2, height() * 2 / 3));
+    return circle;
+}
+
 void SlideshowTexts::paintEvent(QPaintEvent *)
 {
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing);
+
+    // **The pause mark** (10.7.2): see-through white, so the picture still
+    // shows through it, and two black bars that do not.
+    if (m_paused) {
+        const QRectF circle = whereThePauseMarkStands();
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(QColor(255, 255, 255, 178));
+        painter.drawEllipse(circle);
+        const qreal barWide = circle.width() * 0.12;
+        const qreal barHigh = circle.height() * 0.42;
+        const qreal between = circle.width() * 0.10;
+        const qreal top = circle.center().y() - barHigh / 2.0;
+        painter.setBrush(Qt::black);
+        painter.drawRect(QRectF(circle.center().x() - between / 2.0 - barWide, top, barWide, barHigh));
+        painter.drawRect(QRectF(circle.center().x() + between / 2.0, top, barWide, barHigh));
+    }
     for (const Placed &one : placeThem()) {
         const QFontMetrics metrics(one.font);
         QPainterPath path;

@@ -2,6 +2,10 @@
 
 ## Now
 
+**Version 1.1.50** (`decisions/D-033.md` 10): **a paused slideshow shows a pause mark** — a see-through white circle
+of 150 points with two black bars, centred across the picture at two thirds of its height — and says nothing in
+words when it pauses or resumes. `REQUIREMENTS.md` 10.7.2.
+
 **Version 1.1.49** (`decisions/D-033.md` 9): **Space in Thumbnails with nothing selected starts the slideshow at the
 first picture of the folder**, by the owner's word. The slideshow keeps running behind the Settings window, and the
 countdown stands below the other texts in a shared place, both as the owner decided. `REQUIREMENTS.md` 10.7.1.

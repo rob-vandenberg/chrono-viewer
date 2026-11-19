@@ -24,9 +24,10 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// slideshow_layers.h 1.0.0
+// slideshow_layers.h 1.0.1
 
 // --- Version history ----------------------------------------------------
+// v1.0.1: Paused, a pause mark stands over the picture, and no words are said
 // v1.0.0: Initial release
 
 class QPainter;
@@ -105,6 +106,14 @@ public:
     // tests, and the same arithmetic the drawing uses.
     QRect whereItStands(Which which) const;
 
+    // **The pause mark** (10.7.2): a white circle of 150 points with two
+    // black bars, centred across the picture at two thirds of its height,
+    // while the slideshow is paused. Points grow with the desktop's scale.
+    static constexpr int kPauseMarkAcross = 150;
+    void setPaused(bool paused);
+    bool thePauseMarkIsShown() const;
+    QRect whereThePauseMarkStands() const;
+
 protected:
     void paintEvent(QPaintEvent *event) override;
 
@@ -125,4 +134,5 @@ private:
     QString m_details;
     QString m_countdown;
     int m_roomTakenAtTheBottom = 0;
+    bool m_paused = false;
 };

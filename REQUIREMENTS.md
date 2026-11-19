@@ -1268,7 +1268,10 @@ the right-click menu. It starts from the picture on the screen and goes through 
 selected it starts at the first picture of the folder, in the order being used.
 
 10.7.2 **The same key pauses it, and again resumes it.** A paused slideshow keeps its texts and its countdown, which
-stands still. The line of 14.1 says "Slideshow paused" and "Slideshow resumed".
+stands still. **While it is paused, a pause mark stands over the picture**, by the owner's word of 19 November 2026:
+a see-through white circle 150 points across — 150 pixels at a desktop scale of 100%, growing with the scale — with
+two black vertical bars, centred across the picture area at two thirds of its height. It goes the moment the
+slideshow resumes or stops. Nothing is said in words when it pauses or resumes.
 
 10.7.3 **Escape stops it**, and does nothing else: it never leaves full screen by itself and never quits at the same
 press. The window goes back to how it was before the slideshow started (10.5), and a second Escape then does what

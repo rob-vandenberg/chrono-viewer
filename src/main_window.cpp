@@ -94,9 +94,10 @@
 #include <QWindow>
 
 // --- Version ------------------------------------------------------------
-// main_window.cpp 1.0.36
+// main_window.cpp 1.0.37
 
 // --- Version history ----------------------------------------------------
+// v1.0.37: Paused, a pause mark stands over the picture, and no words are said
 // v1.0.36: Space in Thumbnails with nothing selected starts at the first picture
 // v1.0.35: The slideshow: Space starts, pauses and resumes it, its page, transitions, texts and details
 // v1.0.34: Plus and Minus step through the four views in Thumbnails
@@ -4462,14 +4463,15 @@ void MainWindow::startOrPauseTheSlideshow()
 
     // **While it is on, the same key pauses and resumes it** (10.7.2).
     if (m_slideshow->state() == Slideshow::State::Running) {
+        // **Paused, the pause mark says so**, and no message does (10.7.2).
         m_slideshow->pause();
-        say(tr("Slideshow paused"));
+        m_slideshowTexts->setPaused(true);
         sayWhetherItIsOn();
         return;
     }
     if (m_slideshow->state() == Slideshow::State::Paused) {
         m_slideshow->resume();
-        say(tr("Slideshow resumed"));
+        m_slideshowTexts->setPaused(false);
         sayWhetherItIsOn();
         return;
     }
@@ -4534,6 +4536,7 @@ void MainWindow::stopTheSlideshow()
     m_slideshow->stop();
     m_keepAwake->letGo();
     m_transition->stop();
+    m_slideshowTexts->setPaused(false);
     m_slideshowTexts->hide();
     m_theSlideshowAskedForIt = false;
 
