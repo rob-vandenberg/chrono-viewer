@@ -47,9 +47,10 @@
 #include <QImage>
 
 // --- Version ------------------------------------------------------------
-// test_settings_window.cpp 1.0.14
+// test_settings_window.cpp 1.0.15
 
 // --- Version history ----------------------------------------------------
+// v1.0.15: Large icons first again; the pickers open in Details, then as left; the settings row says Thumbnails
 // v1.0.14: Play video on Ctrl+Enter, Enter opens in Thumbnails, Thumbnails in the menu, Details first
 // v1.0.13: The Thumbnails page, and the button that empties the cache
 // v1.0.12: The icon of each kind is gone again
@@ -143,7 +144,7 @@ private slots:
     void the_thumbnails_page_writes_on_ok_and_puts_back_its_defaults()
     {
         // **The Thumbnails page** (13.4): what it shows is the settings,
-        // OK writes it, and Restore defaults puts back Details, the
+        // OK writes it, and Restore defaults puts back Large icons, the
         // Dimensions column off, names on and 512 MB.
         Settings settings;
         settings.setFolderShape(FolderShape::SmallIcons);
@@ -155,12 +156,12 @@ private slots:
         QCOMPARE(theOne<QCheckBox>(&window, "show_the_dimensions")->text(),
                  QStringLiteral("Show the Dimensions column in Details (reads every file)"));
 
-        shape->setCurrentIndex(shape->findData(int(FolderShape::LargeIcons)));
+        shape->setCurrentIndex(shape->findData(int(FolderShape::Details)));
         theOne<QCheckBox>(&window, "show_the_dimensions")->setChecked(true);
         theOne<QCheckBox>(&window, "names_under_the_thumbnails")->setChecked(false);
         theOne<QSpinBox>(&window, "the_cache_size")->setValue(1024);
         window.accept();
-        QCOMPARE(settings.folderShape(), FolderShape::LargeIcons);
+        QCOMPARE(settings.folderShape(), FolderShape::Details);
         QVERIFY(settings.showTheDimensions());
         QVERIFY(!settings.namesUnderTheThumbnails());
         QCOMPARE(settings.thumbnailCacheMegabytes(), 1024);
@@ -169,7 +170,7 @@ private slots:
         again.showThisPage(again.thePages().indexOf(QStringLiteral("Thumbnails")));
         again.restoreTheDefaultsOfThePageShown();
         again.accept();
-        QCOMPARE(settings.folderShape(), FolderShape::Details);
+        QCOMPARE(settings.folderShape(), FolderShape::LargeIcons);
         QVERIFY(!settings.showTheDimensions());
         QVERIFY(settings.namesUnderTheThumbnails());
         QCOMPARE(settings.thumbnailCacheMegabytes(), 512);

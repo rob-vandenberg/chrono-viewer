@@ -33,9 +33,10 @@
 #include <QWheelEvent>
 
 // --- Version ------------------------------------------------------------
-// test_folder_view.cpp 1.0.1
+// test_folder_view.cpp 1.0.2
 
 // --- Version history ----------------------------------------------------
+// v1.0.2: Large icons first again; the pickers open in Details, then as left; the settings row says Thumbnails
 // v1.0.1: Play video on Ctrl+Enter, Enter opens in Thumbnails, Thumbnails in the menu, Details first
 // v1.0.0: Initial release
 
@@ -123,7 +124,7 @@ void TestFolderView::ctrl_wheel_steps_no_further_than_either_end()
     QCOMPARE(theShapeOneStepOn(FolderShape::SmallIcons, false), FolderShape::Details);
     QCOMPARE(theShapeOneStepOn(FolderShape::Details, false), FolderShape::Details);
     QCOMPARE(shapeFromName(nameOfShape(FolderShape::Details)), FolderShape::Details);
-    QCOMPARE(shapeFromName(QStringLiteral("by moonlight")), FolderShape::Details);
+    QCOMPARE(shapeFromName(QStringLiteral("by moonlight")), FolderShape::LargeIcons);
 }
 
 void TestFolderView::the_folder_is_shown_and_the_picture_selected()

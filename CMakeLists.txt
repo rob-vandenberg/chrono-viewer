@@ -17,12 +17,13 @@
 
 cmake_minimum_required(VERSION 3.21)
 
-project(chrono-viewer VERSION 1.1.42 LANGUAGES CXX)
+project(chrono-viewer VERSION 1.1.43 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 1.1.42
+# CMakeLists.txt 1.1.43
 
 # --- Version history ----------------------------------------------------
+# v1.1.43: Large icons first again; the pickers open in Details, then as left; the settings row says Thumbnails
 # v1.1.42: Play video on Ctrl+Enter, Enter opens in Thumbnails, Thumbnails in the menu, Details first
 # v1.1.41: The strip under the picture: T, its own room in a window, over the picture in full screen
 # v1.1.40: The folder view: four shapes, Details, Dimensions, the thumbnail cache and the Thumbnails page

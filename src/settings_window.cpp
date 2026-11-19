@@ -61,9 +61,10 @@
 #include <QtConcurrent>
 
 // --- Version ------------------------------------------------------------
-// settings_window.cpp 1.0.13
+// settings_window.cpp 1.0.14
 
 // --- Version history ----------------------------------------------------
+// v1.0.14: Large icons first again; the pickers open in Details, then as left; the settings row says Thumbnails
 // v1.0.13: Play video on Ctrl+Enter, Enter opens in Thumbnails, Thumbnails in the menu, Details first
 // v1.0.12: The Thumbnails page, and the button that empties the cache (13.4, 9.7.5)
 // v1.0.11: Language, the first field of the General page
@@ -1375,7 +1376,7 @@ QWidget *SettingsWindow::theThumbnailsPage()
     auto *shapeRow = new QHBoxLayout;
     shapeRow->addWidget(m_folderShape);
     shapeRow->addStretch(1);
-    rows->addRow(aRowCalled(page, QT_TR_NOOP("Folder view")), shapeRow);
+    rows->addRow(aRowCalled(page, QT_TR_NOOP("Thumbnails")), shapeRow);
 
     // **How much disk the cache may use**: 128 MB to 2 GB (9.7.2).
     m_cacheMegabytes = new QSpinBox(page);

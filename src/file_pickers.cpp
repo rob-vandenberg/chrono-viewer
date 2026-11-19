@@ -40,9 +40,10 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// file_pickers.cpp 1.0.4
+// file_pickers.cpp 1.0.5
 
 // --- Version history ----------------------------------------------------
+// v1.0.5: Large icons first again; the pickers open in Details, then as left; the settings row says Thumbnails
 // v1.0.4: The words of the pickers are marked so they are gathered for translation
 // v1.0.3: Open picture and Open folder: 880 by 640, their own list width and columns, each remembered on its own
 // v1.0.2: The list of places opens as wide as its widest entry
@@ -157,9 +158,15 @@ void aPickerOfItsOwn(QFileDialog &picker, const Settings &settings, const QStrin
 {
     picker.setOption(QFileDialog::DontUseNativeDialog, true);
 
+    // **Details to begin with, and after that the view last used**
+    // (6.5.1.1.1): the record holds which of the two the person left it in.
+    // Qt keeps a view of its own, shared by every picker of every program
+    // built with it, so a picker with no record of ours yet is told.
     const QByteArray record = settings.theRecordOfThePicker(name);
     if (!record.isEmpty())
         picker.restoreState(record);
+    else
+        picker.setViewMode(QFileDialog::Detail);
 
     // The places are this program's own, after the record: Qt keeps a list
     // of them in it, and a place added to the person's desktop since then

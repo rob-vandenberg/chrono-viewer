@@ -76,9 +76,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// test_main_window.cpp 1.0.20
+// test_main_window.cpp 1.0.21
 
 // --- Version history ----------------------------------------------------
+// v1.0.21: Large icons first again; the pickers open in Details, then as left; the settings row says Thumbnails
 // v1.0.20: Play video on Ctrl+Enter, Enter opens in Thumbnails, Thumbnails in the menu, Details first
 // v1.0.19: The strip under the picture (9.10)
 // v1.0.18: The folder view: Shift+T, Escape, the View menu, the keys, the headings and Dimensions
@@ -354,6 +355,7 @@ private slots:
     void the_mark_in_the_bar_follows_the_program_size();
     void open_folder_and_open_picture_first_open_at_their_first_size();
     void each_picker_keeps_its_own_record();
+    void the_pickers_open_in_details_and_then_as_they_were_left();
     void a_folder_with_its_sub_folders_stays_whole_when_its_first_picture_shows();
     void a_picture_outside_the_folder_still_changes_the_folder();
     void only_open_folder_reads_what_is_below();
@@ -4401,6 +4403,30 @@ void TestMainWindow::each_picker_keeps_its_own_record()
     QVERIFY(!folderAgain.sizesShown);
     QCOMPARE(picture.size, theFirstSizeHere());
     QVERIFY(picture.places != 240);
+}
+
+void TestMainWindow::the_pickers_open_in_details_and_then_as_they_were_left()
+{
+    // **Details to begin with, and after that the view last used**, each
+    // picker on its own (6.5.1.1.1).
+    Settings settings;
+    QFileDialog::ViewMode first = QFileDialog::List;
+    whileItIsOpen([&] { FilePickers::askForAPicture(nullptr, settings, m_where); },
+                  [&first](QFileDialog *picker) {
+                      first = picker->viewMode();
+                      picker->setViewMode(QFileDialog::List);
+                  });
+    QCOMPARE(first, QFileDialog::Detail);
+
+    QFileDialog::ViewMode again = QFileDialog::Detail;
+    whileItIsOpen([&] { FilePickers::askForAPicture(nullptr, settings, m_where); },
+                  [&again](QFileDialog *picker) { again = picker->viewMode(); });
+    QCOMPARE(again, QFileDialog::List);
+
+    QFileDialog::ViewMode folder = QFileDialog::List;
+    whileItIsOpen([&] { FilePickers::askForAFolder(nullptr, settings, m_where); },
+                  [&folder](QFileDialog *picker) { folder = picker->viewMode(); });
+    QCOMPARE(folder, QFileDialog::Detail);
 }
 
 void TestMainWindow::a_folder_with_its_sub_folders_stays_whole_when_its_first_picture_shows()

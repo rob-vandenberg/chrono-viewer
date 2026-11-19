@@ -522,6 +522,8 @@ last folder the person picked — which is what a program started from the menu 
 4. All widths, heights, location, sidebar width, column widths and column visibilities are saved separately for
    the Open file and the Open folder dialogs. They are identical only after the first install or after a `--reset`,
    and only because both start from the same initial values; internally they are stored separately.
+5. Both open with their file list in **Details** (the list with columns) by default, and after that each remembers
+   the view it was last left in (the owner's words of 19 November 2026).
 
 6.5.2 **View**: Zoom in (Plus), Zoom out (Minus), Actual size (Ctrl+1), Fit to window (Ctrl+2), Reset (Ctrl+0),
 Turn right (R), Turn left (Shift+R), Full screen (F11), Thumbnail strip (T), Thumbnails (Shift+T), then the four
@@ -1023,7 +1025,8 @@ thumbnails, their cache and their order.
 
 9.0.1 The folder view is one of four, chosen in **View**, stepped through with **Ctrl+wheel**, and remembered:
 
-9.0.1.1 **Large icons** — a grid of thumbnails 256 pixels across;
+9.0.1.1 **Large icons** — a grid of thumbnails 256 pixels across, and what a machine that has never run this program
+starts with, by the owner's word of 19 November 2026;
 
 9.0.1.2 **Medium icons** — 128 pixels;
 
@@ -1033,8 +1036,7 @@ thumbnails, their cache and their order.
 pixels the desktop itself counts in, not in the real pixels of a high-DPI screen. At 200% they are twice as large on
 the screen, and what is made and kept is 9.7.1's business.
 
-9.0.1.4 **Details** — what a machine that has never run this program starts with, by the owner's word of 19
-November 2026: not a grid but a list, one picture to a row: a small thumbnail, then the columns **Name**,
+9.0.1.4 **Details** — not a grid but a list, one picture to a row: a small thumbnail, then the columns **Name**,
 **Date modified**, **Type** and **Size**, and **Dimensions** when it is turned on (9.0.4).
 
 9.0.2 In Details, **clicking a heading sorts by it; clicking the same heading again turns the order round**, and the
@@ -1805,7 +1807,7 @@ environment the program is started in. Nothing else uses it, and a person never 
 
 | Setting | Starts as |
 |---|---|
-| The folder view: Large icons, Medium icons, Small icons or Details (9.0.1) | Details |
+| Thumbnails: Large icons, Medium icons, Small icons or Details (9.0.1) | Large icons |
 | Show the size in pixels as a column in Details, which means reading every file (9.0.4); the box says "Show the Dimensions column in Details (reads every file)" | off |
 | Show the file name under each thumbnail, in the three icon views | on |
 | How much disk the cache may use: 128 MB to 2 GB | 512 MB |

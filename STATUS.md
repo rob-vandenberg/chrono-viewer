@@ -2,6 +2,11 @@
 
 ## Now
 
+**Version 1.1.43** (`decisions/D-028.md`): what 1.1.42 misread put right. **File > Open folder and File > Open
+picture open in Details**, and after that each in the view it was last left in; **Thumbnails view starts in Large
+icons** on a first run, and Restore defaults puts back Large icons; the row on Settings > Thumbnails says
+**Thumbnails**. `REQUIREMENTS.md` 6.5.1.1.1, 9.0.1.1, 9.0.1.4 and 13.4 say so.
+
 **Version 1.1.42** (`decisions/D-028.md`), by the owner's word: **Play video answers to Ctrl+Enter** (both Enter
 keys), in the picture and in Thumbnails view alike, and plain Enter plays nothing; **Enter opens the selected picture
 in Thumbnails view** and closes it; the View menu entry **Folder view is called Thumbnails**; a first run starts in
