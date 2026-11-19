@@ -2,6 +2,9 @@
 
 ## Now
 
+**Version 1.1.58**: on the Keyboard shortcuts page the order is Full screen toggle, Thumbnails, Thumbnail strip,
+Slideshow start/pause, Slideshow stop, by the owner's word.
+
 **Version 1.1.57** (`decisions/D-035.md`): **Escape is fixed and backs out one level at a time** — the slideshow,
 Thumbnails, full screen, and the program only if "Use the Esc key to exit the program" is ticked. "Leave full screen,
 or quit" is gone; the actions are Full screen toggle, Slideshow start/pause and the new **Slideshow stop** (S).

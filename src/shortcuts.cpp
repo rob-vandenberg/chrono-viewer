@@ -21,9 +21,10 @@
 #include <QHash>
 
 // --- Version ------------------------------------------------------------
-// shortcuts.cpp 1.0.10
+// shortcuts.cpp 1.0.11
 
 // --- Version history ----------------------------------------------------
+// v1.0.11: Full screen toggle, Thumbnails, Thumbnail strip, Slideshow start/pause, Slideshow stop, in that order
 // v1.0.10: Escape is fixed and backs out; Full screen toggle, Slideshow start/pause and Slideshow stop
 // v1.0.9: The slideshow: Space starts, pauses and resumes it, its page, transitions, texts and details
 // v1.0.8: Play video on Ctrl+Enter, Enter opens in Thumbnails, Thumbnails in the menu, Details first
@@ -110,11 +111,11 @@ const QVector<KeysOfAnAction> &theKeysChapterElevenLists()
         {kActionPanDown, {QKeySequence(Qt::CTRL | Qt::Key_Down)}},
         {kActionTurnRight, {QKeySequence(Qt::Key_R)}},
         {kActionTurnLeft, {QKeySequence(Qt::SHIFT | Qt::Key_R)}},
-        {kActionThumbnailStrip, {QKeySequence(Qt::Key_T)}},
         {kActionFullScreen, {QKeySequence(Qt::Key_F11)}},
+        {kActionFolderView, {QKeySequence(Qt::SHIFT | Qt::Key_T)}},
+        {kActionThumbnailStrip, {QKeySequence(Qt::Key_T)}},
         {kActionSlideshow, {QKeySequence(Qt::Key_Space)}},
         {kActionSlideshowStop, {QKeySequence(Qt::Key_S)}},
-        {kActionFolderView, {QKeySequence(Qt::SHIFT | Qt::Key_T)}},
         {kActionStatusBar, {QKeySequence(Qt::CTRL | Qt::Key_I)}},
 
         // **Play the video this picture carries, from its beginning**, on
