@@ -22,9 +22,10 @@
 #include <QString>
 
 // --- Version ------------------------------------------------------------
-// slideshow_settings.h 1.0.0
+// slideshow_settings.h 1.0.1
 
 // --- Version history ----------------------------------------------------
+// v1.0.1: The largest font size is 144 points
 // v1.0.0: Initial release
 
 // **The six places a text of the slideshow can stand** (10.7.8).
@@ -85,7 +86,7 @@ struct SlideshowSettings
     static constexpr int kShortestTransition = 100;  // milliseconds
     static constexpr int kLongestTransition = 3000;
     static constexpr int kSmallestPoints = 6;
-    static constexpr int kLargestPoints = 96;
+    static constexpr int kLargestPoints = 144;
 
     int seconds = 5;
     bool loop = true;

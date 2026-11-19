@@ -2,6 +2,8 @@
 
 ## Now
 
+**Version 1.1.51**: the texts of the slideshow go up to **144 points**, by the owner's word (was 96).
+
 **Version 1.1.50** (`decisions/D-033.md` 10): **a paused slideshow shows a pause mark** — a see-through white circle
 of 150 points with two black bars, centred across the picture at two thirds of its height — and says nothing in
 words when it pauses or resumes. `REQUIREMENTS.md` 10.7.2.

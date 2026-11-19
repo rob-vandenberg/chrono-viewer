@@ -17,12 +17,13 @@
 
 cmake_minimum_required(VERSION 3.21)
 
-project(chrono-viewer VERSION 1.1.50 LANGUAGES CXX)
+project(chrono-viewer VERSION 1.1.51 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 1.1.50
+# CMakeLists.txt 1.1.51
 
 # --- Version history ----------------------------------------------------
+# v1.1.51: The largest font size is 144 points
 # v1.1.50: Paused, a pause mark stands over the picture, and no words are said
 # v1.1.49: Space in Thumbnails with nothing selected starts at the first picture
 # v1.1.48: The slideshow: Space starts, pauses and resumes it, its page, transitions, texts and details
