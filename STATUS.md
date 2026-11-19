@@ -2,6 +2,9 @@
 
 ## Now
 
+**Version 1.1.55** (`decisions/D-033.md` 14): **Escape stops the slideshow again after a menu or the picker has been
+used.** The menu bar held the keyboard focus and kept Escape for itself; the picture view now holds the focus.
+
 **Version 1.1.54**: each of the slideshow's three texts and its pause mark has an **opacity**, 100% to begin with;
 the fit mode and its four numbers stand inside a border. `REQUIREMENTS.md` 10.7.2, 10.7.8 and 13.4.1.
 

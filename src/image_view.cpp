@@ -28,9 +28,10 @@
 #include <QWheelEvent>
 
 // --- Version ------------------------------------------------------------
-// image_view.cpp 1.0.12
+// image_view.cpp 1.0.13
 
 // --- Version history ----------------------------------------------------
+// v1.0.13: The picture holds the keyboard focus, so the menu bar never keeps Escape
 // v1.0.12: The slideshow's background color and its four fit modes
 // v1.0.11: The bands stop above what lies over the bottom of the picture: the strip in full screen
 // v1.0.10: The fade is measured by the clock, not counted in steps
@@ -95,6 +96,12 @@ ImageView::ImageView(QWidget *parent)
     setAutoFillBackground(true);
     setBackgroundRole(QPalette::Window);
     setMouseTracking(true);
+
+    // **The picture holds the keyboard focus** (10.7.3). With nothing in the
+    // window that takes the focus, the menu bar ended up with it after a
+    // menu or a picker closed, and the menu bar keeps Escape for itself: the
+    // window's own Escape never came.
+    setFocusPolicy(Qt::StrongFocus);
 
     m_fade->setInterval(kFadeMilliseconds);
     connect(m_fade, &QTimer::timeout, this, &ImageView::stepFade);

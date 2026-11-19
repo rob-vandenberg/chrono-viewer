@@ -80,9 +80,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// test_main_window.cpp 1.0.27
+// test_main_window.cpp 1.0.28
 
 // --- Version history ----------------------------------------------------
+// v1.0.28: The picture holds the keyboard focus, so the menu bar never keeps Escape
 // v1.0.27: The slideshow's background color and its four fit modes
 // v1.0.26: Paused, a pause mark stands over the picture, and no words are said
 // v1.0.25: Space in Thumbnails with nothing selected starts at the first picture
@@ -235,6 +236,7 @@ private slots:
     void the_slideshow_change_gets_its_transition();
     void opening_thumbnails_stops_the_slideshow();
     void the_slideshow_fills_the_screen_as_the_page_says_on_its_background();
+    void escape_reaches_the_window_from_wherever_the_keyboard_is();
     void space_in_thumbnails_with_nothing_selected_starts_at_the_first_picture();
     void the_folder_view_opens_and_closes_and_escape_closes_it_before_full_screen();
     void choosing_a_shape_from_the_view_menu_opens_the_folder_view();
@@ -871,6 +873,30 @@ void TestMainWindow::the_slideshow_fills_the_screen_as_the_page_says_on_its_back
     QVERIFY(!view->theSlideFitHolds());
     const QImage after = const_cast<ImageView *>(view)->grab().toImage();
     QVERIFY(QColor(after.pixel(after.width() / 2, 1)) != QColor(Qt::red));
+}
+
+void TestMainWindow::escape_reaches_the_window_from_wherever_the_keyboard_is()
+{
+    // **The picture holds the keyboard focus, and Escape, sent where a real
+    // keyboard sends it, stops the slideshow** (10.7.3). The menu bar held
+    // the focus before, kept Escape for itself, and the slideshow ran on.
+    const QString folder = aFolderOfThree();
+    Settings settings;
+    settings.setSlideshow(aQuietSlideshow());
+    MainWindow window(settings);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    window.openFromStart(requestFromPaths({folder + QStringLiteral("/a.png")}));
+    QTRY_COMPARE(window.folder().count(), 3);
+    QTRY_VERIFY(!window.view()->pictureSize().isEmpty());
+    QCOMPARE(window.focusWidget(), static_cast<const QWidget *>(window.view()));
+
+    window.startOrPauseTheSlideshow();
+    QVERIFY(window.theSlideshowIsOn());
+    QWidget *theKeyboard = window.focusWidget();
+    QVERIFY(theKeyboard != window.menuBar());
+    QTest::keyClick(theKeyboard, Qt::Key_Escape);
+    QVERIFY(!window.theSlideshowIsOn());
 }
 
 void TestMainWindow::opening_thumbnails_stops_the_slideshow()

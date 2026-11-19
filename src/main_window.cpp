@@ -94,9 +94,10 @@
 #include <QWindow>
 
 // --- Version ------------------------------------------------------------
-// main_window.cpp 1.0.38
+// main_window.cpp 1.0.39
 
 // --- Version history ----------------------------------------------------
+// v1.0.39: The picture holds the keyboard focus, so the menu bar never keeps Escape
 // v1.0.38: The slideshow's background color and its four fit modes
 // v1.0.37: Paused, a pause mark stands over the picture, and no words are said
 // v1.0.36: Space in Thumbnails with nothing selected starts at the first picture
@@ -3992,6 +3993,11 @@ void MainWindow::onTheCheckAnswered(bool couldBeReached, const QString &theNewes
 void MainWindow::showEvent(QShowEvent *event)
 {
     QMainWindow::showEvent(event);
+
+    // **The keyboard starts at the picture** (10.7.3), and a menu or a
+    // picker that closes gives it back there, since that is where it was.
+    if (focusWidget() == nullptr || focusWidget() == menuBar())
+        m_view->setFocus(Qt::OtherFocusReason);
 
     // **The cache is measured once, just after the window is on the
     // screen** (9.7.2), never before it appears (15.1).
