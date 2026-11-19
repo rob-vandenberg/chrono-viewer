@@ -2,6 +2,11 @@
 
 ## Now
 
+**Version 1.1.47** (`decisions/D-032.md`): **Open folder and Open picture never open in the program's own folder.**
+With no folder known they open in Windows' Pictures folder, and in the home folder on Linux. Still open: why some runs
+on the development machine are slow to show the picker and do not see the remembered folder (the debug versions
+1.1.46.1 and 1.1.46.2 showed the time passes inside Qt's own setup of the window).
+
 **Version 1.1.46** (`decisions/D-031.md`): **in Thumbnails, each row is only as tall as its tallest picture needs**,
 between a 21:9 picture and the square; each picture stands at the bottom of a borderless block, black on a dark theme
 and white on a light one, right on its name; the shapes are read from the headers first, so nothing moves when the

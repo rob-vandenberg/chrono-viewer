@@ -35,14 +35,16 @@
 #include <QRect>
 #include <QScreen>
 #include <QSplitter>
+#include <QStandardPaths>
 #include <QTreeView>
 #include <QWindow>
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// file_pickers.cpp 1.0.5
+// file_pickers.cpp 1.0.6
 
 // --- Version history ----------------------------------------------------
+// v1.0.6: Never the program's own folder: Pictures on Windows, home elsewhere, when no folder is known
 // v1.0.5: Large icons first again; the pickers open in Details, then as left; the settings row says Thumbnails
 // v1.0.4: The words of the pickers are marked so they are gathered for translation
 // v1.0.3: Open picture and Open folder: 880 by 640, their own list width and columns, each remembered on its own
@@ -234,7 +236,17 @@ QString whereItOpens(const QString &asked, const Settings &settings)
     if (!last.isEmpty() && QDir(last).exists())
         return last;
 
-    return QString();
+    // **Never the program's own folder** (6.5.1.1, the owner's words of 19
+    // November 2026): with no folder known, a picker opens where pictures
+    // are — on Windows the person's own Pictures folder, as Windows names
+    // it; elsewhere the home folder (13.9). It is always named here, never
+    // left to Qt, which would take the folder the program was started in.
+#ifdef Q_OS_WIN
+    const QString pictures = QStandardPaths::writableLocation(QStandardPaths::PicturesLocation);
+    if (!pictures.isEmpty() && QDir(pictures).exists())
+        return pictures;
+#endif
+    return QDir::homePath();
 }
 
 } // namespace

@@ -513,7 +513,9 @@ desktop would draw. A desktop's own picker is that desktop's window: it is drawn
 rather than this program's, nothing of ours can be put in it — the tick box of 8.1.1, for one — and it does not
 come back where it was left. Ours do: they are in this program's theme, at this program's size, and each remembers
 where it was left (6.6.1.1). They open at the folder of the picture on the screen, and with no picture open, at the
-last folder the person picked — which is what a program started from the menu has to go on.
+last folder the person picked — which is what a program started from the menu has to go on. **With no folder known
+at all, they never open in the program's own folder** (the owner's words of 19 November 2026): on Windows they open in
+the person's own Pictures folder, as Windows names it, and elsewhere in the home folder.
 
 6.5.1.1.1 **Open folder and Open picture** (the owner's words of 17 November 2026):
 1. Both get a default width of 880 pixels and a default height of 640 pixels.
@@ -1942,7 +1944,7 @@ Restore defaults does put those back (13.7).
 | When the last check for a newer version got an answer (16.8.2) | never |
 | Whether the program has ever run on this machine, which is what 16.8.2.1 waits for | it has not |
 | The newest version already told about, so it is said once and not at every start (16.8.5) | none |
-| The last folder the person picked, which is where a picker opens with no picture on the screen (6.5.1.1) | the home folder |
+| The last folder the person picked, which is where a picker opens with no picture on the screen (6.5.1.1) | the Pictures folder on Windows, the home folder elsewhere |
 | The last folder a player was taken from, kept apart from the one above so that looking for a program never moves where the pictures are (13.5.1.3) | where this machine keeps its programs |
 | Where every window of the program other than the picture window was left (6.6.1.1) | each window as its own page says |
 

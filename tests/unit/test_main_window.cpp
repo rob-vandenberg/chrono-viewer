@@ -76,9 +76,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// test_main_window.cpp 1.0.22
+// test_main_window.cpp 1.0.23
 
 // --- Version history ----------------------------------------------------
+// v1.0.23: With no folder known a picker never opens in the program's folder
 // v1.0.22: Plus and Minus step through the four views in Thumbnails
 // v1.0.21: Large icons first again; the pickers open in Details, then as left; the settings row says Thumbnails
 // v1.0.20: Play video on Ctrl+Enter, Enter opens in Thumbnails, Thumbnails in the menu, Details first
@@ -358,6 +359,7 @@ private slots:
     void open_folder_and_open_picture_first_open_at_their_first_size();
     void each_picker_keeps_its_own_record();
     void the_pickers_open_in_details_and_then_as_they_were_left();
+    void with_no_folder_known_a_picker_never_opens_in_the_programs_folder();
     void a_folder_with_its_sub_folders_stays_whole_when_its_first_picture_shows();
     void a_picture_outside_the_folder_still_changes_the_folder();
     void only_open_folder_reads_what_is_below();
@@ -4455,6 +4457,30 @@ void TestMainWindow::each_picker_keeps_its_own_record()
     QVERIFY(!folderAgain.sizesShown);
     QCOMPARE(picture.size, theFirstSizeHere());
     QVERIFY(picture.places != 240);
+}
+
+void TestMainWindow::with_no_folder_known_a_picker_never_opens_in_the_programs_folder()
+{
+    // **With no folder known, never the program's own folder** (6.5.1.1):
+    // the Pictures folder on Windows, the home folder elsewhere. The test
+    // starts in another folder, as a program started from the menu does.
+    Settings settings;
+    QVERIFY(settings.theLastFolderPicked().isEmpty());
+    const QString wasCurrent = QDir::currentPath();
+    QVERIFY(QDir::setCurrent(m_where));
+    QString expected = QDir::homePath();
+#ifdef Q_OS_WIN
+    expected = QStandardPaths::writableLocation(QStandardPaths::PicturesLocation);
+#endif
+    QString folder;
+    QString picture;
+    whileItIsOpen([&] { FilePickers::askForAFolder(nullptr, settings, QString()); },
+                  [&folder](QFileDialog *picker) { folder = picker->directory().absolutePath(); });
+    whileItIsOpen([&] { FilePickers::askForAPicture(nullptr, settings, QString()); },
+                  [&picture](QFileDialog *picker) { picture = picker->directory().absolutePath(); });
+    QDir::setCurrent(wasCurrent);
+    QCOMPARE(folder, QDir(expected).absolutePath());
+    QCOMPARE(picture, QDir(expected).absolutePath());
 }
 
 void TestMainWindow::the_pickers_open_in_details_and_then_as_they_were_left()
