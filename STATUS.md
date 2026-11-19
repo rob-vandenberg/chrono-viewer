@@ -2,6 +2,11 @@
 
 ## Now
 
+**Version 1.1.45** (`decisions/D-030.md`): **the Windows setup brings Microsoft's C++ runtime** and installs it,
+silently, where the machine's is missing or older than the one the program was built with. On a Windows 10 machine
+with runtime 14.34 the program crashed as it started, without a word; it is built with 14.50. `REQUIREMENTS.md`
+17.2.4.
+
 **Version 1.1.44** (`decisions/D-029.md`): **Plus and Minus step through the four views in Thumbnails**, Plus
 towards Large icons and Minus towards Details, no further than either end, as Ctrl+wheel does; a held key steps once,
 and Up and Down keep moving the selection. `REQUIREMENTS.md` 9.0.1, 9.4.5 and chapter 11 say so.

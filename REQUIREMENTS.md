@@ -2360,6 +2360,15 @@ users or just me" is a dialog of its own before the welcome page, that is accept
 the other chrono programs ask the same way. The builder needs nothing from the owner's other installers beyond
 this.
 
+17.2.4 **The installer brings Microsoft's C++ runtime with it** (the owner's words of 19 November 2026): the program
+needs the runtime of the compiler it was built with, or a newer one, and against an older one it crashes as it starts
+without a word. The installer looks at the runtime's libraries in the machine's system folder, and **where one is
+missing or older than the one the program was built with, it installs the runtime automatically and silently**, with
+Microsoft's own installer of it; a newer runtime is left alone. The runtime belongs to the whole machine, so it needs
+an administrator: an install for all users already is one, and an install for just me asks Windows for it once. If
+the runtime is still missing or older afterwards, the installer says so, rather than leave a program that does not
+start.
+
 17.3 The desktop entry and the registry say which picture types the program opens: **every format that shipped in
 that package** (4.1.0), not only the few of 4.2, so that `.psd` and `.xcf` can be opened from the file manager like
 anything else.

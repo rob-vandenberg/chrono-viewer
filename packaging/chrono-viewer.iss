@@ -4,9 +4,10 @@
 ; Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
 ;
 ; --- Version ------------------------------------------------------------
-; chrono-viewer.iss 1.0.4
+; chrono-viewer.iss 1.0.5
 ;
 ; --- Version history ----------------------------------------------------
+; v1.0.5: Microsoft's C++ runtime is brought along and installed, silently, where the machine's is missing or older
 ; v1.0.4: The icon entries of 1.0.3 are removed again: the blank icon was only Windows' cache
 ; v1.0.3: Each kind of picture carries the program's own icon, so Open with shows it
 ; v1.0.2: Always in Open with: no tick for it any more
@@ -19,6 +20,20 @@
 
 #ifndef ChronoVersion
   #error Run this through build-release.bat, which works out the version
+#endif
+#ifndef RuntimeInstaller
+  #error Run this through build-release.bat, which finds the C++ runtime
+#endif
+
+; **The C++ runtime the program needs** (17.2.4): the version of the compiler's own runtime library, read here when
+; the setup is made, so the setup knows what "older" means on the machine it installs on.
+#define RuntimeMajor 0
+#define RuntimeMinor 0
+#define RuntimeRevision 0
+#define RuntimeBuild 0
+#define RuntimeVersion ParseVersion(RuntimeLibrary, RuntimeMajor, RuntimeMinor, RuntimeRevision, RuntimeBuild)
+#if RuntimeVersion == ""
+  #error The version of the C++ runtime library cannot be read
 #endif
 
 [Setup]
@@ -61,6 +76,9 @@ Name: "desktopicon"; Description: "Put a shortcut on the desktop"; GroupDescript
 ; plugin among it — without that one the program has no icon at all.
 Source: "{#Staging}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#ProjectRoot}\packaging\icons\chrono-viewer.ico"; DestDir: "{app}"; Flags: ignoreversion
+; Microsoft's own installer of the C++ runtime (17.2.4). It is never copied to the program's folder: the code below
+; takes it out and runs it only where the machine's runtime is missing or older than the one the program needs.
+Source: "{#RuntimeInstaller}"; DestName: "vc_redist.x64.exe"; Flags: dontcopy
 
 [Registry]
 ; **Chrono Viewer in Windows' own Open with and Default apps** (17.2.2), for the picture types the
@@ -194,3 +212,106 @@ Name: "{autodesktop}\Chrono Viewer"; Filename: "{app}\chrono-viewer.exe"; IconFi
 
 [Run]
 Filename: "{app}\chrono-viewer.exe"; Description: "Start Chrono Viewer"; Flags: nowait postinstall skipifsilent
+
+[Code]
+// **The C++ runtime** (17.2.4). The program needs Microsoft's C++ runtime of the version it was built with, or a
+// newer one; against an older one it crashes as it starts, without a word. So the setup looks at the runtime's own
+// libraries in the machine's system folder, and where one is missing or older, it runs Microsoft's installer of the
+// runtime, silently. A newer runtime is left alone.
+
+var
+  ARestartIsNeeded: Boolean;
+
+// **Microsoft's installer finishes with 3010, or 1641, when the runtime is in use**: the new libraries take their
+// place only after Windows restarts, so the setup asks for that restart at its end, as any setup does.
+function NeedRestart(): Boolean;
+begin
+  Result := ARestartIsNeeded;
+end;
+
+function TheVersionOf(const Name: String; var Major, Minor, Revision, Build: Cardinal): Boolean;
+var
+  High, Low: Cardinal;
+begin
+  Result := GetVersionNumbers(ExpandConstant('{sys}\') + Name, High, Low);
+  if Result then
+  begin
+    Major := High shr 16;
+    Minor := High and $FFFF;
+    Revision := Low shr 16;
+    Build := Low and $FFFF;
+  end;
+end;
+
+function OlderThanNeeded(Major, Minor, Revision, Build: Cardinal): Boolean;
+begin
+  if Major <> {#RuntimeMajor} then
+    Result := Major < {#RuntimeMajor}
+  else if Minor <> {#RuntimeMinor} then
+    Result := Minor < {#RuntimeMinor}
+  else if Revision <> {#RuntimeRevision} then
+    Result := Revision < {#RuntimeRevision}
+  else
+    Result := Build < {#RuntimeBuild};
+end;
+
+function MissingOrOlder(const Name: String): Boolean;
+var
+  Major, Minor, Revision, Build: Cardinal;
+begin
+  if not TheVersionOf(Name, Major, Minor, Revision, Build) then
+    Result := True
+  else
+    Result := OlderThanNeeded(Major, Minor, Revision, Build);
+end;
+
+function TheRuntimeIsMissingOrOlder: Boolean;
+begin
+  Result := MissingOrOlder('msvcp140.dll') or MissingOrOlder('vcruntime140.dll')
+            or MissingOrOlder('vcruntime140_1.dll');
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  Installer: String;
+  Ran: Boolean;
+  ExitCode: Integer;
+begin
+  if CurStep <> ssPostInstall then
+    exit;
+  if not TheRuntimeIsMissingOrOlder then
+  begin
+    Log('The C++ runtime on this machine is {#RuntimeVersion} or newer: nothing to install.');
+    exit;
+  end;
+
+  Log('The C++ runtime on this machine is missing or older than {#RuntimeVersion}: installing it.');
+  WizardForm.StatusLabel.Caption := 'Installing Microsoft''s C++ runtime...';
+  ExtractTemporaryFile('vc_redist.x64.exe');
+  Installer := ExpandConstant('{tmp}\vc_redist.x64.exe');
+
+  // The runtime belongs to the whole machine, so its installer needs an administrator. A setup for all users
+  // already is one; a setup for just this person asks Windows for it, once.
+  if IsAdmin then
+    Ran := Exec(Installer, '/install /quiet /norestart', '', SW_HIDE, ewWaitUntilTerminated, ExitCode)
+  else
+    Ran := ShellExec('runas', Installer, '/install /quiet /norestart', '', SW_HIDE, ewWaitUntilTerminated, ExitCode);
+  Log(Format('The C++ runtime installer ran: %d, with %d.', [Ord(Ran), ExitCode]));
+  if Ran and ((ExitCode = 3010) or (ExitCode = 1641)) then
+  begin
+    Log('The C++ runtime is installed and takes its place when Windows restarts.');
+    ARestartIsNeeded := True;
+    exit;
+  end;
+
+  // **What counts is what the machine holds afterwards**, not what the installer answered: the libraries are
+  // looked at again, and a person is never left with a program that silently crashes.
+  if TheRuntimeIsMissingOrOlder then
+  begin
+    Log('The C++ runtime is still missing or older after its installer ran.');
+    if not WizardSilent then
+      MsgBox('Microsoft''s C++ runtime could not be installed, and Chrono Viewer needs it to start.' + #13#10#13#10
+             + 'Install the "Microsoft Visual C++ Redistributable" (x64) from Microsoft, then start Chrono Viewer.',
+             mbError, MB_OK);
+  end;
+end;

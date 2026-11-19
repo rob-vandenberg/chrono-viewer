@@ -17,12 +17,13 @@
 
 cmake_minimum_required(VERSION 3.21)
 
-project(chrono-viewer VERSION 1.1.44 LANGUAGES CXX)
+project(chrono-viewer VERSION 1.1.45 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 1.1.44
+# CMakeLists.txt 1.1.45
 
 # --- Version history ----------------------------------------------------
+# v1.1.45: The Windows setup brings Microsoft's C++ runtime and installs it where the machine's is missing or older
 # v1.1.44: Plus and Minus step through the four views in Thumbnails
 # v1.1.43: Large icons first again; the pickers open in Details, then as left; the settings row says Thumbnails
 # v1.1.42: Play video on Ctrl+Enter, Enter opens in Thumbnails, Thumbnails in the menu, Details first
