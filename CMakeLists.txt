@@ -17,12 +17,13 @@
 
 cmake_minimum_required(VERSION 3.21)
 
-project(chrono-viewer VERSION 1.1.56 LANGUAGES CXX)
+project(chrono-viewer VERSION 1.1.57 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 1.1.56
+# CMakeLists.txt 1.1.57
 
 # --- Version history ----------------------------------------------------
+# v1.1.57: Escape is fixed and backs out; Full screen toggle, Slideshow start/pause and Slideshow stop
 # v1.1.56: Several keys of one action stand one under the other
 # v1.1.55: The picture holds the keyboard focus, so the menu bar never keeps Escape
 # v1.1.54: Opacity for the three texts and the pause mark; the fit fields inside a border

@@ -21,9 +21,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_shortcuts.cpp 1.0.6
+// test_shortcuts.cpp 1.0.7
 
 // --- Version history ----------------------------------------------------
+// v1.0.7: Escape is fixed and backs out; Full screen toggle, Slideshow start/pause and Slideshow stop
 // v1.0.6: The slideshow: Space starts, pauses and resumes it, its page, transitions, texts and details
 // v1.0.5: Play video on Ctrl+Enter, Enter opens in Thumbnails, Thumbnails in the menu, Details first
 // v1.0.4: Play video answers to both Enter keys
@@ -110,12 +111,15 @@ void TestShortcuts::every_action_stands_in_the_table_once_and_once_only()
 
 void TestShortcuts::the_keys_the_window_answers_itself_are_in_it_too()
 {
-    // Zooming in and out, and the key that leaves full screen or quits, are
-    // changed like any others (11.1.4, 10.1.1).
+    // Zooming in and out are changed like any others (11.1.4). **Escape is
+    // nobody's** (10.1.1): no action answers to it to begin with, and the
+    // slideshow stops on S.
     QVERIFY(thereIsSuchAnAction(kActionZoomIn));
     QVERIFY(thereIsSuchAnAction(kActionZoomOut));
-    QVERIFY(thereIsSuchAnAction(kActionLeaveOrQuit));
-    QCOMPARE(theDefaultKeysFor(kActionLeaveOrQuit), QList<QKeySequence>({QKeySequence(Qt::Key_Escape)}));
+    QVERIFY(!thereIsSuchAnAction(QStringLiteral("leave_full_screen_or_quit")));
+    QCOMPARE(theDefaultKeysFor(kActionSlideshowStop), QList<QKeySequence>({QKeySequence(Qt::Key_S)}));
+    for (const KeysOfAnAction &one : theDefaultsOfChapterEleven())
+        QVERIFY(!one.keys.contains(QKeySequence(Qt::Key_Escape)));
 }
 
 void TestShortcuts::keys_are_written_and_read_back_the_same()

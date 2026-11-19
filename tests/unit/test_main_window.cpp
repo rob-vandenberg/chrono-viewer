@@ -80,9 +80,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// test_main_window.cpp 1.0.28
+// test_main_window.cpp 1.0.29
 
 // --- Version history ----------------------------------------------------
+// v1.0.29: Escape is fixed and backs out; Full screen toggle, Slideshow start/pause and Slideshow stop
 // v1.0.28: The picture holds the keyboard focus, so the menu bar never keeps Escape
 // v1.0.27: The slideshow's background color and its four fit modes
 // v1.0.26: Paused, a pause mark stands over the picture, and no words are said
@@ -236,6 +237,8 @@ private slots:
     void the_slideshow_change_gets_its_transition();
     void opening_thumbnails_stops_the_slideshow();
     void the_slideshow_fills_the_screen_as_the_page_says_on_its_background();
+    void escape_backs_out_one_level_at_a_time_and_exits_only_if_the_person_says_so();
+    void s_stops_the_slideshow();
     void escape_reaches_the_window_from_wherever_the_keyboard_is();
     void space_in_thumbnails_with_nothing_selected_starts_at_the_first_picture();
     void the_folder_view_opens_and_closes_and_escape_closes_it_before_full_screen();
@@ -617,7 +620,7 @@ void TestMainWindow::space_starts_the_slideshow_pauses_resumes_it_and_escape_sto
     window.openFromStart(requestFromPaths({folder + QStringLiteral("/a.png")}));
     QTRY_COMPARE(window.folder().count(), 3);
     QTRY_VERIFY(!window.view()->pictureSize().isEmpty());
-    QAction *entry = entryCalled(menuCalled(window, QStringLiteral("View")), QStringLiteral("Slideshow"));
+    QAction *entry = entryCalled(menuCalled(window, QStringLiteral("View")), QStringLiteral("Slideshow start/pause"));
     QVERIFY(entry);
     QVERIFY(!entry->isChecked());
 
@@ -899,6 +902,66 @@ void TestMainWindow::escape_reaches_the_window_from_wherever_the_keyboard_is()
     QVERIFY(!window.theSlideshowIsOn());
 }
 
+void TestMainWindow::escape_backs_out_one_level_at_a_time_and_exits_only_if_the_person_says_so()
+{
+    // **Escape backs out, one level at a time** (10.1.1), by the owner's
+    // word of 20 November 2026: the slideshow, then Thumbnails, then full
+    // screen, and then the program — only while "Use the Esc key to exit
+    // the program" is ticked.
+    const QString folder = aFolderOfThree();
+    Settings settings;
+    settings.setSlideshow(aQuietSlideshow());
+    settings.setEscapeExitsTheProgram(false);
+    MainWindow window(settings);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    window.openFromStart(requestFromPaths({folder + QStringLiteral("/a.png")}));
+    QTRY_COMPARE(window.folder().count(), 3);
+    QTRY_VERIFY(!window.view()->pictureSize().isEmpty());
+    const auto escape = [&window] { QTest::keyClick(window.focusWidget(), Qt::Key_Escape); };
+
+    window.toggleFullScreen(); // full screen of the person's own
+    window.startOrPauseTheSlideshow();
+    QVERIFY(window.theSlideshowIsOn());
+    QVERIFY(window.inFullScreen());
+    escape();
+    QVERIFY(!window.theSlideshowIsOn());
+    QVERIFY(window.inFullScreen());
+
+    window.openTheFolderView();
+    escape();
+    QVERIFY(!window.theFolderViewIsOpen());
+    QVERIFY(window.inFullScreen());
+
+    escape();
+    QVERIFY(!window.inFullScreen());
+
+    // Nothing left to back out of, and the box not ticked: it stays.
+    escape();
+    QVERIFY(window.isVisible());
+
+    // Ticked, Escape exits.
+    settings.setEscapeExitsTheProgram(true);
+    escape();
+    QTRY_VERIFY(!window.isVisible());
+}
+
+void TestMainWindow::s_stops_the_slideshow()
+{
+    const QString folder = aFolderOfThree();
+    Settings settings;
+    settings.setSlideshow(aQuietSlideshow());
+    MainWindow window(settings);
+    window.show();
+    window.openFromStart(requestFromPaths({folder + QStringLiteral("/a.png")}));
+    QTRY_COMPARE(window.folder().count(), 3);
+    QTRY_VERIFY(!window.view()->pictureSize().isEmpty());
+    window.startOrPauseTheSlideshow();
+    QVERIFY(window.theSlideshowIsOn());
+    QTest::keyClick(&window, Qt::Key_S);
+    QVERIFY(!window.theSlideshowIsOn());
+}
+
 void TestMainWindow::opening_thumbnails_stops_the_slideshow()
 {
     const QString folder = aFolderOfThree();
@@ -1007,7 +1070,7 @@ void TestMainWindow::while_the_folder_view_is_open_the_keys_of_the_picture_do_no
     QVERIFY(!action(QStringLiteral("Copy picture"))->isEnabled());
     QVERIFY(!action(QStringLiteral("Turn right"))->isEnabled());
     QVERIFY(action(QStringLiteral("Open picture…"))->isEnabled());
-    QVERIFY(action(QStringLiteral("Full screen"))->isEnabled());
+    QVERIFY(action(QStringLiteral("Full screen toggle"))->isEnabled());
     QVERIFY(action(QStringLiteral("Play video"))->isEnabled());
     QVERIFY(action(QStringLiteral("Thumbnails"))->isEnabled());
 
@@ -2635,7 +2698,7 @@ void TestMainWindow::the_menus_hold_only_entries_whose_actions_exist()
     QCOMPARE(save->shortcut(), QKeySequence(Qt::CTRL | Qt::Key_S));
     QMenu *view = menuCalled(window, QStringLiteral("View"));
     QVERIFY(view);
-    QVERIFY(entryCalled(view, QStringLiteral("Full screen")));
+    QVERIFY(entryCalled(view, QStringLiteral("Full screen toggle")));
 
     // **The strip is built now** (9.10.2), on T, between Slideshow and
     // Thumbnails (6.5.2); the slideshow stands right after Full screen, on
@@ -2646,11 +2709,15 @@ void TestMainWindow::the_menus_hold_only_entries_whose_actions_exist()
     const QList<QAction *> inTheView = view->actions();
     const qsizetype stripAt = inTheView.indexOf(strip);
     QVERIFY(stripAt > 0 && stripAt + 1 < inTheView.size());
-    QAction *slideshow = entryCalled(view, QStringLiteral("Slideshow"));
+    QAction *slideshow = entryCalled(view, QStringLiteral("Slideshow start/pause"));
     QVERIFY(slideshow);
     QCOMPARE(slideshow->shortcut(), QKeySequence(Qt::Key_Space));
-    QCOMPARE(inTheView.at(stripAt - 1), slideshow);
-    QCOMPARE(inTheView.at(stripAt - 2), entryCalled(view, QStringLiteral("Full screen")));
+    QAction *slideshowStop = entryCalled(view, QStringLiteral("Slideshow stop"));
+    QVERIFY(slideshowStop);
+    QCOMPARE(slideshowStop->shortcut(), QKeySequence(Qt::Key_S));
+    QCOMPARE(inTheView.at(stripAt - 1), slideshowStop);
+    QCOMPARE(inTheView.at(stripAt - 2), slideshow);
+    QCOMPARE(inTheView.at(stripAt - 3), entryCalled(view, QStringLiteral("Full screen toggle")));
     QCOMPARE(inTheView.at(stripAt + 1), entryCalled(view, QStringLiteral("Thumbnails")));
     QVERIFY(entryCalled(view, QStringLiteral("Status bar")));
     QVERIFY(entryCalled(view, QStringLiteral("Sort by")));
@@ -2741,8 +2808,8 @@ void TestMainWindow::the_right_click_menu_holds_the_small_list_of_chapter_eleven
                           QStringLiteral("Copy picture"),
                           QStringLiteral("Copy path"),
                           QStringLiteral("Show in file manager"),
-                          QStringLiteral("Full screen"),
-                          QStringLiteral("Slideshow"),
+                          QStringLiteral("Full screen toggle"),
+                          QStringLiteral("Slideshow start/pause"),
                           QStringLiteral("Preferences\u2026")}));
 
     // They are the very same actions the menu bar holds, not copies of them:
@@ -4234,7 +4301,7 @@ void TestMainWindow::f_eleven_enters_and_leaves_full_screen()
 
     QMenu *view = menuCalled(window, QStringLiteral("View"));
     QVERIFY(view);
-    QAction *entry = entryCalled(view, QStringLiteral("Full screen"));
+    QAction *entry = entryCalled(view, QStringLiteral("Full screen toggle"));
     QVERIFY(entry);
     QCOMPARE(entry->shortcut(), QKeySequence(Qt::Key_F11));
     QVERIFY(!entry->isChecked());
@@ -5840,7 +5907,7 @@ void TestMainWindow::a_window_taken_out_of_full_screen_by_the_desktop_gets_its_m
     QVERIFY(!window.view()->fullScreenNow());
     QMenu *view = menuCalled(window, QStringLiteral("View"));
     QVERIFY(view);
-    QAction *entry = entryCalled(view, QStringLiteral("Full screen"));
+    QAction *entry = entryCalled(view, QStringLiteral("Full screen toggle"));
     QVERIFY(entry);
     QVERIFY(!entry->isChecked());
 
@@ -6178,7 +6245,7 @@ void TestMainWindow::the_keys_the_person_set_reach_the_actions()
     // The table of chapter 11 with what they set laid over it (11.1), and
     // the list behind F1 says what the keys really are.
     QMenu *view = menuCalled(window, QStringLiteral("View"));
-    QAction *fullScreen = entryCalled(view, QStringLiteral("Full screen"));
+    QAction *fullScreen = entryCalled(view, QStringLiteral("Full screen toggle"));
     QVERIFY(fullScreen);
     QCOMPARE(fullScreen->shortcut(), QKeySequence(Qt::Key_F5));
 
@@ -6227,18 +6294,26 @@ void TestMainWindow::a_key_the_person_set_for_zooming_is_the_one_that_zooms()
 
 void TestMainWindow::a_key_the_person_set_for_leaving_full_screen_is_the_one_that_leaves_it()
 {
+    // The person's own key for Full screen toggle leaves it, and **an
+    // Escape saved on an action before Escape was fixed is dropped** as the
+    // keys are read (10.1.1): the slideshow's Stop keeps only its S.
     Settings settings;
     TheKeysNow theirs;
-    theirs.append({kActionLeaveOrQuit, {QKeySequence(Qt::Key_Z)}});
+    theirs.append({kActionFullScreen, {QKeySequence(Qt::Key_Z)}});
+    theirs.append({kActionSlideshowStop, {QKeySequence(Qt::Key_S), QKeySequence(Qt::Key_Escape)}});
     settings.setTheKeysTheyHaveSet(theirs);
+    QCOMPARE(theKeysFor(settings.theKeysTheyHaveSet(), kActionSlideshowStop),
+             QList<QKeySequence>({QKeySequence(Qt::Key_S)}));
 
     MainWindow window(settings);
     window.show();
     window.toggleFullScreen();
     QVERIFY(window.inFullScreen());
+    window.activateWindow();
+    QVERIFY(QTest::qWaitForWindowActive(&window));
 
     QTest::keyClick(&window, Qt::Key_Z);
-    QVERIFY2(!window.inFullScreen(), "the key the person set did not leave full screen");
+    QTRY_VERIFY2(!window.inFullScreen(), "the key the person set did not leave full screen");
 }
 
 void TestMainWindow::the_busy_marks_place_is_measured_again_when_the_scale_changes()

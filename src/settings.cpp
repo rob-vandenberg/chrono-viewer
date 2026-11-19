@@ -28,9 +28,10 @@
 #include <QTemporaryFile>
 
 // --- Version ------------------------------------------------------------
-// settings.cpp 1.0.20
+// settings.cpp 1.0.21
 
 // --- Version history ----------------------------------------------------
+// v1.0.21: Escape is fixed and backs out; Full screen toggle, Slideshow start/pause and Slideshow stop
 // v1.0.20: Opacity for the three texts and the pause mark; the fit fields inside a border
 // v1.0.19: The slideshow's background color and its four fit modes
 // v1.0.18: The slideshow: Space starts, pauses and resumes it, its page, transitions, texts and details
@@ -102,6 +103,7 @@ constexpr auto kKeysOfActions = "keys";
 
 constexpr auto kHowManyRecent = "view/how_many_recent_are_kept";
 constexpr auto kLoopImages = "view/loop_images";
+constexpr auto kEscapeExits = "view/escape_exits_the_program";
 constexpr auto kFolderShape = "thumbnails/the_folder_view";
 constexpr auto kShowTheDimensions = "thumbnails/show_the_dimensions";
 constexpr auto kNamesUnderThumbnails = "thumbnails/names_under_the_thumbnails";
@@ -711,7 +713,12 @@ TheKeysNow Settings::theKeysTheyHaveSet() const
     for (const QString &name : names) {
         if (!thereIsSuchAnAction(name))
             continue; // a name from a newer version, or one written by hand (13.8)
-        set.append({name, keysFromWritten(m_settings->value(name).toString())});
+        // **Escape is nobody's** (10.1.1): a key file written before it was
+        // fixed loses it here, so that it is never on an action and fixed
+        // at the same time.
+        QList<QKeySequence> keys = keysFromWritten(m_settings->value(name).toString());
+        keys.removeAll(QKeySequence(Qt::Key_Escape));
+        set.append({name, keys});
     }
     m_settings->endGroup();
 
@@ -777,6 +784,19 @@ void Settings::setHowManyRecentAreKept(int howMany)
     // turning it down takes effect now and not at the next picture.
     const QStringList kept = recentPictures();
     write(QLatin1String(kRecentPictures), theLastOfThem(kept, howMany));
+    m_settings->sync();
+}
+
+bool Settings::escapeExitsTheProgram() const
+{
+    if (!mayRead(QLatin1String(kEscapeExits)))
+        return true;
+    return theAnswerTo(*m_settings, kEscapeExits, true);
+}
+
+void Settings::setEscapeExitsTheProgram(bool exits)
+{
+    write(QLatin1String(kEscapeExits), exits);
     m_settings->sync();
 }
 

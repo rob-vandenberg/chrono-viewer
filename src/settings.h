@@ -36,9 +36,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// settings.h 1.0.16
+// settings.h 1.0.17
 
 // --- Version history ----------------------------------------------------
+// v1.0.17: Escape is fixed and backs out; Full screen toggle, Slideshow start/pause and Slideshow stop
 // v1.0.16: The slideshow: Space starts, pauses and resumes it, its page, transitions, texts and details
 // v1.0.15: Whether the strip under the picture shows
 // v1.0.14: The folder view's shape and columns, and the Thumbnails page
@@ -255,6 +256,11 @@ public:
     // show and the end-of-folder message is never said.
     bool loopImages() const;
     void setLoopImages(bool looping);
+
+    // **"Use the Esc key to exit the program"** (13.3): whether Escape, with
+    // nothing left to back out of, exits (10.1.1). On to begin with.
+    bool escapeExitsTheProgram() const;
+    void setEscapeExitsTheProgram(bool exits);
 
     // --- The folder view and the Thumbnails page (9.0, 13.4) ---
 

@@ -21,9 +21,10 @@
 #include <QHash>
 
 // --- Version ------------------------------------------------------------
-// shortcuts.cpp 1.0.9
+// shortcuts.cpp 1.0.10
 
 // --- Version history ----------------------------------------------------
+// v1.0.10: Escape is fixed and backs out; Full screen toggle, Slideshow start/pause and Slideshow stop
 // v1.0.9: The slideshow: Space starts, pauses and resumes it, its page, transitions, texts and details
 // v1.0.8: Play video on Ctrl+Enter, Enter opens in Thumbnails, Thumbnails in the menu, Details first
 // v1.0.7: The thumbnail strip, on T
@@ -112,7 +113,7 @@ const QVector<KeysOfAnAction> &theKeysChapterElevenLists()
         {kActionThumbnailStrip, {QKeySequence(Qt::Key_T)}},
         {kActionFullScreen, {QKeySequence(Qt::Key_F11)}},
         {kActionSlideshow, {QKeySequence(Qt::Key_Space)}},
-        {kActionLeaveOrQuit, {QKeySequence(Qt::Key_Escape)}},
+        {kActionSlideshowStop, {QKeySequence(Qt::Key_S)}},
         {kActionFolderView, {QKeySequence(Qt::SHIFT | Qt::Key_T)}},
         {kActionStatusBar, {QKeySequence(Qt::CTRL | Qt::Key_I)}},
 

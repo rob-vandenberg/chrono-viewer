@@ -28,9 +28,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// shortcuts_page.cpp 1.0.6
+// shortcuts_page.cpp 1.0.7
 
 // --- Version history ----------------------------------------------------
+// v1.0.7: Escape is fixed and backs out; Full screen toggle, Slideshow start/pause and Slideshow stop
 // v1.0.6: Several keys of one action stand one under the other
 // v1.0.5: The rows are said again in the language just chosen
 // v1.0.4: The words of the page as the owner asked for them
@@ -74,11 +75,12 @@ CatchAKey::CatchAKey(const QString &forThisAction, QWidget *parent)
     says->setFocusPolicy(Qt::NoFocus);
     oneUnderTheOther->addWidget(says);
 
-    // **Escape is a key like any other here**, so this box cannot be closed
-    // with it: there is a button for that, and it is pressed with the
-    // mouse.
+    // **Escape cancels this box and is never caught** (10.1.1), by the
+    // owner's word of 20 November 2026: it backs out everywhere in the
+    // program and is nobody's to set, and a person who presses it here sees
+    // exactly that.
     //
-    // **And the button never takes the keyboard.** A button that had the
+    // **The button never takes the keyboard.** A button that had the
     // focus would answer Space and Return itself, and those keys would
     // then be the two keys in the program a person could not set — Space,
     // which chapter 11 gives to Next picture, among them. Tab would move
@@ -108,6 +110,11 @@ void CatchAKey::keyPressEvent(QKeyEvent *event)
     if (itIsOnlyAModifier(event->key())) {
         event->accept();
         return; // nothing has been pressed yet
+    }
+    if (event->key() == Qt::Key_Escape) {
+        event->accept();
+        reject();
+        return;
     }
 
     // **Stored as the table of chapter 11 holds it** (`theKeyAsTheTableHoldsIt`):
@@ -208,6 +215,18 @@ void ShortcutsPage::buildTheRows()
         showTheKeysOf(one.action);
         ++row;
     }
+
+    // **Escape stands on a line of its own, fixed** (10.1.1): what it does,
+    // and no way to change it or take it off.
+    auto *escapeSays = new QLabel(tr("Back out: stop the slideshow, close Thumbnails, leave full screen"), this);
+    escapeSays->setObjectName(QStringLiteral("what_escape_does"));
+    escapeSays->setTextFormat(Qt::PlainText);
+    escapeSays->setWordWrap(true);
+    m_rows->addWidget(escapeSays, row, 0, Qt::AlignTop);
+    auto *escapeKey = new QLabel(QKeySequence(Qt::Key_Escape).toString(QKeySequence::NativeText), this);
+    escapeKey->setObjectName(QStringLiteral("the_escape_key"));
+    escapeKey->setTextFormat(Qt::PlainText);
+    m_rows->addWidget(escapeKey, row, 1, Qt::AlignTop);
 }
 
 void ShortcutsPage::showTheKeysOf(const QString &action)

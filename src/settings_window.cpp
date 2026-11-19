@@ -63,9 +63,10 @@
 #include <QtConcurrent>
 
 // --- Version ------------------------------------------------------------
-// settings_window.cpp 1.0.15
+// settings_window.cpp 1.0.16
 
 // --- Version history ----------------------------------------------------
+// v1.0.16: Escape is fixed and backs out; Full screen toggle, Slideshow start/pause and Slideshow stop
 // v1.0.15: The slideshow: Space starts, pauses and resumes it, its page, transitions, texts and details
 // v1.0.14: Large icons first again; the pickers open in Details, then as left; the settings row says Thumbnails
 // v1.0.13: Play video on Ctrl+Enter, Enter opens in Thumbnails, Thumbnails in the menu, Details first
@@ -653,8 +654,14 @@ QWidget *SettingsWindow::theGeneralPage()
     said(m_loopImages, QT_TR_NOOP("Loop images"));
     m_loopImages->setObjectName(QStringLiteral("loop_images"));
 
+    // **Escape, with nothing left to back out of, exits** — or not, as the
+    // person says (10.1.1), by the owner's word of 20 November 2026.
+    m_escapeExits = new QCheckBox(page);
+    said(m_escapeExits, QT_TR_NOOP("Use the Esc key to exit the program"));
+    m_escapeExits->setObjectName(QStringLiteral("escape_exits_the_program"));
+
     for (QCheckBox *one : {m_stepByTheEdges, m_loopImages, m_rememberTheWindow,
-                           m_showTheStatusBar, m_theWheelZooms})
+                           m_showTheStatusBar, m_theWheelZooms, m_escapeExits})
         oneUnderTheOther->addWidget(one);
 
     // **The number stands in the sentence, where the word ten stood**:
@@ -734,6 +741,7 @@ void SettingsWindow::showTheGeneralPage()
     m_recentSaysTheRest->setEnabled(m_settings.keepTheRecentPictures());
     m_loopImages->setChecked(m_settings.loopImages());
     m_theWheelZooms->setChecked(m_settings.theWheelZooms());
+    m_escapeExits->setChecked(m_settings.escapeExitsTheProgram());
 }
 
 void SettingsWindow::writeTheGeneralPage()
@@ -752,6 +760,7 @@ void SettingsWindow::writeTheGeneralPage()
     m_settings.setHowManyRecentAreKept(m_howManyRecent->value());
     m_settings.setLoopImages(m_loopImages->isChecked());
     m_settings.setTheWheelZooms(m_theWheelZooms->isChecked());
+    m_settings.setEscapeExitsTheProgram(m_escapeExits->isChecked());
 }
 
 void SettingsWindow::putTheGeneralPageBack()
@@ -780,6 +789,7 @@ void SettingsWindow::putTheGeneralPageBack()
     m_recentSaysTheRest->setEnabled(true);
     m_loopImages->setChecked(false);
     m_theWheelZooms->setChecked(true);
+    m_escapeExits->setChecked(true);
 }
 
 void SettingsWindow::themeAsChosen()

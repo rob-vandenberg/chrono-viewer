@@ -25,9 +25,10 @@
 #include <QVector>
 
 // --- Version ------------------------------------------------------------
-// shortcuts.h 1.0.7
+// shortcuts.h 1.0.8
 
 // --- Version history ----------------------------------------------------
+// v1.0.8: Escape is fixed and backs out; Full screen toggle, Slideshow start/pause and Slideshow stop
 // v1.0.7: The slideshow: Space starts, pauses and resumes it, its page, transitions, texts and details
 // v1.0.6: The thumbnail strip, on T
 // v1.0.5: The folder view, on Shift+T
@@ -77,7 +78,6 @@ constexpr auto kActionGoTo = QLatin1String("go_to");
 constexpr auto kActionStatusBar = QLatin1String("status_bar");
 constexpr auto kActionPlayVideo = QLatin1String("play_video");
 constexpr auto kActionFullScreen = QLatin1String("full_screen");
-constexpr auto kActionLeaveOrQuit = QLatin1String("leave_full_screen_or_quit");
 constexpr auto kActionShowInFileManager = QLatin1String("show_in_file_manager");
 constexpr auto kActionCopyPicture = QLatin1String("copy_picture");
 constexpr auto kActionCopyPath = QLatin1String("copy_path");
@@ -89,6 +89,7 @@ constexpr auto kActionSaveTheRotation = QLatin1String("save_the_rotation");
 constexpr auto kActionFolderView = QLatin1String("folder_view");
 constexpr auto kActionThumbnailStrip = QLatin1String("thumbnail_strip");
 constexpr auto kActionSlideshow = QLatin1String("slideshow");
+constexpr auto kActionSlideshowStop = QLatin1String("slideshow_stop");
 
 // **The same physical key, on this keyboard** (7.3.1). The key that gives a
 // plus with Shift is the Equal key, and the one that gives a minus with

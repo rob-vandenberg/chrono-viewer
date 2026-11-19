@@ -94,9 +94,10 @@
 #include <QWindow>
 
 // --- Version ------------------------------------------------------------
-// main_window.cpp 1.0.39
+// main_window.cpp 1.0.40
 
 // --- Version history ----------------------------------------------------
+// v1.0.40: Escape is fixed and backs out; Full screen toggle, Slideshow start/pause and Slideshow stop
 // v1.0.39: The picture holds the keyboard focus, so the menu bar never keeps Escape
 // v1.0.38: The slideshow's background color and its four fit modes
 // v1.0.37: Paused, a pause mark stands over the picture, and no words are said
@@ -733,16 +734,21 @@ void MainWindow::makeTheActions()
 
     // Full screen (chapter 10). The entry is checkable, so that the menu
     // says which it is, as the status bar entry does (6.4, G-2).
-    QAction *fullScreen = add(kActionFullScreen, QT_TR_NOOP("Full screen"),
+    QAction *fullScreen = add(kActionFullScreen, QT_TR_NOOP("Full screen toggle"),
                               &MainWindow::toggleFullScreen);
     fullScreen->setCheckable(true);
     fullScreen->setChecked(false);
 
     // **The slideshow** (10.7), on Space, shown as on while it runs or is
     // paused.
-    QAction *slideshow = add(kActionSlideshow, QT_TR_NOOP("Slideshow"), &MainWindow::startOrPauseTheSlideshow);
+    QAction *slideshow =
+        add(kActionSlideshow, QT_TR_NOOP("Slideshow start/pause"), &MainWindow::startOrPauseTheSlideshow);
     slideshow->setCheckable(true);
     slideshow->setChecked(false);
+
+    // **Stopping it has an action of its own** (10.7.3), by the owner's word
+    // of 20 November 2026: S, and the person's to change.
+    add(kActionSlideshowStop, QT_TR_NOOP("Slideshow stop"), &MainWindow::stopTheSlideshow);
 
     // **The folder view** (9.1), on Shift+T, and shown as on or off in the
     // menu as full screen is.
@@ -780,11 +786,9 @@ void MainWindow::makeTheActions()
 
     add(kActionQuit, QT_TR_NOOP("Quit"), &MainWindow::closeThisWindow);
 
-    // **Escape is not an action**, because it does one thing at a time: in
-    // full screen it leaves full screen, and outside it quits (10.1.1).
-    // Both are the person's to change, so its key stands in the same store
-    // as every other and is answered in the window's own key handler, which
-    // knows which of the two the moment asks for (11.1.4).
+    // **Escape is not an action, and nobody's to set** (10.1.1): it backs
+    // out one level at a time, and is answered in the window's own key
+    // handler.
 
     repeating(add(kActionTenPicturesOn, QT_TR_NOOP("Ten pictures forward"), &MainWindow::tenPicturesOn));
     repeating(add(kActionTenPicturesBack, QT_TR_NOOP("Ten pictures back"), &MainWindow::tenPicturesBack));
@@ -892,6 +896,7 @@ void MainWindow::makeTheMenus()
     view->addSeparator();
     view->addAction(anAction(kActionFullScreen));
     view->addAction(anAction(kActionSlideshow));
+    view->addAction(anAction(kActionSlideshowStop));
     view->addAction(anAction(kActionThumbnailStrip));
     view->addAction(anAction(kActionFolderView));
     view->addSeparator();
@@ -1332,21 +1337,22 @@ void MainWindow::keyPressEvent(QKeyEvent *event)
     // (7.11.6.1).
     m_view->dropAWaitingClick();
 
-    // **The key of 10.1.1 does one thing at a time.** A dialog that is open
-    // closes itself, and never reaches this window; then the folder view
-    // closes; then full screen is left — and outside full screen it quits,
-    // which is the owner's own choice of 16 November 2026.
-    // The key itself is the person's, like every other (11.1.4).
-    if (!event->isAutoRepeat() && theEventIsOneOfThese(theKeysFor(m_keys, kActionLeaveOrQuit), event)) {
-        // **A slideshow is stopped first, and that is all this press does**
-        // (10.7.3): a second press leaves full screen or quits.
+    // **Escape backs out, one level at a time, and is nobody's to set**
+    // (10.1.1), by the owner's word of 20 November 2026: one key may belong
+    // to one action only (11.1.2), and Escape is the one key that has to do
+    // four things. A dialog that is open closes itself and never reaches this
+    // window; then a slideshow stops; then the folder view closes; then full
+    // screen is left; and with nothing left to back out of it exits the
+    // program, if the person's setting says so (13.3).
+    if (!event->isAutoRepeat() && event->key() == Qt::Key_Escape
+        && theOnesThatMatter(event->modifiers()) == Qt::NoModifier) {
         if (theSlideshowIsOn())
             stopTheSlideshow();
         else if (theFolderViewIsOpen())
             closeTheFolderView();
         else if (inFullScreen())
             leaveFullScreen();
-        else
+        else if (m_settings.escapeExitsTheProgram())
             close();
         event->accept();
         return;
@@ -3733,7 +3739,6 @@ QHash<QString, QString> MainWindow::theWordsOfTheActions() const
     // (D-007), so they are named here, in the words the list behind F1 uses.
     words.insert(kActionZoomIn, tr("Zoom in"));
     words.insert(kActionZoomOut, tr("Zoom out"));
-    words.insert(kActionLeaveOrQuit, tr("Leave full screen, or quit"));
 
     return words;
 }

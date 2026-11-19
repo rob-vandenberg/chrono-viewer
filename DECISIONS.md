@@ -3,7 +3,7 @@
 Every design decision of Chrono Viewer, one short file each in `decisions/`. A decision is written down only after
 the owner approved it with a Proceed (OR-13).
 
-Thirty-three decisions have been taken: how the Linux release is built, before any code; how the skeleton is put
+Thirty-four decisions have been taken: how the Linux release is built, before any code; how the skeleton is put
 together; how the program's words reach a translator; how the program speaks to the person; how the folder is held
 and pictures read ahead; how the view holds what it is showing; how the window's actions, menus and theme are held;
 that the program handles no odd situations at all; how the program knows a settings write worked; what came
@@ -55,6 +55,7 @@ description of the data behind a sheet, named below.
 | [D-032](decisions/D-032.md) | **A picker never opens in the program's own folder**: with no folder known, Windows' Pictures folder, and the home folder on Linux, always named by the program |
 | [D-033](decisions/D-033.md) | **The slideshow**: Space starts, pauses and resumes it, Escape stops it; its own page with twelve transitions and three texts over the picture, and the picture details read by a reader of our own |
 | [D-034](decisions/D-034.md) | **Several keys of one action, one under the other**, every cross in one column and the [ + ] on the first line |
+| [D-035](decisions/D-035.md) | **Escape is fixed**: it backs out one level at a time and exits only if the person ticks it; Full screen toggle, Slideshow start/pause and Slideshow stop are actions of their own |
 
 One description stands outside this table, in the project's private folder: **D-001**, the complete shape of the data
 a thumbnail sheet carries behind its picture. It is **private and never in this repository** (OR-7), because it names

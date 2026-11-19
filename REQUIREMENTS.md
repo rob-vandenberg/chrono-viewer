@@ -532,7 +532,7 @@ the person's own Pictures folder, as Windows names it, and elsewhere in the home
    the view it was last left in (the owner's words of 19 November 2026).
 
 6.5.2 **View**: Zoom in (Plus), Zoom out (Minus), Actual size (Ctrl+1), Fit to window (Ctrl+2), Reset (Ctrl+0),
-Turn right (R), Turn left (Shift+R), Full screen (F11), Slideshow (Space), Thumbnail strip (T), Thumbnails (Shift+T), then the four
+Turn right (R), Turn left (Shift+R), Full screen toggle (F11), Slideshow start/pause (Space), Slideshow stop (S), Thumbnail strip (T), Thumbnails (Shift+T), then the four
 views — Large icons, Medium icons, Small icons, Details (9.0.1) — then Sort by: Name, Date modified, Type, Size,
 Dimensions when that column is on (9.0.4), and Ascending or Descending (8.2); and Status bar (Ctrl+I).
 
@@ -1229,7 +1229,11 @@ first, from the same cache as the folder view — and the picture is never made 
 on a part of a sheet that is not a thumbnail, also enters and leaves it (chapter 12.2.2).
 
 10.1.1 **Escape does one thing at a time, in this order**: a dialog that is open closes; otherwise a slideshow
-stops (10.7.3); otherwise the folder view closes; otherwise full screen is left; otherwise nothing happens. Escape never quits the program.
+stops (10.7.3); otherwise the folder view closes; otherwise full screen is left; otherwise, **if "Use the Esc key to
+exit the program" is ticked** (13.3), the program exits. **Escape is fixed and nobody's to set**, by the owner's word
+of 20 November 2026: one key belongs to one action only (11.1.2), and Escape is the one key that backs out of
+everything, even where another key does the same (F11, Shift+T). It is on no action of the Keyboard shortcuts page;
+the page shows it on a line of its own, and the box that waits for a new key is cancelled by it (13.5.5).
 
 10.2 Full screen uses the monitor the window is on, covers it completely, and shows the picture on a black
 background.
@@ -1261,8 +1265,8 @@ awake — **except during a slideshow** whose setting asks for it (10.7.6), and 
 
 10.7 **The slideshow**, by the owner's word of 19 November 2026. Its settings are the Slideshow page (13.4.1).
 
-10.7.1 **Space starts it** (the key is the person's to change, 11.1), and so does View > Slideshow and the entry in
-the right-click menu. It starts from the picture on the screen and goes through the folder in the order being used
+10.7.1 **Space starts it** (the key is the person's to change, 11.1), and so does View > Slideshow start/pause and
+the entry in the right-click menu. It starts from the picture on the screen and goes through the folder in the order being used
 (8.2), sub-folders included where the folder was opened with them (8.1.1). With no picture open it says so (6.5.8).
 **In Thumbnails view the same key opens the picture selected there** and starts from it (9.4.5); with nothing
 selected it starts at the first picture of the folder, in the order being used.
@@ -1275,8 +1279,9 @@ slideshow resumes or stops. **Its opacity** is a setting of its own, 100% to beg
 here, and lower it is the whole mark that grows fainter, bars and all. Nothing is said in words when it pauses or resumes.
 
 10.7.3 **Escape stops it**, and does nothing else: it never leaves full screen by itself and never quits at the same
-press. The window goes back to how it was before the slideshow started (10.5), and a second Escape then does what
-10.1.1 says. Opening Thumbnails, Open picture or Open folder also stops it.
+press. **Slideshow stop**, on S to begin with and the person's to change, stops it too. The window goes back to how
+it was before the slideshow started (10.5), and a second Escape then does what 10.1.1 says. Opening Thumbnails, Open
+picture or Open folder also stops it.
 
 10.7.4 **Each picture stands for the time per slide**, counted from the moment it is on the screen. The next one is
 read ahead (8.6), so the change comes on time; where it is not ready yet, the picture on the screen stays until it
@@ -1348,6 +1353,7 @@ few keys of its own while it is open, and only those (9.4.5); the strip answers 
 |---|---|
 | Right | Next picture |
 | Space | The slideshow: start it, and while it runs pause and resume it (10.7) |
+| S | Stop the slideshow (10.7.3) |
 | Left, Backspace | Previous picture |
 | Page down | Ten pictures on |
 | Page up | Ten pictures back |
@@ -1366,7 +1372,7 @@ few keys of its own while it is open, and only those (9.4.5); the strip answers 
 | Shift+R | Turn it a quarter to the left |
 | T | The thumbnail strip on and off (9.10.2) |
 | F11 | Full screen on and off |
-| Escape | One thing at a time, in the order of 10.1.1; first of all it stops a slideshow (10.7.3) |
+| Escape | Fixed, not to be set: one thing at a time, in the order of 10.1.1; first of all it stops a slideshow (10.7.3) |
 | Shift+T | Thumbnails, the folder view, on and off (9.1) |
 | Ctrl+I | The status bar on and off |
 | Ctrl+O | Open a picture |
@@ -1394,7 +1400,7 @@ there is a Help for it to open.
 | Ctrl+wheel | Whichever of those two the wheel is not doing |
 | Ctrl+wheel in the folder view | Steps through the four views (9.0.1) |
 | The back and forward buttons of a mouse that has them | Previous and next picture |
-| Right-click | A small menu: Open picture…, Copy picture, Copy path, Show in file manager, Full screen, Slideshow, Preferences… |
+| Right-click | A small menu: Open picture…, Copy picture, Copy path, Show in file manager, Full screen toggle, Slideshow start/pause, Preferences… |
 
 11.1 **Every key in this table can be changed by the person.** The table above is what the program starts with, not
 what it is stuck with. F1 shows the keys **as they are now**, built from the program's own actions, so it can never
@@ -1906,6 +1912,7 @@ environment the program is started in. Nothing else uses it, and a person never 
 | Show the status bar, with the key that does it named in brackets after the words, as the person has set it; with no key, no brackets | on |
 | **Keep the last [ 10 ] pictures in File > Recent**: the tick box, then a number picker with up and down arrows standing where the number belongs in that sentence, then the rest of the sentence, and a **Clear list** button at the end of the row. From none at all to ninety-nine. Turned off, nothing is added any more and File > Recent is empty and greyed; the number is then dead. Turning the number down cuts the list the person already has at once | on, ten |
 | Mouse wheel zooms (off = Mouse wheel navigates) | on |
+| Use the Esc key to exit the program (10.1.1) | on |
 
 13.4 **Page: Thumbnails**
 
@@ -2006,6 +2013,9 @@ under the other**, each with its cross after it, every cross on the page in one 
 action's first line, by the owner's word of 19 November 2026.
 
 13.5.5.2 A key already taken is answered as 11.1.2 says, and an action may be left with no keys at all (11.1.3).
+
+13.5.5.2.1 **Escape stands on a line of its own**, after every action: what it does, and the key, with no cross
+and no [ + ]. It cannot be set (10.1.1); pressed in the box that waits for a new key, it cancels the box.
 
 13.5.5.3 **Restore defaults on this page puts every key back** to what chapter 11 lists, and says that it did
 (13.7).

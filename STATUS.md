@@ -2,6 +2,11 @@
 
 ## Now
 
+**Version 1.1.57** (`decisions/D-035.md`): **Escape is fixed and backs out one level at a time** — the slideshow,
+Thumbnails, full screen, and the program only if "Use the Esc key to exit the program" is ticked. "Leave full screen,
+or quit" is gone; the actions are Full screen toggle, Slideshow start/pause and the new **Slideshow stop** (S).
+`REQUIREMENTS.md` 6.5.2, 10.1.1, 10.7, chapter 11, 13.3 and 13.5.5.2.1.
+
 **Version 1.1.56** (`decisions/D-034.md`): on the Keyboard shortcuts page, **an action with several keys has them
 one under the other**, every cross in one column and the [ + ] on the first line. `REQUIREMENTS.md` 13.5.5.1.
 

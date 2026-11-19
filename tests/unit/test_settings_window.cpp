@@ -50,9 +50,10 @@
 #include <QImage>
 
 // --- Version ------------------------------------------------------------
-// test_settings_window.cpp 1.0.19
+// test_settings_window.cpp 1.0.20
 
 // --- Version history ----------------------------------------------------
+// v1.0.20: Escape is fixed and backs out; Full screen toggle, Slideshow start/pause and Slideshow stop
 // v1.0.19: Several keys of one action stand one under the other
 // v1.0.18: Opacity for the three texts and the pause mark; the fit fields inside a border
 // v1.0.17: The slideshow's background color and its four fit modes
@@ -1537,6 +1538,41 @@ private slots:
         // And the keys arrive as keys: Space is caught like any other.
         QTest::keyClick(&catching, Qt::Key_Space);
         QCOMPARE(catching.theKey(), QKeySequence(Qt::Key_Space));
+
+        // **Escape cancels the box and is never caught** (10.1.1).
+        CatchAKey another(QStringLiteral("Slideshow stop"), nullptr);
+        another.show();
+        QTest::keyClick(&another, Qt::Key_Escape);
+        QCOMPARE(another.result(), int(QDialog::Rejected));
+        QVERIFY(another.theKey().isEmpty());
+    }
+
+    void escape_is_on_the_keys_page_fixed_and_exiting_on_it_is_a_general_setting()
+    {
+        // **Escape stands on a line of its own, with no cross and no +**,
+        // and "Use the Esc key to exit the program" is on General, ticked to
+        // begin with (10.1.1, 13.3).
+        Settings settings;
+        QVERIFY(settings.escapeExitsTheProgram());
+        SettingsWindow window(settings, someWords());
+        auto *says = window.findChild<QLabel *>(QStringLiteral("what_escape_does"));
+        auto *key = window.findChild<QLabel *>(QStringLiteral("the_escape_key"));
+        QVERIFY(says && key);
+        QCOMPARE(key->text(), QKeySequence(Qt::Key_Escape).toString(QKeySequence::NativeText));
+        QVERIFY(!window.findChild<QWidget *>(QStringLiteral("the_keys_of_leave_full_screen_or_quit")));
+
+        auto *exits = theOne<QCheckBox>(&window, "escape_exits_the_program");
+        QCOMPARE(exits->text(), QStringLiteral("Use the Esc key to exit the program"));
+        QVERIFY(exits->isChecked());
+        exits->setChecked(false);
+        window.accept();
+        QVERIFY(!settings.escapeExitsTheProgram());
+
+        SettingsWindow again(settings, someWords());
+        again.showThisPage(again.thePages().indexOf(QStringLiteral("General")));
+        again.restoreTheDefaultsOfThePageShown();
+        again.accept();
+        QVERIFY(settings.escapeExitsTheProgram());
     }
 
     void the_command_windows_is_given_holds_its_own_place_marker_for_the_file()

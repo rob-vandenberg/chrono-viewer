@@ -33,9 +33,10 @@
 #include <QVector>
 
 // --- Version ------------------------------------------------------------
-// settings_window.h 1.0.9
+// settings_window.h 1.0.10
 
 // --- Version history ----------------------------------------------------
+// v1.0.10: Escape is fixed and backs out; Full screen toggle, Slideshow start/pause and Slideshow stop
 // v1.0.9: The slideshow: Space starts, pauses and resumes it, its page, transitions, texts and details
 // v1.0.8: The Thumbnails page (13.4)
 // v1.0.7: A language chosen takes effect at once, and Cancel puts the one before back
@@ -292,6 +293,7 @@ private:
     bool m_itHasBeenFittedOnce = false;
     bool m_itWasPutBack = false;
     QCheckBox *m_loopImages = nullptr;
+    QCheckBox *m_escapeExits = nullptr;
     QSpinBox *m_howManyRecent = nullptr;
 
     TheVideosHere m_found;
