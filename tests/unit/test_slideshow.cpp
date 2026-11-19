@@ -28,9 +28,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_slideshow.cpp 1.0.3
+// test_slideshow.cpp 1.0.4
 
 // --- Version history ----------------------------------------------------
+// v1.0.4: Opacity for the three texts and the pause mark; the fit fields inside a border
 // v1.0.3: An Intelligent slide with bars above and below stands in the middle
 // v1.0.2: The slideshow's background color and its four fit modes
 // v1.0.1: Paused, a pause mark stands over the picture, and no words are said
@@ -76,6 +77,7 @@ private slots:
     void the_screen_is_held_awake_and_let_go();
     void the_pause_mark_stands_centred_at_two_thirds_while_paused();
     void cover_contain_and_fill_stand_as_the_card_has_them();
+    void a_text_and_the_pause_mark_are_drawn_at_their_opacity();
     void intelligent_splits_zoom_and_stretch_evenly_where_it_can();
     void intelligent_falls_back_to_contain_where_a_bar_would_stay();
 };
@@ -339,6 +341,88 @@ SlideFit aFit(FitMode mode)
 }
 
 } // namespace
+
+void TestSlideshow::a_text_and_the_pause_mark_are_drawn_at_their_opacity()
+{
+    // **An opacity covers the whole text, and the whole pause mark**
+    // (10.7.2, 10.7.8): at 50% a white letter on black is half white, and
+    // the pause mark's black bar on red is half red.
+    SlideshowTexts texts;
+    texts.resize(600, 400);
+    SlideshowSettings settings;
+    settings.fileName.shown = true;
+    settings.fileName.corner = Corner::TopLeft;
+    settings.fileName.pointSize = 40;
+    settings.fileName.weight = QFont::Black;
+    settings.fileName.shadow = false;
+    texts.setTheWords(SlideshowTexts::Which::FileName, QStringLiteral("MMMM"));
+
+    const auto theBrightest = [&](int opacity) {
+        settings.fileName.opacity = opacity;
+        texts.setTheLooks(settings);
+        QImage drawn(600, 400, QImage::Format_RGB32);
+        drawn.fill(Qt::black);
+        texts.render(&drawn, QPoint(), QRegion(), QWidget::RenderFlags());
+        const QRect where = texts.whereItStands(SlideshowTexts::Which::FileName);
+        int brightest = 0;
+        for (int y = where.top(); y <= where.bottom(); ++y) {
+            for (int x = where.left(); x <= where.right(); ++x)
+                brightest = qMax(brightest, qRed(drawn.pixel(x, y)));
+        }
+        return brightest;
+    };
+    QCOMPARE(theBrightest(100), 255);
+
+    // **A fainter text keeps its shape**: at 144 points with its shadow and
+    // outline, what is drawn at 50% reaches as far as at 100% on every side;
+    // a layer too small would cut the shadow off straight.
+    settings.fileName.pointSize = 144;
+    settings.fileName.shadow = true;
+    settings.fileName.outline = true;
+    texts.resize(1400, 400);
+    texts.setTheWords(SlideshowTexts::Which::FileName, QStringLiteral("MW"));
+    const auto reaches = [&](int opacity) {
+        settings.fileName.opacity = opacity;
+        texts.setTheLooks(settings);
+        QImage drawn(1400, 400, QImage::Format_RGB32);
+        drawn.fill(Qt::red);
+        texts.render(&drawn, QPoint(), QRegion(), QWidget::RenderFlags());
+        QRect reached;
+        for (int y = 0; y < drawn.height(); ++y) {
+            for (int x = 0; x < drawn.width(); ++x) {
+                const QColor here(drawn.pixel(x, y));
+                if (qAbs(here.red() - 255) + here.green() + here.blue() > 24)
+                    reached |= QRect(x, y, 1, 1);
+            }
+        }
+        return reached;
+    };
+    const QRect atFull = reaches(100);
+    const QRect atHalf = reaches(50);
+    QVERIFY(qAbs(atFull.left() - atHalf.left()) <= 1 && qAbs(atFull.top() - atHalf.top()) <= 1);
+    QVERIFY(qAbs(atFull.right() - atHalf.right()) <= 1 && qAbs(atFull.bottom() - atHalf.bottom()) <= 1);
+    settings.fileName.pointSize = 40;
+    settings.fileName.shadow = false;
+    settings.fileName.outline = false;
+    texts.resize(600, 400);
+    texts.setTheWords(SlideshowTexts::Which::FileName, QStringLiteral("MMMM"));
+    QVERIFY(qAbs(theBrightest(50) - 128) <= 2);
+    QCOMPARE(theBrightest(0), 0);
+
+    const auto theBar = [&](int opacity) {
+        settings.pauseMarkOpacity = opacity;
+        texts.setTheLooks(settings);
+        texts.setPaused(true);
+        QImage drawn(600, 400, QImage::Format_RGB32);
+        drawn.fill(Qt::red);
+        texts.render(&drawn, QPoint(), QRegion(), QWidget::RenderFlags());
+        const QRect mark = texts.whereThePauseMarkStands();
+        return QColor(drawn.pixel(mark.center().x() - 15, mark.center().y()));
+    };
+    QCOMPARE(theBar(100), QColor(Qt::black));
+    const QColor half = theBar(50);
+    QVERIFY(qAbs(half.red() - 128) <= 2 && half.green() == 0 && half.blue() == 0);
+}
 
 void TestSlideshow::cover_contain_and_fill_stand_as_the_card_has_them()
 {

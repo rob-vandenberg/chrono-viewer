@@ -17,12 +17,13 @@
 
 cmake_minimum_required(VERSION 3.21)
 
-project(chrono-viewer VERSION 1.1.53 LANGUAGES CXX)
+project(chrono-viewer VERSION 1.1.54 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 1.1.53
+# CMakeLists.txt 1.1.54
 
 # --- Version history ----------------------------------------------------
+# v1.1.54: Opacity for the three texts and the pause mark; the fit fields inside a border
 # v1.1.53: An Intelligent slide with bars above and below stands in the middle
 # v1.1.52: The slideshow's background color and its four fit modes
 # v1.1.51: The largest font size is 144 points

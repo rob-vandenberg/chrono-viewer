@@ -24,9 +24,10 @@
 #include <QString>
 
 // --- Version ------------------------------------------------------------
-// slideshow_settings.h 1.0.2
+// slideshow_settings.h 1.0.3
 
 // --- Version history ----------------------------------------------------
+// v1.0.3: Opacity for the three texts and the pause mark; the fit fields inside a border
 // v1.0.2: The slideshow's background color and its four fit modes
 // v1.0.1: The largest font size is 144 points
 // v1.0.0: Initial release
@@ -77,6 +78,7 @@ struct TextLook
     int weight = 400; // QFont::Normal
     bool shadow = true;
     bool outline = false;
+    int opacity = 100; // percent, the shadow and the outline with it
 
     bool operator==(const TextLook &other) const = default;
 };
@@ -101,6 +103,9 @@ struct SlideshowSettings
     // **How the picture fills the screen, and the color around it**
     // (10.7.9), by the owner's word of 19 November 2026.
     SlideFit fit;
+
+    // How strongly the pause mark is drawn, in percent (10.7.2).
+    int pauseMarkOpacity = 100;
 
     TextLook countdown = theLookToBeginWith(Corner::TopRight);
     TextLook fileName = theLookToBeginWith(Corner::BottomLeft);

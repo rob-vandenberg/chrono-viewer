@@ -1271,7 +1271,8 @@ selected it starts at the first picture of the folder, in the order being used.
 stands still. **While it is paused, a pause mark stands over the picture**, by the owner's word of 19 November 2026:
 a see-through white circle 150 points across — 150 pixels at a desktop scale of 100%, growing with the scale — with
 two black vertical bars, centred across the picture area at two thirds of its height. It goes the moment the
-slideshow resumes or stops. Nothing is said in words when it pauses or resumes.
+slideshow resumes or stops. **Its opacity** is a setting of its own, 100% to begin with: at 100% it is as described
+here, and lower it is the whole mark that grows fainter, bars and all. Nothing is said in words when it pauses or resumes.
 
 10.7.3 **Escape stops it**, and does nothing else: it never leaves full screen by itself and never quits at the same
 press. The window goes back to how it was before the slideshow started (10.5), and a second Escape then does what
@@ -1296,8 +1297,8 @@ Wipe, Zoom in, Zoom out, Dissolve, Circle and Blinds. A transition only blends t
 reads or decodes anything (4.2). Next and Previous pressed by hand change at once.
 
 10.7.8 **Three texts may stand over the picture**, each shown or not, in one of six places (top left, top center,
-top right, bottom left, bottom center, bottom right), each with its own typeface, colour, size, weight, shadow and
-outline. They keep their size at any zoom. The shadow and the outline are black.
+top right, bottom left, bottom center, bottom right), each with its own typeface, colour, size, weight, shadow,
+outline and **opacity** (100% to begin with), which covers the text with its shadow and outline as one. They keep their size at any zoom. The shadow and the outline are black.
 
 10.7.8.1 **The countdown**: the whole seconds left on this picture.
 
@@ -1932,11 +1933,14 @@ environment the program is started in. Nothing else uses it, and a person never 
 | Largest stretch, 0 to 100%, live only while Intelligent is chosen | 20% |
 | Largest gap left, 0 to 50%, live only while Intelligent is chosen | 0% |
 | Crop anchor from the top, 0 to 100%, live only while Intelligent is chosen | 33% |
-| Show the countdown, its place, typeface, colour, size, weight, shadow and outline | off; top right |
-| Show the file name, the same seven | off; bottom left |
-| Show the picture details, the same seven | off; bottom right |
+| Pause mark opacity, 0 to 100% (10.7.2) | 100% |
+| Show the countdown, its place, typeface, colour, size, weight, shadow, outline and opacity | off; top right |
+| Show the file name, the same eight | off; bottom left |
+| Show the picture details, the same eight | off; bottom right |
 
-Each text starts in the program's own typeface, white, 16 points, regular, with a shadow and no outline.
+Each text starts in the program's own typeface, white, 16 points, regular, with a shadow, no outline and an opacity
+of 100%. The fit mode and its four numbers stand together inside a border with no title, and so does the pause
+mark's opacity.
 
 13.5 **Page: Videos**
 

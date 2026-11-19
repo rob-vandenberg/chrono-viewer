@@ -33,9 +33,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// slideshow_page.cpp 1.0.1
+// slideshow_page.cpp 1.0.2
 
 // --- Version history ----------------------------------------------------
+// v1.0.2: Opacity for the three texts and the pause mark; the fit fields inside a border
 // v1.0.1: The slideshow's background color and its four fit modes
 // v1.0.0: Initial release
 
@@ -130,6 +131,13 @@ TextLookBox::TextLookBox(const char *title, const QString &name, QWidget *parent
         anItem(m_weight, weights[at], theWeightsOffered().at(at));
     rows->addRow(aRowCalled(this, QT_TR_NOOP("Weight")), onItsOwn(m_weight));
 
+    // **How strongly it is drawn**, its shadow and outline with it (10.7.8).
+    m_opacity = new QSpinBox(this);
+    m_opacity->setObjectName(name + QStringLiteral("_opacity"));
+    m_opacity->setRange(0, 100);
+    m_opacity->setSuffix(QStringLiteral(" %"));
+    rows->addRow(aRowCalled(this, QT_TR_NOOP("Opacity")), onItsOwn(m_opacity));
+
     m_shadow = new QCheckBox(this);
     m_shadow->setObjectName(name + QStringLiteral("_shadow"));
     said(m_shadow, QT_TR_NOOP("Shadow"));
@@ -161,6 +169,7 @@ void TextLookBox::showTheLook(const TextLook &look)
     choose(m_weight, look.weight);
     m_shadow->setChecked(look.shadow);
     m_outline->setChecked(look.outline);
+    m_opacity->setValue(look.opacity);
     setTheColour(look.colour);
 }
 
@@ -175,6 +184,7 @@ TextLook TextLookBox::theLookNow() const
     look.weight = m_weight->currentData().toInt();
     look.shadow = m_shadow->isChecked();
     look.outline = m_outline->isChecked();
+    look.opacity = m_opacity->value();
     return look;
 }
 
@@ -255,7 +265,13 @@ SlideshowPage::SlideshowPage(QWidget *parent)
     anItem(m_fitMode, QT_TR_NOOP("Fill"), int(FitMode::Fill));
     anItem(m_fitMode, QT_TR_NOOP("Intelligent"), int(FitMode::Intelligent));
     connect(m_fitMode, &QComboBox::currentIndexChanged, this, &SlideshowPage::greyWhatIntelligentAloneUses);
-    rows->addRow(aRowCalled(this, QT_TR_NOOP("Fit mode")), onItsOwn(m_fitMode));
+
+    // **The fit mode and its four numbers stand together inside a border**,
+    // with no title, by the owner's word.
+    auto *fitBox = new QGroupBox(this);
+    fitBox->setObjectName(QStringLiteral("the_fit_box"));
+    auto *fitRows = new QFormLayout(fitBox);
+    fitRows->addRow(aRowCalled(fitBox, QT_TR_NOOP("Fit mode")), onItsOwn(m_fitMode));
 
     const auto aPercentage = [this](const char *name, int most) {
         auto *field = new QSpinBox(this);
@@ -268,11 +284,12 @@ SlideshowPage::SlideshowPage(QWidget *parent)
     m_maxStretch = aPercentage("the_largest_stretch", SlideFit::kMostStretch);
     m_maxGap = aPercentage("the_largest_gap", SlideFit::kMostGap);
     m_anchor = aPercentage("the_crop_anchor", 100);
-    rows->addRow(aRowCalled(this, QT_TR_NOOP("Largest zoom")), onItsOwn(m_maxZoom));
-    rows->addRow(aRowCalled(this, QT_TR_NOOP("Largest stretch")), onItsOwn(m_maxStretch));
-    rows->addRow(aRowCalled(this, QT_TR_NOOP("Largest gap left")), onItsOwn(m_maxGap));
-    rows->addRow(aRowCalled(this, QT_TR_NOOP("Crop anchor from the top")), onItsOwn(m_anchor));
+    fitRows->addRow(aRowCalled(fitBox, QT_TR_NOOP("Largest zoom")), onItsOwn(m_maxZoom));
+    fitRows->addRow(aRowCalled(fitBox, QT_TR_NOOP("Largest stretch")), onItsOwn(m_maxStretch));
+    fitRows->addRow(aRowCalled(fitBox, QT_TR_NOOP("Largest gap left")), onItsOwn(m_maxGap));
+    fitRows->addRow(aRowCalled(fitBox, QT_TR_NOOP("Crop anchor from the top")), onItsOwn(m_anchor));
     oneUnderTheOther->addLayout(rows);
+    oneUnderTheOther->addWidget(fitBox);
     showTheBackground();
 
     m_loop = new QCheckBox(this);
@@ -294,6 +311,15 @@ SlideshowPage::SlideshowPage(QWidget *parent)
     oneUnderTheOther->addWidget(m_countdown);
     oneUnderTheOther->addWidget(m_fileName);
     oneUnderTheOther->addWidget(m_details);
+
+    // **The pause mark's opacity**, in a border of its own with no title
+    // (10.7.2).
+    auto *pauseBox = new QGroupBox(this);
+    pauseBox->setObjectName(QStringLiteral("the_pause_mark_box"));
+    auto *pauseRows = new QFormLayout(pauseBox);
+    m_pauseMarkOpacity = aPercentage("the_pause_mark_opacity", 100);
+    pauseRows->addRow(aRowCalled(pauseBox, QT_TR_NOOP("Pause mark opacity")), onItsOwn(m_pauseMarkOpacity));
+    oneUnderTheOther->addWidget(pauseBox);
     oneUnderTheOther->addStretch(1);
 }
 
@@ -311,6 +337,7 @@ void SlideshowPage::showTheSettings(const SlideshowSettings &settings)
     m_maxStretch->setValue(settings.fit.maxStretch);
     m_maxGap->setValue(settings.fit.maxGap);
     m_anchor->setValue(settings.fit.anchor);
+    m_pauseMarkOpacity->setValue(settings.pauseMarkOpacity);
     greyWhatIntelligentAloneUses();
     m_countdown->showTheLook(settings.countdown);
     m_fileName->showTheLook(settings.fileName);
@@ -332,6 +359,7 @@ SlideshowSettings SlideshowPage::theSettingsNow() const
     now.fit.maxStretch = m_maxStretch->value();
     now.fit.maxGap = m_maxGap->value();
     now.fit.anchor = m_anchor->value();
+    now.pauseMarkOpacity = m_pauseMarkOpacity->value();
     now.countdown = m_countdown->theLookNow();
     now.fileName = m_fileName->theLookNow();
     now.details = m_details->theLookNow();

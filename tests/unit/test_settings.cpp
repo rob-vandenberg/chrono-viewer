@@ -29,9 +29,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_settings.cpp 1.0.19
+// test_settings.cpp 1.0.20
 
 // --- Version history ----------------------------------------------------
+// v1.0.20: Opacity for the three texts and the pause mark; the fit fields inside a border
 // v1.0.19: The slideshow's background color and its four fit modes
 // v1.0.18: The slideshow: Space starts, pauses and resumes it, its page, transitions, texts and details
 // v1.0.17: Large icons first again; the pickers open in Details, then as left; the settings row says Thumbnails
@@ -1368,6 +1369,10 @@ void TestSettings::the_slideshow_page_starts_as_13_4_1_says_and_is_remembered()
     QCOMPARE(first.fit.maxStretch, 20);
     QCOMPARE(first.fit.maxGap, 0);
     QCOMPARE(first.fit.anchor, 33);
+    QCOMPARE(first.countdown.opacity, 100);
+    QCOMPARE(first.fileName.opacity, 100);
+    QCOMPARE(first.details.opacity, 100);
+    QCOMPARE(first.pauseMarkOpacity, 100);
 
     SlideshowSettings chosen;
     chosen.seconds = 42;
@@ -1390,6 +1395,8 @@ void TestSettings::the_slideshow_page_starts_as_13_4_1_says_and_is_remembered()
     chosen.fit.maxGap = 12;
     chosen.fit.anchor = 50;
     chosen.fit.background = QColor(0x20, 0x30, 0x40);
+    chosen.details.opacity = 35;
+    chosen.pauseMarkOpacity = 0;
     settings.setSlideshow(chosen);
     Settings again;
     QVERIFY(again.slideshow() == chosen);
@@ -1414,6 +1421,8 @@ void TestSettings::a_slideshow_setting_no_page_offers_falls_back()
         file.setValue(QStringLiteral("slideshow/max_gap"), 51);
         file.setValue(QStringLiteral("slideshow/anchor"), -1);
         file.setValue(QStringLiteral("slideshow/background"), QStringLiteral("nope"));
+        file.setValue(QStringLiteral("slideshow/countdown/opacity"), 150);
+        file.setValue(QStringLiteral("slideshow/pause_mark_opacity"), QStringLiteral("half"));
     }
     Settings settings;
     const SlideshowSettings read = settings.slideshow();

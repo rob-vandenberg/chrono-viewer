@@ -24,13 +24,16 @@
 #include <QRandomGenerator>
 #include <QRegion>
 #include <QTimer>
+#include <QtMath>
 
 #include <cmath>
+#include <functional>
 
 // --- Version ------------------------------------------------------------
-// slideshow_layers.cpp 1.0.1
+// slideshow_layers.cpp 1.0.2
 
 // --- Version history ----------------------------------------------------
+// v1.0.2: Opacity for the three texts and the pause mark; the fit fields inside a border
 // v1.0.1: Paused, a pause mark stands over the picture, and no words are said
 // v1.0.0: Initial release
 
@@ -384,38 +387,76 @@ void SlideshowTexts::paintEvent(QPaintEvent *)
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing);
 
+    // **An opacity covers the whole of what it is for** (10.7.2, 10.7.8):
+    // the thing is drawn whole on a layer of its own and the layer is laid
+    // on at that opacity, so that a fainter text does not show its own
+    // shadow through its letters, nor the pause mark its circle through its
+    // bars.
+    const qreal ratio = devicePixelRatioF();
+    const auto drawn = [&](const QRectF &area, int percent, qreal reach,
+                           const std::function<void(QPainter &)> &draw) {
+        const qreal opacity = qBound(0, percent, 100) / 100.0;
+        if (opacity <= 0.0)
+            return;
+        if (opacity >= 1.0) {
+            draw(painter);
+            return;
+        }
+        // The layer reaches as far past the thing as its shadow and outline
+        // do, so that a fainter text keeps the shape it has at 100%.
+        const int past = qCeil(reach) + 2;
+        const QRect box = area.toAlignedRect().adjusted(-past, -past, past, past).intersected(rect());
+        if (box.isEmpty())
+            return;
+        QImage layer(box.size() * ratio, QImage::Format_ARGB32_Premultiplied);
+        layer.setDevicePixelRatio(ratio);
+        layer.fill(Qt::transparent);
+        QPainter onTheLayer(&layer);
+        onTheLayer.setRenderHint(QPainter::Antialiasing);
+        onTheLayer.translate(-box.topLeft());
+        draw(onTheLayer);
+        onTheLayer.end();
+        painter.setOpacity(opacity);
+        painter.drawImage(box.topLeft(), layer);
+        painter.setOpacity(1.0);
+    };
+
     // **The pause mark** (10.7.2): see-through white, so the picture still
     // shows through it, and two black bars that do not.
     if (m_paused) {
         const QRectF circle = whereThePauseMarkStands();
-        painter.setPen(Qt::NoPen);
-        painter.setBrush(QColor(255, 255, 255, 178));
-        painter.drawEllipse(circle);
-        const qreal barWide = circle.width() * 0.12;
-        const qreal barHigh = circle.height() * 0.42;
-        const qreal between = circle.width() * 0.10;
-        const qreal top = circle.center().y() - barHigh / 2.0;
-        painter.setBrush(Qt::black);
-        painter.drawRect(QRectF(circle.center().x() - between / 2.0 - barWide, top, barWide, barHigh));
-        painter.drawRect(QRectF(circle.center().x() + between / 2.0, top, barWide, barHigh));
+        drawn(circle, m_settings.pauseMarkOpacity, 0.0, [&](QPainter &on) {
+            on.setPen(Qt::NoPen);
+            on.setBrush(QColor(255, 255, 255, 178));
+            on.drawEllipse(circle);
+            const qreal barWide = circle.width() * 0.12;
+            const qreal barHigh = circle.height() * 0.42;
+            const qreal between = circle.width() * 0.10;
+            const qreal top = circle.center().y() - barHigh / 2.0;
+            on.setBrush(Qt::black);
+            on.drawRect(QRectF(circle.center().x() - between / 2.0 - barWide, top, barWide, barHigh));
+            on.drawRect(QRectF(circle.center().x() + between / 2.0, top, barWide, barHigh));
+        });
     }
     for (const Placed &one : placeThem()) {
         const QFontMetrics metrics(one.font);
         QPainterPath path;
         path.addText(QPointF(one.where.left() + 1, one.where.top() + metrics.ascent()), one.font, one.words);
         const qreal size = one.font.pixelSize() > 0 ? one.font.pixelSize() : metrics.height() * 0.8;
-
-        // **The shadow and the outline are black** (10.7.8), so that white
-        // letters can be read on a white sky and on snow.
-        if (one.look->shadow) {
-            const qreal by = qMax<qreal>(1.0, size / 14.0);
-            painter.fillPath(path.translated(by, by), QColor(0, 0, 0, 170));
-        }
-        if (one.look->outline) {
-            QPen pen(Qt::black, qMax<qreal>(1.5, size / 8.0));
-            pen.setJoinStyle(Qt::RoundJoin);
-            painter.strokePath(path, pen);
-        }
-        painter.fillPath(path, one.look->colour);
+        const qreal shadowBy = qMax<qreal>(1.0, size / 14.0);
+        const qreal outlineWide = qMax<qreal>(1.5, size / 8.0);
+        drawn(QRectF(one.where), one.look->opacity, shadowBy + outlineWide, [&](QPainter &on) {
+            // **The shadow and the outline are black** (10.7.8), so that
+            // white letters can be read on a white sky and on snow.
+            if (one.look->shadow) {
+                on.fillPath(path.translated(shadowBy, shadowBy), QColor(0, 0, 0, 170));
+            }
+            if (one.look->outline) {
+                QPen pen(Qt::black, outlineWide);
+                pen.setJoinStyle(Qt::RoundJoin);
+                on.strokePath(path, pen);
+            }
+            on.fillPath(path, one.look->colour);
+        });
     }
 }

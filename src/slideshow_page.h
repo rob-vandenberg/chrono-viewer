@@ -23,9 +23,10 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// slideshow_page.h 1.0.1
+// slideshow_page.h 1.0.2
 
 // --- Version history ----------------------------------------------------
+// v1.0.2: Opacity for the three texts and the pause mark; the fit fields inside a border
 // v1.0.1: The slideshow's background color and its four fit modes
 // v1.0.0: Initial release
 
@@ -63,6 +64,7 @@ private:
     QComboBox *m_weight = nullptr;
     QCheckBox *m_shadow = nullptr;
     QCheckBox *m_outline = nullptr;
+    QSpinBox *m_opacity = nullptr;
     QColor m_colourChosen = Qt::white;
 };
 
@@ -102,6 +104,7 @@ private:
     QSpinBox *m_maxStretch = nullptr;
     QSpinBox *m_maxGap = nullptr;
     QSpinBox *m_anchor = nullptr;
+    QSpinBox *m_pauseMarkOpacity = nullptr;
     TextLookBox *m_countdown = nullptr;
     TextLookBox *m_fileName = nullptr;
     TextLookBox *m_details = nullptr;

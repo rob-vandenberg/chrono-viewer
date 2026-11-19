@@ -2,6 +2,9 @@
 
 ## Now
 
+**Version 1.1.54**: each of the slideshow's three texts and its pause mark has an **opacity**, 100% to begin with;
+the fit mode and its four numbers stand inside a border. `REQUIREMENTS.md` 10.7.2, 10.7.8 and 13.4.1.
+
 **Version 1.1.53**: an Intelligent slide that leaves bars above and below stands in the middle, with equal bars, by the
 owner's answer to Q109. `REQUIREMENTS.md` 10.7.9.4.
 

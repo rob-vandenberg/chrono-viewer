@@ -49,9 +49,10 @@
 #include <QImage>
 
 // --- Version ------------------------------------------------------------
-// test_settings_window.cpp 1.0.17
+// test_settings_window.cpp 1.0.18
 
 // --- Version history ----------------------------------------------------
+// v1.0.18: Opacity for the three texts and the pause mark; the fit fields inside a border
 // v1.0.17: The slideshow's background color and its four fit modes
 // v1.0.16: The slideshow: Space starts, pauses and resumes it, its page, transitions, texts and details
 // v1.0.15: Large icons first again; the pickers open in Details, then as left; the settings row says Thumbnails
@@ -190,6 +191,21 @@ private slots:
         theOne<QSpinBox>(&window, "the_largest_zoom")->setValue(60);
         theOne<QSpinBox>(&window, "the_crop_anchor")->setValue(50);
         theOne<SlideshowPage>(&window, "the_slideshow_page")->setTheBackground(QColor(Qt::darkBlue));
+
+        // **The fit mode and its four numbers stand inside one border with
+        // no title**, and the pause mark's opacity in one of its own.
+        auto *fitBox = theOne<QGroupBox>(&window, "the_fit_box");
+        QVERIFY(fitBox->title().isEmpty());
+        QVERIFY(fitBox->isAncestorOf(fit));
+        for (const char *name : {"the_largest_zoom", "the_largest_stretch", "the_largest_gap", "the_crop_anchor"})
+            QVERIFY(fitBox->isAncestorOf(theOne<QSpinBox>(&window, name)));
+        QVERIFY(!fitBox->isAncestorOf(theOne<QPushButton>(&window, "the_background")));
+        auto *pauseBox = theOne<QGroupBox>(&window, "the_pause_mark_box");
+        QVERIFY(pauseBox->title().isEmpty());
+        QCOMPARE(theOne<QSpinBox>(&window, "the_pause_mark_opacity")->value(), 100);
+        QCOMPARE(theOne<QSpinBox>(&window, "the_file_name_opacity")->value(), 100);
+        theOne<QSpinBox>(&window, "the_pause_mark_opacity")->setValue(40);
+        theOne<QSpinBox>(&window, "the_file_name_opacity")->setValue(70);
         window.accept();
 
         const SlideshowSettings written = settings.slideshow();
@@ -208,6 +224,8 @@ private slots:
         QCOMPARE(written.fit.maxZoom, 60);
         QCOMPARE(written.fit.anchor, 50);
         QCOMPARE(written.fit.background, QColor(Qt::darkBlue));
+        QCOMPARE(written.pauseMarkOpacity, 40);
+        QCOMPARE(written.fileName.opacity, 70);
 
         SettingsWindow again(settings, someWords());
         again.showThisPage(again.thePages().indexOf(QStringLiteral("Slideshow")));

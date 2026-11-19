@@ -28,9 +28,10 @@
 #include <QTemporaryFile>
 
 // --- Version ------------------------------------------------------------
-// settings.cpp 1.0.19
+// settings.cpp 1.0.20
 
 // --- Version history ----------------------------------------------------
+// v1.0.20: Opacity for the three texts and the pause mark; the fit fields inside a border
 // v1.0.19: The slideshow's background color and its four fit modes
 // v1.0.18: The slideshow: Space starts, pauses and resumes it, its page, transitions, texts and details
 // v1.0.17: Whether the strip under the picture shows
@@ -909,6 +910,8 @@ SlideshowSettings Settings::slideshow() const
         aNumberWithin(value(aSlideshowKey("max_stretch")), 0, SlideFit::kMostStretch, read.fit.maxStretch);
     read.fit.maxGap = aNumberWithin(value(aSlideshowKey("max_gap")), 0, SlideFit::kMostGap, read.fit.maxGap);
     read.fit.anchor = aNumberWithin(value(aSlideshowKey("anchor")), 0, 100, read.fit.anchor);
+    read.pauseMarkOpacity =
+        aNumberWithin(value(aSlideshowKey("pause_mark_opacity")), 0, 100, read.pauseMarkOpacity);
     const QColor background = QColor::fromString(value(aSlideshowKey("background")).toString());
     if (background.isValid())
         read.fit.background = background;
@@ -934,6 +937,7 @@ SlideshowSettings Settings::slideshow() const
             look.weight = weight;
         look.shadow = aYesOrNo(value(aKeyOfAText(text, "shadow")), look.shadow);
         look.outline = aYesOrNo(value(aKeyOfAText(text, "outline")), look.outline);
+        look.opacity = aNumberWithin(value(aKeyOfAText(text, "opacity")), 0, 100, look.opacity);
     }
     return read;
 }
@@ -954,6 +958,7 @@ void Settings::setSlideshow(const SlideshowSettings &slideshow)
     write(aSlideshowKey("max_stretch"), qBound(0, slideshow.fit.maxStretch, int(SlideFit::kMostStretch)));
     write(aSlideshowKey("max_gap"), qBound(0, slideshow.fit.maxGap, int(SlideFit::kMostGap)));
     write(aSlideshowKey("anchor"), qBound(0, slideshow.fit.anchor, 100));
+    write(aSlideshowKey("pause_mark_opacity"), qBound(0, slideshow.pauseMarkOpacity, 100));
     write(aSlideshowKey("background"), slideshow.fit.background.name(QColor::HexRgb));
 
     const TextLook *const looks[] = {&slideshow.countdown, &slideshow.fileName, &slideshow.details};
@@ -969,6 +974,7 @@ void Settings::setSlideshow(const SlideshowSettings &slideshow)
         write(aKeyOfAText(text, "weight"), look.weight);
         write(aKeyOfAText(text, "shadow"), look.shadow);
         write(aKeyOfAText(text, "outline"), look.outline);
+        write(aKeyOfAText(text, "opacity"), qBound(0, look.opacity, 100));
     }
     m_settings->sync();
 }
