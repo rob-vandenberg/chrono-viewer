@@ -2,6 +2,14 @@
 
 ## Now
 
+**Version 1.1.48** (`decisions/D-033.md`): **the slideshow.** Space starts it from the picture on the screen and
+pauses and resumes it; Escape stops it and does nothing else; in Thumbnails, Space starts it from the selected
+picture. A new Slideshow page: time per slide, Loop, twelve transitions and their time, Start in full screen, Keep
+the screen awake, and the countdown, the file name and the picture details over the picture, each in one of six
+places with its own typeface, color, size, weight, shadow and outline. The details come from a reader of our own
+for JPEG, TIFF, PNG, WebP and HEIC. Next picture keeps Right and no longer answers Space. `REQUIREMENTS.md` 2.3
+withdrawn; 2.8, 4.7, 9.4.5, 10.1.1, 10.6, 10.7, chapter 11, 13.1.1 and 13.4.1.
+
 **Version 1.1.47** (`decisions/D-032.md`): **Open folder and Open picture never open in the program's own folder.**
 With no folder known they open in Windows' Pictures folder, and in the home folder on Linux. Still open: why some runs
 on the development machine are slow to show the picker and do not see the remembered folder (the debug versions

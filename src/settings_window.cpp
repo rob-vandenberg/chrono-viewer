@@ -18,6 +18,8 @@
 
 #include "settings_window.h"
 
+#include "slideshow_page.h"
+
 #include "file_types.h"
 #include "languages.h"
 #include "program_scale.h"
@@ -61,9 +63,10 @@
 #include <QtConcurrent>
 
 // --- Version ------------------------------------------------------------
-// settings_window.cpp 1.0.14
+// settings_window.cpp 1.0.15
 
 // --- Version history ----------------------------------------------------
+// v1.0.15: The slideshow: Space starts, pauses and resumes it, its page, transitions, texts and details
 // v1.0.14: Large icons first again; the pickers open in Details, then as left; the settings row says Thumbnails
 // v1.0.13: Play video on Ctrl+Enter, Enter opens in Thumbnails, Thumbnails in the menu, Details first
 // v1.0.12: The Thumbnails page, and the button that empties the cache (13.4, 9.7.5)
@@ -113,6 +116,7 @@ enum ThePage
 {
     General,
     Thumbnails,
+    Slideshow,
     Videos,
     KeyboardShortcuts,
     FileTypes
@@ -179,6 +183,10 @@ SettingsWindow::SettingsWindow(Settings &settings,
 
     addThePage(QT_TR_NOOP("General"), theGeneralPage());
     addThePage(QT_TR_NOOP("Thumbnails"), theThumbnailsPage());
+
+    // **The Slideshow page** (13.4.1), between Thumbnails and Videos.
+    m_slideshow = new SlideshowPage;
+    addThePage(QT_TR_NOOP("Slideshow"), m_slideshow);
     addThePage(QT_TR_NOOP("Videos"), theVideosPage());
 
     m_shortcuts = new ShortcutsPage(theWordsOfActions, m_settings.theKeysTheyHaveSet());
@@ -232,6 +240,7 @@ SettingsWindow::SettingsWindow(Settings &settings,
 
     showTheGeneralPage();
     showTheThumbnailsPage();
+    m_slideshow->showTheSettings(m_settings.slideshow());
     showTheVideosPage();
 
     // The window is made before it is shown, so that the frame the desktop
@@ -1617,6 +1626,7 @@ void SettingsWindow::accept()
     // person happens to be standing on.
     writeTheGeneralPage();
     writeTheThumbnailsPage();
+    m_settings.setSlideshow(m_slideshow->theSettingsNow());
     writeTheVideosPage();
     m_settings.setTheKeysTheyHaveSet(m_shortcuts->theKeysNow());
 
@@ -1649,6 +1659,9 @@ void SettingsWindow::restoreTheDefaultsOfThePageShown()
         break;
     case Thumbnails:
         putTheThumbnailsPageBack();
+        break;
+    case Slideshow:
+        m_slideshow->putEverythingBack();
         break;
     case Videos:
         putTheVideosPageBack();

@@ -1,0 +1,92 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+// Chrono Viewer, a picture viewer.
+// Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
+//
+// This program is free software: you can redistribute it and/or modify it
+// under the terms of the GNU Affero General Public License version 3 as
+// published by the Free Software Foundation.
+//
+// This program is distributed in the hope that it will be useful, but
+// WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero
+// General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+#pragma once
+
+#include "slideshow_settings.h"
+
+#include <QGroupBox>
+#include <QWidget>
+
+// --- Version ------------------------------------------------------------
+// slideshow_page.h 1.0.0
+
+// --- Version history ----------------------------------------------------
+// v1.0.0: Initial release
+
+class QCheckBox;
+class QComboBox;
+class QDoubleSpinBox;
+class QPushButton;
+class QSpinBox;
+
+// **How one text over the picture looks** (10.7.8): shown or not — the box's
+// own tick — and where, in what typeface, colour, size and weight, with or
+// without a shadow and an outline.
+class TextLookBox : public QGroupBox
+{
+    Q_OBJECT
+
+public:
+    TextLookBox(const char *title, const QString &name, QWidget *parent = nullptr);
+
+    void showTheLook(const TextLook &look);
+    TextLook theLookNow() const;
+
+    // The colour chosen, as the picker would give it: a test sets it here
+    // without opening the picker.
+    void setTheColour(const QColor &colour);
+
+private:
+    void pickAColour();
+    void showTheColour();
+
+    QComboBox *m_corner = nullptr;
+    QComboBox *m_typeface = nullptr; // the first line: the program's own
+    QPushButton *m_colour = nullptr;
+    QSpinBox *m_size = nullptr;
+    QComboBox *m_weight = nullptr;
+    QCheckBox *m_shadow = nullptr;
+    QCheckBox *m_outline = nullptr;
+    QColor m_colourChosen = Qt::white;
+};
+
+// **The Slideshow page of the settings** (13.4.1).
+class SlideshowPage : public QWidget
+{
+    Q_OBJECT
+
+public:
+    explicit SlideshowPage(QWidget *parent = nullptr);
+
+    void showTheSettings(const SlideshowSettings &settings);
+    SlideshowSettings theSettingsNow() const;
+
+    // What 13.4.1 says each one starts as.
+    void putEverythingBack();
+
+private:
+    QSpinBox *m_seconds = nullptr;
+    QCheckBox *m_loop = nullptr;
+    QComboBox *m_transition = nullptr;
+    QDoubleSpinBox *m_transitionTime = nullptr;
+    QCheckBox *m_fullScreen = nullptr;
+    QCheckBox *m_keepAwake = nullptr;
+    TextLookBox *m_countdown = nullptr;
+    TextLookBox *m_fileName = nullptr;
+    TextLookBox *m_details = nullptr;
+};

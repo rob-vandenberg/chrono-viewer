@@ -25,12 +25,14 @@
 #include <QSettings>
 #include <QTemporaryFile>
 #include <QTemporaryDir>
+#include <QFont>
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_settings.cpp 1.0.17
+// test_settings.cpp 1.0.18
 
 // --- Version history ----------------------------------------------------
+// v1.0.18: The slideshow: Space starts, pauses and resumes it, its page, transitions, texts and details
 // v1.0.17: Large icons first again; the pickers open in Details, then as left; the settings row says Thumbnails
 // v1.0.16: Play video on Ctrl+Enter, Enter opens in Thumbnails, Thumbnails in the menu, Details first
 // v1.0.15: The strip under the picture (9.10)
@@ -137,6 +139,8 @@ private slots:
     void loop_images_is_off_to_begin_with();
     void the_thumbnails_page_starts_as_13_4_says_and_is_remembered();
     void the_strip_starts_not_showing_and_is_remembered();
+    void the_slideshow_page_starts_as_13_4_1_says_and_is_remembered();
+    void a_slideshow_setting_no_page_offers_falls_back();
     void include_sub_folders_is_off_to_begin_with();
     void the_last_folder_picked_is_remembered();
     void the_folder_a_player_was_taken_from_is_remembered_on_its_own();
@@ -1210,7 +1214,7 @@ void TestSettings::the_keys_of_chapter_eleven_are_not_written_down()
 
     // The same keys in another order are the same keys.
     TheKeysNow turnedRound;
-    turnedRound.append({kActionNextPicture, {QKeySequence(Qt::Key_Space), QKeySequence(Qt::Key_Right)}});
+    turnedRound.append({kActionPreviousPicture, {QKeySequence(Qt::Key_Backspace), QKeySequence(Qt::Key_Left)}});
     settings.setTheKeysTheyHaveSet(turnedRound);
     QVERIFY(settings.theKeysTheyHaveSet().isEmpty());
 }
@@ -1335,6 +1339,68 @@ void TestSettings::the_strip_starts_not_showing_and_is_remembered()
     again.setShowTheStrip(false);
     Settings third;
     QVERIFY(!third.showTheStrip());
+}
+
+void TestSettings::the_slideshow_page_starts_as_13_4_1_says_and_is_remembered()
+{
+    // **What the Slideshow page starts as** (13.4.1): five seconds, Loop on,
+    // Fade for half a second, full screen, the screen kept awake, and the
+    // three texts off in their own corners.
+    Settings settings;
+    const SlideshowSettings first = settings.slideshow();
+    QCOMPARE(first.seconds, 5);
+    QVERIFY(first.loop);
+    QCOMPARE(first.transition, Transition::Fade);
+    QCOMPARE(first.transitionMilliseconds, 500);
+    QVERIFY(first.startInFullScreen);
+    QVERIFY(first.keepTheScreenAwake);
+    QVERIFY(!first.countdown.shown && !first.fileName.shown && !first.details.shown);
+    QCOMPARE(first.countdown.corner, Corner::TopRight);
+    QCOMPARE(first.fileName.corner, Corner::BottomLeft);
+    QCOMPARE(first.details.corner, Corner::BottomRight);
+    QCOMPARE(first.fileName.colour, QColor(Qt::white));
+    QCOMPARE(first.fileName.pointSize, 16);
+    QVERIFY(first.fileName.shadow && !first.fileName.outline);
+
+    SlideshowSettings chosen;
+    chosen.seconds = 42;
+    chosen.loop = false;
+    chosen.transition = Transition::Blinds;
+    chosen.transitionMilliseconds = 1700;
+    chosen.startInFullScreen = false;
+    chosen.keepTheScreenAwake = false;
+    chosen.details.shown = true;
+    chosen.details.corner = Corner::TopCenter;
+    chosen.details.typeface = QStringLiteral("Some Typeface");
+    chosen.details.colour = QColor(0x12, 0x34, 0x56);
+    chosen.details.pointSize = 30;
+    chosen.details.weight = QFont::Bold;
+    chosen.details.shadow = false;
+    chosen.details.outline = true;
+    settings.setSlideshow(chosen);
+    Settings again;
+    QVERIFY(again.slideshow() == chosen);
+}
+
+void TestSettings::a_slideshow_setting_no_page_offers_falls_back()
+{
+    // **A value of the wrong kind, or outside what the page offers, is what
+    // it starts as** (13.8).
+    {
+        QSettings file(settingsFile(), QSettings::IniFormat);
+        file.setValue(QStringLiteral("slideshow/seconds"), 0);
+        file.setValue(QStringLiteral("slideshow/transition"), QStringLiteral("explode"));
+        file.setValue(QStringLiteral("slideshow/transition_milliseconds"), 99999);
+        file.setValue(QStringLiteral("slideshow/countdown/corner"), QStringLiteral("middle"));
+        file.setValue(QStringLiteral("slideshow/countdown/colour"), QStringLiteral("not a colour"));
+        file.setValue(QStringLiteral("slideshow/countdown/size"), 500);
+        file.setValue(QStringLiteral("slideshow/countdown/weight"), 123);
+        file.setValue(QStringLiteral("slideshow/loop"), QStringLiteral("perhaps"));
+    }
+    Settings settings;
+    const SlideshowSettings read = settings.slideshow();
+    const SlideshowSettings toBeginWith;
+    QVERIFY(read == toBeginWith);
 }
 
 void TestSettings::the_thumbnails_page_starts_as_13_4_says_and_is_remembered()

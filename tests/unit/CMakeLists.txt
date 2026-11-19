@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# tests/unit/CMakeLists.txt 1.0.18
+# tests/unit/CMakeLists.txt 1.0.19
 
 # --- Version history ----------------------------------------------------
+# v1.0.19: The slideshow: Space starts, pauses and resumes it, its page, transitions, texts and details
 # v1.0.18: The grid of the three icon views, rows of their own height
 # v1.0.17: The strip under the picture (9.10)
 # v1.0.16: The folder view, the thumbnail cache and maker, and the sizes in pixels
@@ -85,6 +86,7 @@ endfunction()
 
 chrono_viewer_test(test_settings
     ${CMAKE_SOURCE_DIR}/src/settings.cpp
+    ${CMAKE_SOURCE_DIR}/src/slideshow_settings.cpp
     ${CMAKE_SOURCE_DIR}/src/languages.cpp
     ${CMAKE_SOURCE_DIR}/src/folder_order.cpp
     ${CMAKE_SOURCE_DIR}/src/view_scale.cpp
@@ -220,6 +222,7 @@ chrono_viewer_test(test_video_start
 # The settings window and the Keyboard shortcuts page (chapter 13).
 chrono_viewer_test(test_settings_window
     ${CMAKE_SOURCE_DIR}/src/settings_window.cpp
+    ${CMAKE_SOURCE_DIR}/src/slideshow_page.cpp
     ${CMAKE_SOURCE_DIR}/src/thumbnail_cache.cpp
     ${CMAKE_SOURCE_DIR}/src/said_again.cpp
     ${CMAKE_SOURCE_DIR}/src/players_here.cpp
@@ -229,6 +232,7 @@ chrono_viewer_test(test_settings_window
     ${CMAKE_SOURCE_DIR}/src/shortcuts_page.cpp
     ${CMAKE_SOURCE_DIR}/src/shortcuts.cpp
     ${CMAKE_SOURCE_DIR}/src/settings.cpp
+    ${CMAKE_SOURCE_DIR}/src/slideshow_settings.cpp
     ${CMAKE_SOURCE_DIR}/src/languages.cpp
     ${CMAKE_SOURCE_DIR}/src/file_types.cpp
     ${CMAKE_SOURCE_DIR}/src/folder_lister.cpp
@@ -253,6 +257,9 @@ chrono_viewer_test(test_message_line
 
 chrono_viewer_test(test_main_window
     ${CMAKE_SOURCE_DIR}/src/main_window.cpp
+    ${CMAKE_SOURCE_DIR}/src/slideshow.cpp
+    ${CMAKE_SOURCE_DIR}/src/slideshow_layers.cpp
+    ${CMAKE_SOURCE_DIR}/src/picture_details.cpp
     ${CHRONO_VIEWER_FOLDER_VIEW_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/video_mark.cpp
     ${CMAKE_SOURCE_DIR}/src/players_here.cpp
@@ -262,6 +269,7 @@ chrono_viewer_test(test_main_window
     ${CMAKE_SOURCE_DIR}/src/save_turn.cpp
     ${CMAKE_SOURCE_DIR}/src/jpeg_turn.cpp
     ${CMAKE_SOURCE_DIR}/src/settings_window.cpp
+    ${CMAKE_SOURCE_DIR}/src/slideshow_page.cpp
     ${CMAKE_SOURCE_DIR}/src/said_again.cpp
     ${CMAKE_SOURCE_DIR}/src/shortcuts_page.cpp
     ${CMAKE_SOURCE_DIR}/src/shortcuts.cpp
@@ -285,6 +293,7 @@ chrono_viewer_test(test_main_window
     ${CMAKE_SOURCE_DIR}/src/image_limits.cpp
     ${CMAKE_SOURCE_DIR}/src/display_text.cpp
     ${CMAKE_SOURCE_DIR}/src/settings.cpp
+    ${CMAKE_SOURCE_DIR}/src/slideshow_settings.cpp
     ${CMAKE_SOURCE_DIR}/src/languages.cpp
     ${CMAKE_SOURCE_DIR}/src/start_request.cpp
     ${CMAKE_SOURCE_DIR}/src/window_geometry.cpp
@@ -307,6 +316,7 @@ chrono_viewer_test(test_remembered_window
     ${CMAKE_SOURCE_DIR}/src/file_pickers.cpp
     ${CMAKE_SOURCE_DIR}/src/places_here.cpp
     ${CMAKE_SOURCE_DIR}/src/settings.cpp
+    ${CMAKE_SOURCE_DIR}/src/slideshow_settings.cpp
     ${CMAKE_SOURCE_DIR}/src/languages.cpp
     ${CMAKE_SOURCE_DIR}/src/folder_order.cpp
     ${CMAKE_SOURCE_DIR}/src/view_scale.cpp
@@ -322,6 +332,9 @@ chrono_viewer_test(test_which_can_be_read ${CMAKE_SOURCE_DIR}/src/which_can_be_r
 # Every string the person can see goes through the translation call (16.7, 18.10).
 chrono_viewer_test(test_every_string_translatable
     ${CMAKE_SOURCE_DIR}/src/main_window.cpp
+    ${CMAKE_SOURCE_DIR}/src/slideshow.cpp
+    ${CMAKE_SOURCE_DIR}/src/slideshow_layers.cpp
+    ${CMAKE_SOURCE_DIR}/src/picture_details.cpp
     ${CHRONO_VIEWER_FOLDER_VIEW_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/video_mark.cpp
     ${CMAKE_SOURCE_DIR}/src/players_here.cpp
@@ -331,6 +344,7 @@ chrono_viewer_test(test_every_string_translatable
     ${CMAKE_SOURCE_DIR}/src/save_turn.cpp
     ${CMAKE_SOURCE_DIR}/src/jpeg_turn.cpp
     ${CMAKE_SOURCE_DIR}/src/settings_window.cpp
+    ${CMAKE_SOURCE_DIR}/src/slideshow_page.cpp
     ${CMAKE_SOURCE_DIR}/src/said_again.cpp
     ${CMAKE_SOURCE_DIR}/src/shortcuts_page.cpp
     ${CMAKE_SOURCE_DIR}/src/shortcuts.cpp
@@ -354,6 +368,7 @@ chrono_viewer_test(test_every_string_translatable
     ${CMAKE_SOURCE_DIR}/src/image_limits.cpp
     ${CMAKE_SOURCE_DIR}/src/display_text.cpp
     ${CMAKE_SOURCE_DIR}/src/settings.cpp
+    ${CMAKE_SOURCE_DIR}/src/slideshow_settings.cpp
     ${CMAKE_SOURCE_DIR}/src/languages.cpp
     ${CMAKE_SOURCE_DIR}/src/start_request.cpp
     ${CMAKE_SOURCE_DIR}/src/window_geometry.cpp
@@ -390,3 +405,11 @@ foreach(chrono_viewer_with_jpeg IN ITEMS test_jpeg_turn test_save_turn test_main
         add_dependencies(${chrono_viewer_with_jpeg} chrono_viewer_jpeg_build)
     endif()
 endforeach()
+
+chrono_viewer_test(test_picture_details ${CMAKE_SOURCE_DIR}/src/picture_details.cpp)
+
+chrono_viewer_test(test_slideshow
+    ${CMAKE_SOURCE_DIR}/src/slideshow.cpp
+    ${CMAKE_SOURCE_DIR}/src/slideshow_layers.cpp
+    ${CMAKE_SOURCE_DIR}/src/slideshow_settings.cpp
+)

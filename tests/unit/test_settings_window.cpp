@@ -17,6 +17,7 @@
 
 
 #include "settings_window.h"
+#include "slideshow_page.h"
 #include "thumbnail_cache.h"
 
 #include "file_types.h"
@@ -44,12 +45,14 @@
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QDoubleSpinBox>
 #include <QImage>
 
 // --- Version ------------------------------------------------------------
-// test_settings_window.cpp 1.0.15
+// test_settings_window.cpp 1.0.16
 
 // --- Version history ----------------------------------------------------
+// v1.0.16: The slideshow: Space starts, pauses and resumes it, its page, transitions, texts and details
 // v1.0.15: Large icons first again; the pickers open in Details, then as left; the settings row says Thumbnails
 // v1.0.14: Play video on Ctrl+Enter, Enter opens in Thumbnails, Thumbnails in the menu, Details first
 // v1.0.13: The Thumbnails page, and the button that empties the cache
@@ -141,6 +144,59 @@ private:
     }
 
 private slots:
+    void the_slideshow_page_writes_on_ok_and_puts_back_its_defaults()
+    {
+        // **The Slideshow page** (13.4.1), between Thumbnails and Videos:
+        // what it shows is the settings, OK writes it, and Restore defaults
+        // puts back what 13.4.1 says.
+        Settings settings;
+        SlideshowSettings chosen;
+        chosen.seconds = 12;
+        chosen.fileName.shown = true;
+        chosen.fileName.corner = Corner::TopCenter;
+        settings.setSlideshow(chosen);
+        SettingsWindow window(settings, someWords());
+        QCOMPARE(window.thePages().indexOf(QStringLiteral("Slideshow")),
+                 window.thePages().indexOf(QStringLiteral("Thumbnails")) + 1);
+        QCOMPARE(theOne<QSpinBox>(&window, "the_time_per_slide")->value(), 12);
+        QVERIFY(theOne<QGroupBox>(&window, "the_file_name")->isChecked());
+        QVERIFY(!theOne<QGroupBox>(&window, "the_countdown")->isChecked());
+
+        theOne<QSpinBox>(&window, "the_time_per_slide")->setValue(600);
+        auto *transition = theOne<QComboBox>(&window, "the_transition");
+        QCOMPARE(transition->count(), 12);
+        transition->setCurrentIndex(transition->findData(int(Transition::Random)));
+        theOne<QDoubleSpinBox>(&window, "the_transition_time")->setValue(2.5);
+        theOne<QCheckBox>(&window, "loop_the_slideshow")->setChecked(false);
+        theOne<QCheckBox>(&window, "keep_the_screen_awake")->setChecked(false);
+        theOne<QGroupBox>(&window, "the_countdown")->setChecked(true);
+        auto *corner = theOne<QComboBox>(&window, "the_countdown_corner");
+        corner->setCurrentIndex(corner->findData(int(Corner::BottomCenter)));
+        theOne<QSpinBox>(&window, "the_countdown_size")->setValue(40);
+        theOne<QCheckBox>(&window, "the_countdown_outline")->setChecked(true);
+        theOne<TextLookBox>(&window, "the_countdown")->setTheColour(QColor(Qt::yellow));
+        window.accept();
+
+        const SlideshowSettings written = settings.slideshow();
+        QCOMPARE(written.seconds, 600);
+        QCOMPARE(written.transition, Transition::Random);
+        QCOMPARE(written.transitionMilliseconds, 2500);
+        QVERIFY(!written.loop);
+        QVERIFY(!written.keepTheScreenAwake);
+        QVERIFY(written.countdown.shown);
+        QCOMPARE(written.countdown.corner, Corner::BottomCenter);
+        QCOMPARE(written.countdown.pointSize, 40);
+        QVERIFY(written.countdown.outline);
+        QCOMPARE(written.countdown.colour, QColor(Qt::yellow));
+        QCOMPARE(written.fileName.corner, Corner::TopCenter);
+
+        SettingsWindow again(settings, someWords());
+        again.showThisPage(again.thePages().indexOf(QStringLiteral("Slideshow")));
+        again.restoreTheDefaultsOfThePageShown();
+        again.accept();
+        QVERIFY(settings.slideshow() == SlideshowSettings());
+    }
+
     void the_thumbnails_page_writes_on_ok_and_puts_back_its_defaults()
     {
         // **The Thumbnails page** (13.4): what it shows is the settings,
@@ -539,6 +595,7 @@ private slots:
         // and File types on Windows alone (13.1.1, 13.6).
         QStringList expected{QStringLiteral("General"),
                              QStringLiteral("Thumbnails"),
+                             QStringLiteral("Slideshow"),
                              QStringLiteral("Videos"),
                              QStringLiteral("Keyboard shortcuts")};
         if (thereIsAFileTypesPage())

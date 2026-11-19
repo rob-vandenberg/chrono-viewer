@@ -33,9 +33,10 @@
 #include <QVector>
 
 // --- Version ------------------------------------------------------------
-// settings_window.h 1.0.8
+// settings_window.h 1.0.9
 
 // --- Version history ----------------------------------------------------
+// v1.0.9: The slideshow: Space starts, pauses and resumes it, its page, transitions, texts and details
 // v1.0.8: The Thumbnails page (13.4)
 // v1.0.7: A language chosen takes effect at once, and Cancel puts the one before back
 // v1.0.6: Language, the first field of the General page
@@ -61,6 +62,7 @@ class QVBoxLayout;
 class Settings;
 class ThumbnailCache;
 class ShortcutsPage;
+class SlideshowPage;
 
 // **What this machine has to say about videos** (13.5.1): every player found
 // on it, and the program it opens a kind of video with. Finding it out reads
@@ -305,6 +307,7 @@ private:
 
     // --- The Keyboard shortcuts page ---
     ShortcutsPage *m_shortcuts = nullptr;
+    SlideshowPage *m_slideshow = nullptr;
 
     // --- The File types page ---
     QVector<QCheckBox *> m_fileTypes;

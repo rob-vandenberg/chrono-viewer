@@ -1,0 +1,288 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+// Chrono Viewer, a picture viewer.
+// Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
+//
+// This program is free software: you can redistribute it and/or modify it
+// under the terms of the GNU Affero General Public License version 3 as
+// published by the Free Software Foundation.
+//
+// This program is distributed in the hope that it will be useful, but
+// WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero
+// General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+#include "slideshow.h"
+#include "slideshow_layers.h"
+#include "slideshow_settings.h"
+
+#include <QImage>
+#include <QPainter>
+#include <QSignalSpy>
+#include <QTest>
+
+// --- Version ------------------------------------------------------------
+// test_slideshow.cpp 1.0.0
+
+// --- Version history ----------------------------------------------------
+// v1.0.0: Initial release
+
+namespace {
+
+QPixmap aPlain(const QColor &colour)
+{
+    QPixmap plain(100, 50);
+    plain.fill(colour);
+    return plain;
+}
+
+// One moment of a transition, drawn into a picture of its own.
+QImage aMoment(Transition kind, qreal along)
+{
+    QImage drawn(100, 50, QImage::Format_RGB32);
+    drawn.fill(Qt::green);
+    QPainter painter(&drawn);
+    drawTheTransition(painter, QRect(0, 0, 100, 50), aPlain(Qt::red), aPlain(Qt::blue), kind, along, 7);
+    return drawn;
+}
+
+} // namespace
+
+class TestSlideshow : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void initTestCase();
+    void the_clock_runs_pauses_resumes_and_stops();
+    void no_time_passes_while_the_next_picture_is_on_its_way();
+    void a_paused_slideshow_does_not_move_on();
+    void every_transition_begins_at_the_old_picture_and_ends_at_the_new();
+    void the_transitions_go_between_the_two_on_the_way();
+    void random_chooses_among_the_ten_others();
+    void the_names_in_the_settings_file_go_both_ways();
+    void texts_that_share_a_place_stand_one_under_the_other();
+    void a_text_not_shown_or_empty_takes_no_room();
+    void the_texts_stand_above_the_strip();
+    void the_screen_is_held_awake_and_let_go();
+};
+
+void TestSlideshow::initTestCase()
+{
+    // **A test never touches the machine it runs on** (OR-11).
+    KeepAwake::neverTellTheSystem(true);
+}
+
+void TestSlideshow::the_clock_runs_pauses_resumes_and_stops()
+{
+    Slideshow clock;
+    QCOMPARE(clock.state(), Slideshow::State::Off);
+    QCOMPARE(clock.secondsLeft(), -1);
+
+    clock.start(5000);
+    QCOMPARE(clock.state(), Slideshow::State::Running);
+    QCOMPARE(clock.secondsLeft(), 5);
+
+    clock.pause();
+    QCOMPARE(clock.state(), Slideshow::State::Paused);
+    QVERIFY(clock.isOn());
+    const int pausedAt = clock.secondsLeft();
+    QVERIFY(pausedAt >= 1 && pausedAt <= 5);
+
+    clock.resume();
+    QCOMPARE(clock.state(), Slideshow::State::Running);
+
+    QSignalSpy up(&clock, &Slideshow::timeIsUp);
+    clock.theTimeIsUpNow();
+    QCOMPARE(up.count(), 1);
+
+    clock.stop();
+    QCOMPARE(clock.state(), Slideshow::State::Off);
+    QVERIFY(!clock.isOn());
+    QCOMPARE(clock.secondsLeft(), -1);
+    clock.theTimeIsUpNow();
+    QCOMPARE(up.count(), 1);
+}
+
+void TestSlideshow::no_time_passes_while_the_next_picture_is_on_its_way()
+{
+    // **The time starts when the picture is on the screen** (10.7.4).
+    Slideshow clock;
+    QSignalSpy said(&clock, &Slideshow::secondsLeftChanged);
+    clock.start(3000);
+    clock.waitForThePicture();
+    QVERIFY(clock.isWaitingForThePicture());
+    QCOMPARE(clock.secondsLeft(), -1);
+    QCOMPARE(said.last().at(0).toInt(), -1);
+
+    clock.startTheTimeAgain();
+    QVERIFY(!clock.isWaitingForThePicture());
+    QCOMPARE(clock.secondsLeft(), 3);
+    QCOMPARE(said.last().at(0).toInt(), 3);
+}
+
+void TestSlideshow::a_paused_slideshow_does_not_move_on()
+{
+    Slideshow clock;
+    QSignalSpy up(&clock, &Slideshow::timeIsUp);
+    clock.start(4000);
+    clock.pause();
+    clock.theTimeIsUpNow();
+    QCOMPARE(up.count(), 0);
+
+    // A picture reached by hand while paused starts its time whole, and
+    // still waits.
+    clock.startTheTimeAgain();
+    QCOMPARE(clock.state(), Slideshow::State::Paused);
+    QCOMPARE(clock.secondsLeft(), 4);
+}
+
+void TestSlideshow::every_transition_begins_at_the_old_picture_and_ends_at_the_new()
+{
+    for (const Transition kind : everyTransition()) {
+        const QImage atTheStart = aMoment(kind, 0.0);
+        const QImage atTheEnd = aMoment(kind, 1.0);
+        for (const QPoint point : {QPoint(2, 2), QPoint(50, 25), QPoint(97, 47)}) {
+            QCOMPARE(QColor(atTheStart.pixel(point)), QColor(Qt::red));
+            QCOMPARE(QColor(atTheEnd.pixel(point)), QColor(Qt::blue));
+        }
+    }
+}
+
+void TestSlideshow::the_transitions_go_between_the_two_on_the_way()
+{
+    // Halfway, a fade is both, a fade through black is black, and a push
+    // has the old picture on the left and the new one on the right.
+    const QColor fade(aMoment(Transition::Fade, 0.5).pixel(50, 25));
+    QVERIFY(fade.red() > 60 && fade.blue() > 60);
+    const QColor black(aMoment(Transition::FadeThroughBlack, 0.5).pixel(50, 25));
+    QVERIFY(black.red() < 10 && black.blue() < 10);
+    const QImage push = aMoment(Transition::Push, 0.5);
+    QCOMPARE(QColor(push.pixel(10, 25)), QColor(Qt::red));
+    QCOMPARE(QColor(push.pixel(90, 25)), QColor(Qt::blue));
+    const QImage wipe = aMoment(Transition::Wipe, 0.5);
+    QCOMPARE(QColor(wipe.pixel(10, 25)), QColor(Qt::blue));
+    QCOMPARE(QColor(wipe.pixel(90, 25)), QColor(Qt::red));
+    const QImage circle = aMoment(Transition::Circle, 0.5);
+    QCOMPARE(QColor(circle.pixel(50, 25)), QColor(Qt::blue));
+    QCOMPARE(QColor(circle.pixel(1, 1)), QColor(Qt::red));
+}
+
+void TestSlideshow::random_chooses_among_the_ten_others()
+{
+    const QList<Transition> &ten = theTransitionsRandomChoosesFrom();
+    QCOMPARE(ten.size(), 10);
+    QVERIFY(!ten.contains(Transition::None));
+    QVERIFY(!ten.contains(Transition::Random));
+    QCOMPARE(everyTransition().size(), 12);
+}
+
+void TestSlideshow::the_names_in_the_settings_file_go_both_ways()
+{
+    for (const Transition kind : everyTransition()) {
+        Transition back = Transition::None;
+        QVERIFY(transitionFromName(nameOfTransition(kind), &back));
+        QCOMPARE(back, kind);
+    }
+    for (const Corner corner : {Corner::TopLeft, Corner::TopCenter, Corner::TopRight, Corner::BottomLeft,
+                                Corner::BottomCenter, Corner::BottomRight}) {
+        Corner back = Corner::TopLeft;
+        QVERIFY(cornerFromName(nameOfCorner(corner), &back));
+        QCOMPARE(back, corner);
+    }
+    Corner untouched = Corner::BottomRight;
+    QVERIFY(!cornerFromName(QStringLiteral("middle"), &untouched));
+    QCOMPARE(untouched, Corner::BottomRight);
+}
+
+void TestSlideshow::texts_that_share_a_place_stand_one_under_the_other()
+{
+    // **The file name above the details, and the countdown below them both**
+    // (10.7.8.4), at the bottom and at the top alike.
+    SlideshowTexts texts;
+    texts.resize(800, 600);
+    SlideshowSettings settings;
+    for (TextLook *look : {&settings.fileName, &settings.details, &settings.countdown}) {
+        look->shown = true;
+        look->corner = Corner::BottomLeft;
+    }
+    texts.setTheLooks(settings);
+    texts.setTheWords(SlideshowTexts::Which::FileName, QStringLiteral("a.jpg"));
+    texts.setTheWords(SlideshowTexts::Which::Details, QStringLiteral("Canon EOS R5 · ISO 400"));
+    texts.setTheWords(SlideshowTexts::Which::Countdown, QStringLiteral("5"));
+
+    const QRect name = texts.whereItStands(SlideshowTexts::Which::FileName);
+    const QRect details = texts.whereItStands(SlideshowTexts::Which::Details);
+    const QRect countdown = texts.whereItStands(SlideshowTexts::Which::Countdown);
+    QCOMPARE(name.bottom() + 1, details.top());
+    QCOMPARE(details.bottom() + 1, countdown.top());
+    QCOMPARE(countdown.bottom(), 600 - 16 - 1);
+    QCOMPARE(name.left(), 16);
+
+    for (TextLook *look : {&settings.fileName, &settings.details, &settings.countdown})
+        look->corner = Corner::TopRight;
+    texts.setTheLooks(settings);
+    QCOMPARE(texts.whereItStands(SlideshowTexts::Which::FileName).top(), 16);
+    QVERIFY(texts.whereItStands(SlideshowTexts::Which::FileName).bottom()
+            < texts.whereItStands(SlideshowTexts::Which::Details).top());
+    QCOMPARE(texts.whereItStands(SlideshowTexts::Which::Countdown).right(), 800 - 16 - 1);
+
+    settings.countdown.corner = Corner::BottomCenter;
+    texts.setTheLooks(settings);
+    const QRect alone = texts.whereItStands(SlideshowTexts::Which::Countdown);
+    QVERIFY(qAbs(alone.center().x() - 400) <= 1);
+}
+
+void TestSlideshow::a_text_not_shown_or_empty_takes_no_room()
+{
+    SlideshowTexts texts;
+    texts.resize(800, 600);
+    SlideshowSettings settings;
+    settings.fileName.shown = true;
+    settings.fileName.corner = Corner::TopLeft;
+    settings.details.shown = true;
+    settings.details.corner = Corner::TopLeft;
+    texts.setTheLooks(settings);
+    texts.setTheWords(SlideshowTexts::Which::Details, QStringLiteral("ISO 100"));
+
+    // No file name to show: the details take the top.
+    QVERIFY(texts.whereItStands(SlideshowTexts::Which::FileName).isNull());
+    QCOMPARE(texts.whereItStands(SlideshowTexts::Which::Details).top(), 16);
+    QVERIFY(texts.whereItStands(SlideshowTexts::Which::Countdown).isNull());
+
+    // A line too long for the screen is cut, never wider than it.
+    texts.setTheWords(SlideshowTexts::Which::Details, QString(2000, QLatin1Char('x')));
+    QVERIFY(texts.whereItStands(SlideshowTexts::Which::Details).width() <= 800 - 32);
+}
+
+void TestSlideshow::the_texts_stand_above_the_strip()
+{
+    SlideshowTexts texts;
+    texts.resize(800, 600);
+    SlideshowSettings settings;
+    settings.countdown.shown = true;
+    settings.countdown.corner = Corner::BottomRight;
+    texts.setTheLooks(settings);
+    texts.setTheWords(SlideshowTexts::Which::Countdown, QStringLiteral("9"));
+    texts.setRoomTakenAtTheBottom(120);
+    QCOMPARE(texts.whereItStands(SlideshowTexts::Which::Countdown).bottom(), 600 - 16 - 120 - 1);
+}
+
+void TestSlideshow::the_screen_is_held_awake_and_let_go()
+{
+    KeepAwake awake;
+    QVERIFY(!awake.isHeld());
+    awake.hold();
+    QVERIFY(awake.isHeld());
+    awake.hold();
+    QVERIFY(awake.isHeld());
+    awake.letGo();
+    QVERIFY(!awake.isHeld());
+}
+
+QTEST_MAIN(TestSlideshow)
+
+#include "test_slideshow.moc"

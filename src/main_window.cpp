@@ -43,6 +43,9 @@
 #include "thumbnail_maker.h"
 #include "message_line.h"
 #include "settings.h"
+#include "picture_details.h"
+#include "slideshow.h"
+#include "slideshow_layers.h"
 #include "theme.h"
 #include "window_geometry.h"
 
@@ -57,6 +60,7 @@
 #include <QContextMenuEvent>
 #include <QCursor>
 #include <QDir>
+#include <QRandomGenerator>
 #include <QDragEnterEvent>
 #include <QEvent>
 #include <QDropEvent>
@@ -90,9 +94,10 @@
 #include <QWindow>
 
 // --- Version ------------------------------------------------------------
-// main_window.cpp 1.0.34
+// main_window.cpp 1.0.35
 
 // --- Version history ----------------------------------------------------
+// v1.0.35: The slideshow: Space starts, pauses and resumes it, its page, transitions, texts and details
 // v1.0.34: Plus and Minus step through the four views in Thumbnails
 // v1.0.33: Play video on Ctrl+Enter, Enter opens in Thumbnails, Thumbnails in the menu, Details first
 // v1.0.32: The strip under the picture (9.10)
@@ -456,6 +461,20 @@ MainWindow::MainWindow(Settings &settings, QWidget *parent)
     connect(m_strip, &ThumbnailStrip::itsHeightChanged, this, &MainWindow::placeThePictureAndTheStrip);
     m_pictureArea->installEventFilter(this);
 
+    // --- The slideshow (10.7) ---
+    //
+    // Its transition and its texts lie over the picture, above the strip,
+    // and take no click; they show only while it is on.
+    m_slideshow = new Slideshow(this);
+    m_keepAwake = new KeepAwake(this);
+    m_transition = new TransitionLayer(m_pictureArea);
+    m_slideshowTexts = new SlideshowTexts(m_pictureArea);
+    connect(m_slideshow, &Slideshow::timeIsUp, this, &MainWindow::theSlideshowTimeIsUp);
+    connect(m_slideshow, &Slideshow::secondsLeftChanged, this, [this](int seconds) {
+        m_slideshowTexts->setTheWords(SlideshowTexts::Which::Countdown,
+                                      seconds >= 0 ? QString::number(seconds) : QString());
+    });
+
     // **The sizes in pixels, only while the Dimensions column is on**
     // (9.0.4).
     m_pixelSizes = new PixelSizes(this);
@@ -715,6 +734,12 @@ void MainWindow::makeTheActions()
     fullScreen->setCheckable(true);
     fullScreen->setChecked(false);
 
+    // **The slideshow** (10.7), on Space, shown as on while it runs or is
+    // paused.
+    QAction *slideshow = add(kActionSlideshow, QT_TR_NOOP("Slideshow"), &MainWindow::startOrPauseTheSlideshow);
+    slideshow->setCheckable(true);
+    slideshow->setChecked(false);
+
     // **The folder view** (9.1), on Shift+T, and shown as on or off in the
     // menu as full screen is.
     QAction *folderView = add(kActionFolderView, QT_TR_NOOP("Thumbnails"),
@@ -862,6 +887,7 @@ void MainWindow::makeTheMenus()
     view->addAction(anAction(kActionTurnLeft));
     view->addSeparator();
     view->addAction(anAction(kActionFullScreen));
+    view->addAction(anAction(kActionSlideshow));
     view->addAction(anAction(kActionThumbnailStrip));
     view->addAction(anAction(kActionFolderView));
     view->addSeparator();
@@ -964,6 +990,7 @@ void MainWindow::makeTheRightClickMenu()
     m_rightClick->addAction(anAction(kActionCopyPath));
     m_rightClick->addAction(anAction(kActionShowInFileManager));
     m_rightClick->addAction(anAction(kActionFullScreen));
+    m_rightClick->addAction(anAction(kActionSlideshow));
     m_rightClick->addAction(anAction(kActionSettings));
     connect(m_rightClick, &QMenu::aboutToShow, this, &MainWindow::updateWhatCanBeDone);
     connect(m_rightClick, &QMenu::aboutToHide, this, &MainWindow::letEveryKeyWorkAgain);
@@ -1307,7 +1334,11 @@ void MainWindow::keyPressEvent(QKeyEvent *event)
     // which is the owner's own choice of 16 November 2026.
     // The key itself is the person's, like every other (11.1.4).
     if (!event->isAutoRepeat() && theEventIsOneOfThese(theKeysFor(m_keys, kActionLeaveOrQuit), event)) {
-        if (theFolderViewIsOpen())
+        // **A slideshow is stopped first, and that is all this press does**
+        // (10.7.3): a second press leaves full screen or quits.
+        if (theSlideshowIsOn())
+            stopTheSlideshow();
+        else if (theFolderViewIsOpen())
             closeTheFolderView();
         else if (inFullScreen())
             leaveFullScreen();
@@ -2487,8 +2518,36 @@ void MainWindow::onLoaded(const QString &path, const QImage &image)
         stopShowingItUnlessThePlayerIsComing();
     }
 
+    // **The slideshow's own change gets its transition** (10.7.7): the
+    // picture as it stood, and the new one as it now stands, blended over
+    // the top for the transition time. A picture reached by hand changes at
+    // once.
+    const bool aTransition = m_slideshow->isOn() && m_theSlideshowAskedForIt && !theFolderViewIsOpen()
+                             && m_slideshowSettings.transition != Transition::None && m_view->isVisible()
+                             && !m_view->pictureSize().isEmpty();
+    const QPixmap before = aTransition ? m_view->grab() : QPixmap();
+    m_theSlideshowAskedForIt = false;
+
     m_pictureOnScreen = path;
     m_view->showImage(image);
+
+    if (aTransition) {
+        Transition kind = m_slideshowSettings.transition;
+        if (kind == Transition::Random) {
+            const QList<Transition> &ten = theTransitionsRandomChoosesFrom();
+            kind = ten.at(int(QRandomGenerator::global()->bounded(quint32(ten.size()))));
+        }
+        placeTheSlideshowLayers();
+        m_transition->run(before, m_view->grab(), kind, m_slideshowSettings.transitionMilliseconds);
+        m_slideshowTexts->raise();
+        m_line->raise();
+    }
+
+    // **Its time starts now it is on the screen** (10.7.4).
+    if (m_slideshow->isOn()) {
+        m_slideshow->startTheTimeAgain();
+        showTheSlideshowTexts();
+    }
 
     // **The picture being shown is marked in the strip**, and kept in sight
     // (9.10.1).
@@ -2563,6 +2622,12 @@ void MainWindow::onLoaded(const QString &path, const QImage &image)
 void MainWindow::onFailed(const QString &path, LoadFailure failure, const QString &reason)
 {
     stopSayingItIsBeingRead();
+
+    // **A picture that cannot be read has its turn, with its message, and
+    // the slideshow goes on** (10.7.4).
+    m_theSlideshowAskedForIt = false;
+    if (m_slideshow->isOn())
+        m_slideshow->startTheTimeAgain();
 
     // A folder, wherever it came from, shows its first picture (5.2, 5.7).
     // The reader is what found out that it is a folder, away from the window
@@ -3469,6 +3534,7 @@ void MainWindow::tryTheNextDropped()
 
 void MainWindow::askForAPicture()
 {
+    stopTheSlideshow(); // 10.7.3
     // A dialog opening drops a click that was waiting (7.11.6.1).
     m_view->dropAWaitingClick();
 
@@ -3482,6 +3548,7 @@ void MainWindow::askForAPicture()
 
 void MainWindow::askForAFolder()
 {
+    stopTheSlideshow(); // 10.7.3
     m_view->dropAWaitingClick();
 
     // **With the tick box of 8.1.1 in it**: a folder may be opened with
@@ -3712,6 +3779,20 @@ void MainWindow::applyTheSettingsAgain()
     // already in use, because they did not wait for OK (13.7.2); everything
     // else is put in use here, in one place, so that nothing is applied in
     // two.
+    // **A slideshow that is on takes the new Slideshow page at once**: the
+    // time from the next picture on, and the texts as they are now asked
+    // for (13.4.1).
+    if (theSlideshowIsOn()) {
+        m_slideshowSettings = m_settings.slideshow();
+        m_slideshow->setMillisecondsPerSlide(m_slideshowSettings.seconds * 1000);
+        m_slideshowTexts->setTheLooks(m_slideshowSettings);
+        showTheSlideshowTexts();
+        if (m_slideshowSettings.keepTheScreenAwake)
+            m_keepAwake->hold();
+        else
+            m_keepAwake->letGo();
+    }
+
     m_view->setEdgesStep(m_settings.stepByClickingTheEdges());
     m_view->setHowPicturesOpen(m_settings.howPicturesOpen(), m_settings.theirOwnPercentage());
     m_view->setTheWheelZooms(m_settings.theWheelZooms());
@@ -3967,6 +4048,7 @@ void MainWindow::openTheFolderView()
 {
     if (m_folderView == nullptr || theFolderViewIsOpen())
         return;
+    stopTheSlideshow(); // 10.7.3
     m_view->dropAWaitingClick();
 
     // **It fills the window in place of the picture** (9.1), on the black of
@@ -4032,7 +4114,8 @@ void MainWindow::applyWhatTheFolderViewAllows()
                                        QString(kActionSettings),    QString(kActionAbout),
                                        QString(kActionKeyboardShortcuts), QString(kActionFullScreen),
                                        QString(kActionQuit),        QString(kActionStatusBar),
-                                       QString(kActionPlayVideo),   QString(kActionFolderView)};
+                                       QString(kActionPlayVideo),   QString(kActionFolderView),
+                                       QString(kActionSlideshow)};
     for (auto one = m_actions.constBegin(); one != m_actions.constEnd(); ++one) {
         if (one.value() == nullptr)
             continue;
@@ -4177,6 +4260,7 @@ void MainWindow::placeThePictureAndTheStrip()
     const int over = stripThere && m_showingFullScreen ? high : 0;
     m_view->setRoomTakenAtTheBottom(over);
     m_line->setRoomTakenBelow(over);
+    placeTheSlideshowLayers();
 }
 
 void MainWindow::openFromTheStrip(const QString &path)
@@ -4362,4 +4446,218 @@ void MainWindow::onTheSelectedSheetAnswered(quint64 request,
     if (request != m_selectedPlays || data.video.isEmpty())
         return;
     startThisVideo(data.video, 0.0, request, path);
+}
+
+// --- The slideshow (10.7) ----------------------------------------------------
+
+void MainWindow::startOrPauseTheSlideshow()
+{
+    // The key is the menu entry's too, and the entry ticks itself when it is
+    // chosen: it is set back to what is true at the end, whatever happened.
+    const auto sayWhetherItIsOn = [this] {
+        if (QAction *entry = anAction(kActionSlideshow))
+            entry->setChecked(theSlideshowIsOn());
+    };
+
+    // **While it is on, the same key pauses and resumes it** (10.7.2).
+    if (m_slideshow->state() == Slideshow::State::Running) {
+        m_slideshow->pause();
+        say(tr("Slideshow paused"));
+        sayWhetherItIsOn();
+        return;
+    }
+    if (m_slideshow->state() == Slideshow::State::Paused) {
+        m_slideshow->resume();
+        say(tr("Slideshow resumed"));
+        sayWhetherItIsOn();
+        return;
+    }
+
+    // **In Thumbnails view it opens the picture selected there, and starts
+    // from it** (10.7.1).
+    if (theFolderViewIsOpen()) {
+        const QString selected = m_folderView->selected();
+        if (!selected.isEmpty()) {
+            openFromTheFolderView(selected);
+            startTheSlideshowHere();
+        }
+        sayWhetherItIsOn();
+        return;
+    }
+
+    if (!thereIsNoPictureToWorkOn())
+        startTheSlideshowHere();
+    sayWhetherItIsOn();
+}
+
+void MainWindow::startTheSlideshowHere()
+{
+    m_slideshowSettings = m_settings.slideshow();
+    m_detailsRead.clear();
+    m_slideshowTexts->setTheLooks(m_slideshowSettings);
+
+    // **Start in full screen** (10.7.6), and remember that it was the
+    // slideshow that went there.
+    m_theSlideshowWentFullScreen = false;
+    if (m_slideshowSettings.startInFullScreen && !inFullScreen()) {
+        toggleFullScreen();
+        m_theSlideshowWentFullScreen = true;
+    }
+    if (m_slideshowSettings.keepTheScreenAwake)
+        m_keepAwake->hold();
+
+    m_slideshow->start(m_slideshowSettings.seconds * 1000);
+
+    // A picture still on its way has its time from when it arrives.
+    if (!m_beingRead.isEmpty() && m_beingRead != m_pictureOnScreen)
+        m_slideshow->waitForThePicture();
+
+    placeTheSlideshowLayers();
+    m_slideshowTexts->show();
+    m_slideshowTexts->raise();
+    m_line->raise();
+    showTheSlideshowTexts();
+    if (QAction *entry = anAction(kActionSlideshow))
+        entry->setChecked(true);
+}
+
+void MainWindow::stopTheSlideshow()
+{
+    if (!theSlideshowIsOn())
+        return;
+    m_slideshow->stop();
+    m_keepAwake->letGo();
+    m_transition->stop();
+    m_slideshowTexts->hide();
+    m_theSlideshowAskedForIt = false;
+
+    // **The window goes back to how it was** (10.7.3).
+    if (m_theSlideshowWentFullScreen && inFullScreen())
+        leaveFullScreen();
+    m_theSlideshowWentFullScreen = false;
+    if (QAction *entry = anAction(kActionSlideshow))
+        entry->setChecked(false);
+}
+
+bool MainWindow::theSlideshowIsOn() const
+{
+    return m_slideshow != nullptr && m_slideshow->isOn();
+}
+
+bool MainWindow::theSlideshowIsPaused() const
+{
+    return m_slideshow != nullptr && m_slideshow->state() == Slideshow::State::Paused;
+}
+
+Slideshow *MainWindow::theSlideshow() const
+{
+    return m_slideshow;
+}
+
+const SlideshowTexts *MainWindow::theSlideshowTexts() const
+{
+    return m_slideshowTexts;
+}
+
+const TransitionLayer *MainWindow::theTransition() const
+{
+    return m_transition;
+}
+
+bool MainWindow::theScreenIsKeptAwake() const
+{
+    return m_keepAwake != nullptr && m_keepAwake->isHeld();
+}
+
+void MainWindow::theSlideshowTimeIsUp()
+{
+    // A folder not read yet has nothing to go on to: the picture keeps the
+    // screen for another turn.
+    if (!m_folder.hasBeenListed()) {
+        m_slideshow->startTheTimeAgain();
+        return;
+    }
+
+    QString there = m_folder.next();
+
+    // **At the last picture** (10.7.5): Loop goes on at the first, and
+    // without it the slideshow ends there.
+    if (there.isEmpty()) {
+        if (!m_slideshowSettings.loop) {
+            stopTheSlideshow();
+            say(tr("Slideshow ended"));
+            return;
+        }
+        there = m_folder.first();
+    }
+
+    // A folder of one picture: it stays, for another turn, without being
+    // read again.
+    if (there.isEmpty() || there == m_pictureOnScreen) {
+        m_slideshow->startTheTimeAgain();
+        return;
+    }
+
+    // **No time passes until the next picture is on the screen** (10.7.4).
+    m_slideshow->waitForThePicture();
+    m_theSlideshowAskedForIt = true;
+    goTo(there);
+}
+
+void MainWindow::showTheSlideshowTexts()
+{
+    if (!theSlideshowIsOn())
+        return;
+    const QString name = m_pictureOnScreen.isEmpty() ? QString()
+                                                     : textForDisplay(QFileInfo(m_pictureOnScreen).fileName());
+    m_slideshowTexts->setTheWords(SlideshowTexts::Which::FileName, name);
+
+    // **The details are read only while they are shown** (4.7), away from
+    // this thread, and the next picture's with them, so that they are there
+    // when it is (10.7.4).
+    if (!m_slideshowSettings.details.shown || m_pictureOnScreen.isEmpty()) {
+        m_slideshowTexts->setTheWords(SlideshowTexts::Which::Details, QString());
+        return;
+    }
+    m_slideshowTexts->setTheWords(SlideshowTexts::Which::Details, m_detailsRead.value(m_pictureOnScreen));
+    askForTheDetailsOf(m_pictureOnScreen);
+    if (m_folder.hasBeenListed()) {
+        const QString next = m_folder.next();
+        askForTheDetailsOf(next.isEmpty() && m_slideshowSettings.loop ? m_folder.first() : next);
+    }
+}
+
+void MainWindow::askForTheDetailsOf(const QString &path)
+{
+    if (path.isEmpty() || m_detailsRead.contains(path) || m_detailsBeingRead.contains(path))
+        return;
+
+    // A long slideshow keeps only what it may still need.
+    if (m_detailsRead.size() > 64)
+        m_detailsRead.clear();
+    m_detailsBeingRead.insert(path);
+    QtConcurrent::run(readThePictureDetails, path).then(this, [this, path](const PictureDetails &details) {
+        m_detailsBeingRead.remove(path);
+        const QString line = textForDisplay(theDetailsInOneLine(details));
+        m_detailsRead.insert(path, line);
+        if (theSlideshowIsOn() && path == m_pictureOnScreen && m_slideshowSettings.details.shown)
+            m_slideshowTexts->setTheWords(SlideshowTexts::Which::Details, line);
+    });
+}
+
+void MainWindow::placeTheSlideshowLayers()
+{
+    if (m_slideshowTexts == nullptr || m_transition == nullptr || m_view == nullptr)
+        return;
+
+    // Over the picture exactly, and the texts above what lies over its
+    // bottom in full screen: the strip (9.10.2.2).
+    const QRect picture = m_view->geometry();
+    if (m_transition->geometry() != picture) {
+        m_transition->stop();
+        m_transition->setGeometry(picture);
+    }
+    m_slideshowTexts->setGeometry(picture);
+    const bool stripOver = m_showingFullScreen && m_strip != nullptr && m_theStripIsWanted && !theFolderViewIsOpen();
+    m_slideshowTexts->setRoomTakenAtTheBottom(stripOver ? m_strip->height() : 0);
 }

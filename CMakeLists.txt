@@ -17,12 +17,13 @@
 
 cmake_minimum_required(VERSION 3.21)
 
-project(chrono-viewer VERSION 1.1.47 LANGUAGES CXX)
+project(chrono-viewer VERSION 1.1.48 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 1.1.47
+# CMakeLists.txt 1.1.48
 
 # --- Version history ----------------------------------------------------
+# v1.1.48: The slideshow: Space starts, pauses and resumes it, its page, transitions, texts and details
 # v1.1.47: Open folder and Open picture never open in the program's folder; Pictures on Windows when no folder is known
 # v1.1.46: Thumbnails: rows as tall as their pictures, on black or white blocks, the shapes read first
 # v1.1.45: The Windows setup brings Microsoft's C++ runtime and installs it where the machine's is missing or older
@@ -223,6 +224,11 @@ set(CHRONO_VIEWER_SOURCES
     src/settings_window.cpp
     src/shortcuts.cpp
     src/shortcuts_page.cpp
+    src/slideshow.cpp
+    src/slideshow_layers.cpp
+    src/slideshow_page.cpp
+    src/slideshow_settings.cpp
+    src/picture_details.cpp
     src/sheet_block.cpp
     src/sheet_lookup.cpp
     src/single_instance.cpp

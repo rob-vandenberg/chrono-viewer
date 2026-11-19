@@ -27,12 +27,14 @@
 #include "sheet_lookup.h"
 #include "video_mark.h"
 #include "shortcuts.h"
+#include "slideshow_settings.h"
 #include "start_request.h"
 
 #include <QDateTime>
 #include <QDialog>
 #include <QFuture>
 #include <QHash>
+#include <QSet>
 #include <QMainWindow>
 #include <QPointF>
 #include <QRect>
@@ -40,9 +42,10 @@
 #include <QStringList>
 
 // --- Version ------------------------------------------------------------
-// main_window.h 1.0.26
+// main_window.h 1.0.27
 
 // --- Version history ----------------------------------------------------
+// v1.0.27: The slideshow: Space starts, pauses and resumes it, its page, transitions, texts and details
 // v1.0.26: Play video on Ctrl+Enter, Enter opens in Thumbnails, Thumbnails in the menu, Details first
 // v1.0.25: The strip under the picture (9.10)
 // v1.0.24: The folder view, the thumbnail cache and the fifth order (chapter 9)
@@ -73,6 +76,10 @@
 
 class FolderView;
 class ImageView;
+class KeepAwake;
+class Slideshow;
+class SlideshowTexts;
+class TransitionLayer;
 class MessageLine;
 class PixelSizes;
 class ThumbnailCache;
@@ -290,6 +297,22 @@ public:
     // carries nothing it does nothing and says nothing.
     void playTheVideo();
 
+    // **The slideshow** (10.7): Space starts it, and while it is on pauses
+    // and resumes it; in Thumbnails view it opens the picture selected there
+    // and starts from it (10.7.1). Escape stops it (10.7.3).
+    void startOrPauseTheSlideshow();
+    void stopTheSlideshow();
+    bool theSlideshowIsOn() const;
+    bool theSlideshowIsPaused() const;
+
+    // For the tests: the clock, which a test can make run out without
+    // waiting (OR-11), the texts and the transition over the picture, and
+    // whether the screen is being kept awake (10.7.6).
+    Slideshow *theSlideshow() const;
+    const SlideshowTexts *theSlideshowTexts() const;
+    const TransitionLayer *theTransition() const;
+    bool theScreenIsKeptAwake() const;
+
     QString messageNow() const;
     QString zoomNow() const;
 
@@ -484,6 +507,15 @@ private:
     void watchThisFolder(const QString &folder);
     void listAgainSoon();
     void readAroundTheOneShown();
+
+    // The slideshow's own steps (10.7): starting it from the picture on the
+    // screen, the next picture when the time is up, and the texts over the
+    // picture, with the details read away from this thread (4.2).
+    void startTheSlideshowHere();
+    void theSlideshowTimeIsUp();
+    void showTheSlideshowTexts();
+    void askForTheDetailsOf(const QString &path);
+    void placeTheSlideshowLayers();
     void tellTheViewWhereOneCanGo();
     void updateWhatCanBeDone();
     void letEveryKeyWorkAgain();
@@ -758,6 +790,24 @@ private:
     WhatTheOfferDoes m_whatTheOfferDoes = WhatTheOfferDoes::OpenThePage;
 
     QPushButton *m_openThePage = nullptr;
+
+    // --- The slideshow (10.7) ---
+    Slideshow *m_slideshow = nullptr;
+    KeepAwake *m_keepAwake = nullptr;
+    TransitionLayer *m_transition = nullptr;
+    SlideshowTexts *m_slideshowTexts = nullptr;
+    SlideshowSettings m_slideshowSettings;
+
+    // Whether the slideshow itself went full screen, and leaves it again
+    // when it stops (10.7.6); and whether the picture now on its way was
+    // asked for by the slideshow, which is the one change a transition
+    // belongs to (10.7.7).
+    bool m_theSlideshowWentFullScreen = false;
+    bool m_theSlideshowAskedForIt = false;
+
+    // The details already read, as their line, and the one being read now.
+    QHash<QString, QString> m_detailsRead;
+    QSet<QString> m_detailsBeingRead;
 
     // --- The folder view (chapter 9) ---
     ThumbnailCache *m_thumbnailCache = nullptr;

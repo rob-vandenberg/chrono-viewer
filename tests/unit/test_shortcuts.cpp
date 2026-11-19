@@ -21,9 +21,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_shortcuts.cpp 1.0.5
+// test_shortcuts.cpp 1.0.6
 
 // --- Version history ----------------------------------------------------
+// v1.0.6: The slideshow: Space starts, pauses and resumes it, its page, transitions, texts and details
 // v1.0.5: Play video on Ctrl+Enter, Enter opens in Thumbnails, Thumbnails in the menu, Details first
 // v1.0.4: Play video answers to both Enter keys
 // v1.0.3: F1 opens About, and Keyboard shortcuts answers to no key
@@ -54,8 +55,11 @@ private slots:
 void TestShortcuts::the_table_of_chapter_eleven_is_what_the_program_starts_with()
 {
     // A handful of the rows of chapter 11, by the keys the chapter lists.
-    QCOMPARE(theDefaultKeysFor(kActionNextPicture),
-             QList<QKeySequence>({QKeySequence(Qt::Key_Right), QKeySequence(Qt::Key_Space)}));
+    QCOMPARE(theDefaultKeysFor(kActionNextPicture), QList<QKeySequence>({QKeySequence(Qt::Key_Right)}));
+
+    // **Space is the slideshow's** (10.7.1), by the owner's word of 19
+    // November 2026.
+    QCOMPARE(theDefaultKeysFor(kActionSlideshow), QList<QKeySequence>({QKeySequence(Qt::Key_Space)}));
     QCOMPARE(theDefaultKeysFor(kActionFullScreen), QList<QKeySequence>({QKeySequence(Qt::Key_F11)}));
     QCOMPARE(theDefaultKeysFor(kActionSettings),
              QList<QKeySequence>({QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_P)}));
@@ -75,9 +79,8 @@ void TestShortcuts::the_table_of_chapter_eleven_is_what_the_program_starts_with(
 
 void TestShortcuts::one_action_may_answer_to_several_keys()
 {
-    // Next picture answering to both Right and Space is the ordinary case
-    // (11.1.1).
-    QCOMPARE(theDefaultKeysFor(kActionNextPicture).size(), 2);
+    // Previous picture answering to both Left and Backspace is the ordinary
+    // case (11.1.1).
     QCOMPARE(theDefaultKeysFor(kActionPreviousPicture).size(), 2);
     QCOMPARE(theDefaultKeysFor(kActionZoomIn).size(), 2);
     QCOMPARE(theDefaultKeysFor(kActionZoomOut).size(), 2);

@@ -62,7 +62,7 @@ look at pictures with has failed, and so has one that views pictures nicely and 
 
 1.3.1 Chapter 2 says what this viewer deliberately does **not** have, and it is a short viewer by choice: no editing
 beyond saving a turn (7.12),
-no slideshow, no batch work, no panels of metadata. That is about **which features exist**. It says nothing about how
+no batch work, no panels of metadata. That is about **which features exist**. It says nothing about how
 well the ones that do exist must work, and it is never a reason to build the viewing part thinly. Every requirement
 in chapters 4 to 11 is there because an ordinary picture viewer is expected to get that right.
 
@@ -127,7 +127,8 @@ turn** (7.12). Nothing else writes to a picture file, nothing writes one the per
 is ever written behind their back. That line holds for every version there will ever be: **this program never
 changes a picture unless the person said so, about that picture, that moment.**
 
-2.3 No slideshow, no automatic advancing, no timer in this version.
+2.3 ~~No slideshow, no automatic advancing, no timer in this version.~~ **Withdrawn by the owner on 19 November
+2026**: there is a slideshow (10.7).
 
 2.4 No batch processing in this version.
 
@@ -140,7 +141,8 @@ is ever wanted, that is the owner's to ask for like anything else.
 
 2.8 No metadata panel in this version: no EXIF table, no histogram, no comment editor, no star rating, no colour
 picker. **The owner expects to want the EXIF table soon**, probably once the first version is in use, so nothing in
-the program should be built in a way that makes it awkward to add.
+the program should be built in a way that makes it awkward to add. **The slideshow shows a line of camera details
+over the picture** (10.7.8), by the owner's word of 19 November 2026; that is a line of text and not the table.
 
 2.9 No printing in this version.
 
@@ -375,7 +377,9 @@ instead. Without that, a picture of thousands of frames each claiming no delay w
 is what every browser does, and for the same reason.
 
 4.7 A picture with an EXIF orientation is shown the right way up. **While browsing, that orientation is the only
-piece of metadata the program reads**, through Qt's own reader and not by picking the file apart. Saving a turn is
+piece of metadata the program reads**, through Qt's own reader and not by picking the file apart. **The slideshow
+is the exception**: while it shows the picture details (10.7.8), it reads them with a reader of its own, away from
+the window's thread, and only then. Saving a turn is
 the one place the program goes into the file itself, for two things and no others: setting that orientation upright
 and dropping the small copy of the picture the file may carry (7.12.6.3).
 
@@ -528,7 +532,7 @@ the person's own Pictures folder, as Windows names it, and elsewhere in the home
    the view it was last left in (the owner's words of 19 November 2026).
 
 6.5.2 **View**: Zoom in (Plus), Zoom out (Minus), Actual size (Ctrl+1), Fit to window (Ctrl+2), Reset (Ctrl+0),
-Turn right (R), Turn left (Shift+R), Full screen (F11), Thumbnail strip (T), Thumbnails (Shift+T), then the four
+Turn right (R), Turn left (Shift+R), Full screen (F11), Slideshow (Space), Thumbnail strip (T), Thumbnails (Shift+T), then the four
 views — Large icons, Medium icons, Small icons, Details (9.0.1) — then Sort by: Name, Date modified, Type, Size,
 Dimensions when that column is on (9.0.4), and Ascending or Descending (8.2); and Status bar (Ctrl+I).
 
@@ -1117,7 +1121,8 @@ carries** (12.11), as it plays the video of the picture on the screen everywhere
 
 9.4.5 **While the folder view is open, only these keys act**: the arrows, Home, End, Page up and Page down to
 move the selection; **Enter to open** (9.4.2), and **Ctrl+Enter, which plays the video the selected picture
-carries**, as it does everywhere else in the program; Shift+T and Escape to close; Ctrl+wheel, and **Plus and Minus**, to step through the four views — Plus towards Large
+carries**, as it does everywhere else in the program; **Space, which opens the selected picture and starts the
+slideshow from it** (10.7.1); Shift+T and Escape to close; Ctrl+wheel, and **Plus and Minus**, to step through the four views — Plus towards Large
 icons and Minus towards Details, no further than either end, and a held key steps once; Ctrl+O,
 Ctrl+Shift+O, Ctrl+Shift+P, F1, F11 and Ctrl+Q as everywhere; and Ctrl+I, which shows and hides the status bar here
 too. Up and Down move the selection, though they also zoom a picture. The turning keys, Go to, Copy, Show in file manager and the keys that move through the folder do
@@ -1223,8 +1228,8 @@ first, from the same cache as the folder view — and the picture is never made 
 10.1 **F11** enters and leaves full screen. **Escape** leaves it. A double-click on a picture that is not a sheet, or
 on a part of a sheet that is not a thumbnail, also enters and leaves it (chapter 12.2.2).
 
-10.1.1 **Escape does one thing at a time, in this order**: a dialog that is open closes; otherwise the folder view
-closes; otherwise full screen is left; otherwise nothing happens. Escape never quits the program.
+10.1.1 **Escape does one thing at a time, in this order**: a dialog that is open closes; otherwise a slideshow
+stops (10.7.3); otherwise the folder view closes; otherwise full screen is left; otherwise nothing happens. Escape never quits the program.
 
 10.2 Full screen uses the monitor the window is on, covers it completely, and shows the picture on a black
 background.
@@ -1252,7 +1257,57 @@ person by 10.3.1 either way.
 screen (6.6). Nobody wants a program that starts full screen because of how they left it last week.
 
 10.6 The machine's screen saver and its automatic sleep are **not** touched. The program never keeps the machine
-awake.
+awake — **except during a slideshow** whose setting asks for it (10.7.6), and only for as long as it runs.
+
+10.7 **The slideshow**, by the owner's word of 19 November 2026. Its settings are the Slideshow page (13.4.1).
+
+10.7.1 **Space starts it** (the key is the person's to change, 11.1), and so does View > Slideshow and the entry in
+the right-click menu. It starts from the picture on the screen and goes through the folder in the order being used
+(8.2), sub-folders included where the folder was opened with them (8.1.1). With no picture open it says so (6.5.8).
+**In Thumbnails view the same key opens the picture selected there** and starts from it (9.4.5).
+
+10.7.2 **The same key pauses it, and again resumes it.** A paused slideshow keeps its texts and its countdown, which
+stands still. The line of 14.1 says "Slideshow paused" and "Slideshow resumed".
+
+10.7.3 **Escape stops it**, and does nothing else: it never leaves full screen by itself and never quits at the same
+press. The window goes back to how it was before the slideshow started (10.5), and a second Escape then does what
+10.1.1 says. Opening Thumbnails, Open picture or Open folder also stops it.
+
+10.7.4 **Each picture stands for the time per slide**, counted from the moment it is on the screen. The next one is
+read ahead (8.6), so the change comes on time; where it is not ready yet, the picture on the screen stays until it
+is (4.2). Next and Previous still work while it runs, and the time starts again at the picture they reach. A
+picture that cannot be read shows its message (14.1) for its turn, and the slideshow goes on (OR-4). It never starts
+a video.
+
+10.7.5 **At the last picture**, with Loop on, it goes on at the first; with Loop off it stops there and says
+"Slideshow ended".
+
+10.7.6 **Start in full screen**: on, it goes full screen as it starts, and leaves it again as it stops when it was
+the slideshow that went there. **Keep the screen awake**: on, the screen saver and the machine's sleep are held off
+while it runs or is paused, and let go the moment it stops (10.6).
+
+10.7.7 **The change from one picture to the next** is the transition the page names, taking the transition time:
+None, Random (one of the ten others, chosen afresh for each picture), Fade, Fade through black, Push, Slide over,
+Wipe, Zoom in, Zoom out, Dissolve, Circle and Blinds. A transition only blends two pictures already on hand; it never
+reads or decodes anything (4.2). Next and Previous pressed by hand change at once.
+
+10.7.8 **Three texts may stand over the picture**, each shown or not, in one of six places (top left, top center,
+top right, bottom left, bottom center, bottom right), each with its own typeface, colour, size, weight, shadow and
+outline. They keep their size at any zoom. The shadow and the outline are black.
+
+10.7.8.1 **The countdown**: the whole seconds left on this picture.
+
+10.7.8.2 **The file name** of the picture on the screen.
+
+10.7.8.3 **The picture details**, on one line, separated by " · ", leaving out what the picture does not carry:
+camera, lens, focal length, f-number, shutter speed, ISO, the date it was taken, and **the place it was taken as
+coordinates** (for example 52.3702° N, 4.8952° E) — never looked up as a place name, which would need a service on
+the internet. They are read from JPEG, TIFF, PNG, WebP and HEIC pictures, by the program's own reader, away from the
+window's thread; **every number in them is hostile input** (chapter 14): a damaged block shows nothing and never
+harms the viewer.
+
+10.7.8.4 **Texts that share a place stand one under the other**: the file name above the picture details, and the
+countdown below them both.
 
 ---
 
@@ -1264,7 +1319,8 @@ few keys of its own while it is open, and only those (9.4.5); the strip answers 
 
 | Key | What it does |
 |---|---|
-| Right, Space | Next picture |
+| Right | Next picture |
+| Space | The slideshow: start it, and while it runs pause and resume it (10.7) |
 | Left, Backspace | Previous picture |
 | Page down | Ten pictures on |
 | Page up | Ten pictures back |
@@ -1283,7 +1339,7 @@ few keys of its own while it is open, and only those (9.4.5); the strip answers 
 | Shift+R | Turn it a quarter to the left |
 | T | The thumbnail strip on and off (9.10.2) |
 | F11 | Full screen on and off |
-| Escape | One thing at a time, in the order of 10.1.1 |
+| Escape | One thing at a time, in the order of 10.1.1; first of all it stops a slideshow (10.7.3) |
 | Shift+T | Thumbnails, the folder view, on and off (9.1) |
 | Ctrl+I | The status bar on and off |
 | Ctrl+O | Open a picture |
@@ -1311,7 +1367,7 @@ there is a Help for it to open.
 | Ctrl+wheel | Whichever of those two the wheel is not doing |
 | Ctrl+wheel in the folder view | Steps through the four views (9.0.1) |
 | The back and forward buttons of a mouse that has them | Previous and next picture |
-| Right-click | A small menu: Open picture…, Copy picture, Copy path, Show in file manager, Full screen, Preferences… |
+| Right-click | A small menu: Open picture…, Copy picture, Copy path, Show in file manager, Full screen, Slideshow, Preferences… |
 
 11.1 **Every key in this table can be changed by the person.** The table above is what the program starts with, not
 what it is stuck with. F1 shows the keys **as they are now**, built from the program's own actions, so it can never
@@ -1770,7 +1826,7 @@ this program's window loses the focus to the player's window, when the start fai
 the main window and not as a page of it. Its shape is the shape of the owner's other chrono programs, and it is
 settled:
 
-13.1.1 the **pages stand as a plain list down the left** — General, Thumbnails, Videos, and File types on Windows —
+13.1.1 the **pages stand as a plain list down the left** — General, Thumbnails, Slideshow, Videos, and File types on Windows —
 one of them always chosen and marked as chosen. Not tabs, not icons, not a tree;
 
 13.1.2 the **settings of the chosen page fill the area on the right**, one under the other, each with its words
@@ -1833,6 +1889,22 @@ environment the program is started in. Nothing else uses it, and a person never 
 | Show the file name under each thumbnail, in the three icon views | on |
 | How much disk the cache may use: 128 MB to 2 GB | 512 MB |
 | A button that empties the cache, saying how much it holds now | — |
+
+13.4.1 **Page: Slideshow** (10.7), by the owner's word of 19 November 2026.
+
+| Setting | Starts as |
+|---|---|
+| Time per slide: 1 to 600 seconds | 5 seconds |
+| Loop: after the last picture, go on at the first | on |
+| Transition: None, Random, Fade, Fade through black, Push, Slide over, Wipe, Zoom in, Zoom out, Dissolve, Circle, Blinds | Fade |
+| Transition time: 0.1 to 3 seconds | 0.5 seconds |
+| Start in full screen | on |
+| Keep the screen awake | on |
+| Show the countdown, its place, typeface, colour, size, weight, shadow and outline | off; top right |
+| Show the file name, the same seven | off; bottom left |
+| Show the picture details, the same seven | off; bottom right |
+
+Each text starts in the program's own typeface, white, 16 points, regular, with a shadow and no outline.
 
 13.5 **Page: Videos**
 

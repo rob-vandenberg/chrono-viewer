@@ -21,6 +21,7 @@
 #include "folder_shape.h"
 #include "player_line.h"
 #include "shortcuts.h"
+#include "slideshow_settings.h"
 #include "theme.h"
 #include "update_check.h"
 #include "view_scale.h"
@@ -35,9 +36,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// settings.h 1.0.15
+// settings.h 1.0.16
 
 // --- Version history ----------------------------------------------------
+// v1.0.16: The slideshow: Space starts, pauses and resumes it, its page, transitions, texts and details
 // v1.0.15: Whether the strip under the picture shows
 // v1.0.14: The folder view's shape and columns, and the Thumbnails page
 // v1.0.13: Open picture and Open folder each keep their own place and record
@@ -277,6 +279,11 @@ public:
     // defaults does not touch it.
     bool showTheStrip() const;
     void setShowTheStrip(bool showing);
+
+    // **The Slideshow page** (13.4.1), whole. A value of the wrong kind, or
+    // outside what the page offers, falls back to what it starts as (13.8).
+    SlideshowSettings slideshow() const;
+    void setSlideshow(const SlideshowSettings &slideshow);
 
     // **How much disk the thumbnail cache may use** (9.7.2, 13.4), in
     // megabytes: 128 to 2048, 512 to begin with.

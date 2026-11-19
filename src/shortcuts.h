@@ -25,9 +25,10 @@
 #include <QVector>
 
 // --- Version ------------------------------------------------------------
-// shortcuts.h 1.0.6
+// shortcuts.h 1.0.7
 
 // --- Version history ----------------------------------------------------
+// v1.0.7: The slideshow: Space starts, pauses and resumes it, its page, transitions, texts and details
 // v1.0.6: The thumbnail strip, on T
 // v1.0.5: The folder view, on Shift+T
 // v1.0.4: Save the rotation
@@ -87,6 +88,7 @@ constexpr auto kActionQuit = QLatin1String("quit");
 constexpr auto kActionSaveTheRotation = QLatin1String("save_the_rotation");
 constexpr auto kActionFolderView = QLatin1String("folder_view");
 constexpr auto kActionThumbnailStrip = QLatin1String("thumbnail_strip");
+constexpr auto kActionSlideshow = QLatin1String("slideshow");
 
 // **The same physical key, on this keyboard** (7.3.1). The key that gives a
 // plus with Shift is the Equal key, and the one that gives a minus with

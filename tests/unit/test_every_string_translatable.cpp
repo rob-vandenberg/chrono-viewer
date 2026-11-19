@@ -35,9 +35,10 @@
 #include <QTranslator>
 
 // --- Version ------------------------------------------------------------
-// test_every_string_translatable.cpp 1.0.1
+// test_every_string_translatable.cpp 1.0.2
 
 // --- Version history ----------------------------------------------------
+// v1.0.2: Typefaces are names, as languages are: only the program's own is translated
 // v1.0.1: The words of the file pickers are gathered for the translator
 // v1.0.0: Initial release
 
@@ -112,7 +113,11 @@ QStringList everyUnmarkedText(QWidget *window)
         // translated, so a person finds their own language (13.3).
         if (choice->objectName() == QLatin1String("the_language"))
             continue;
-        for (int i = 0; i < choice->count(); ++i)
+
+        // **Typefaces are names, as languages are**: only the first line,
+        // the program's own, is words to translate (13.4.1).
+        const bool typefaces = choice->objectName().endsWith(QLatin1String("_typeface"));
+        for (int i = 0; i < (typefaces ? qMin(1, choice->count()) : choice->count()); ++i)
             look(QStringLiteral("choice ") + choice->objectName(), choice->itemText(i), unmarked);
     }
     for (QListWidget *list : window->findChildren<QListWidget *>()) {

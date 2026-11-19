@@ -28,9 +28,10 @@
 #include <QTemporaryFile>
 
 // --- Version ------------------------------------------------------------
-// settings.cpp 1.0.17
+// settings.cpp 1.0.18
 
 // --- Version history ----------------------------------------------------
+// v1.0.18: The slideshow: Space starts, pauses and resumes it, its page, transitions, texts and details
 // v1.0.17: Whether the strip under the picture shows
 // v1.0.16: The folder view's shape and columns, and the Thumbnails page
 // v1.0.15: English of before 1.1.38 is read as US English
@@ -103,6 +104,7 @@ constexpr auto kFolderShape = "thumbnails/the_folder_view";
 constexpr auto kShowTheDimensions = "thumbnails/show_the_dimensions";
 constexpr auto kNamesUnderThumbnails = "thumbnails/names_under_the_thumbnails";
 constexpr auto kShowTheStrip = "thumbnails/the_strip_shows";
+constexpr auto kSlideshow = "slideshow";
 constexpr auto kCacheMegabytes = "thumbnails/cache_megabytes";
 constexpr auto kColumnsOfDetails = "thumbnails/the_columns_of_details";
 constexpr auto kIncludeSubFolders = "folder/include_sub_folders";
@@ -838,6 +840,118 @@ bool Settings::showTheStrip() const
 void Settings::setShowTheStrip(bool showing)
 {
     write(QLatin1String(kShowTheStrip), showing);
+    m_settings->sync();
+}
+
+namespace {
+
+QString aSlideshowKey(const char *name)
+{
+    return QLatin1String(kSlideshow) + QLatin1Char('/') + QLatin1String(name);
+}
+
+QString aKeyOfAText(const QString &text, const char *name)
+{
+    return QLatin1String(kSlideshow) + QLatin1Char('/') + text + QLatin1Char('/') + QLatin1String(name);
+}
+
+// A whole number within what the page offers, or what it starts as.
+int aNumberWithin(const QVariant &value, int lowest, int highest, int byDefault)
+{
+    bool itIsANumber = false;
+    const int number = value.toInt(&itIsANumber);
+    if (!itIsANumber || number < lowest || number > highest)
+        return byDefault;
+    return number;
+}
+
+bool aYesOrNo(const QVariant &value, bool byDefault)
+{
+    if (value.typeId() == QMetaType::Bool)
+        return value.toBool();
+    const QString written = value.toString().trimmed().toLower();
+    if (written == QLatin1String("true") || written == QLatin1String("1"))
+        return true;
+    if (written == QLatin1String("false") || written == QLatin1String("0"))
+        return false;
+    return byDefault;
+}
+
+const char *const kTexts[] = {"countdown", "file_name", "details"};
+
+} // namespace
+
+SlideshowSettings Settings::slideshow() const
+{
+    SlideshowSettings read;
+    const auto value = [this](const QString &key) {
+        return mayRead(key) ? m_settings->value(key) : QVariant();
+    };
+
+    read.seconds = aNumberWithin(value(aSlideshowKey("seconds")), SlideshowSettings::kFewestSeconds,
+                                 SlideshowSettings::kMostSeconds, read.seconds);
+    read.loop = aYesOrNo(value(aSlideshowKey("loop")), read.loop);
+    Transition transition = read.transition;
+    if (transitionFromName(value(aSlideshowKey("transition")).toString(), &transition))
+        read.transition = transition;
+    read.transitionMilliseconds = aNumberWithin(value(aSlideshowKey("transition_milliseconds")),
+                                                SlideshowSettings::kShortestTransition,
+                                                SlideshowSettings::kLongestTransition,
+                                                read.transitionMilliseconds);
+    read.startInFullScreen = aYesOrNo(value(aSlideshowKey("start_in_full_screen")), read.startInFullScreen);
+    read.keepTheScreenAwake = aYesOrNo(value(aSlideshowKey("keep_the_screen_awake")), read.keepTheScreenAwake);
+
+    TextLook *const looks[] = {&read.countdown, &read.fileName, &read.details};
+    for (int which = 0; which < 3; ++which) {
+        TextLook &look = *looks[which];
+        const QString text = QLatin1String(kTexts[which]);
+        look.shown = aYesOrNo(value(aKeyOfAText(text, "shown")), look.shown);
+        Corner corner = look.corner;
+        if (cornerFromName(value(aKeyOfAText(text, "corner")).toString(), &corner))
+            look.corner = corner;
+        const QVariant typeface = value(aKeyOfAText(text, "typeface"));
+        if (typeface.isValid())
+            look.typeface = typeface.toString().left(200);
+        const QColor colour = QColor::fromString(value(aKeyOfAText(text, "colour")).toString());
+        if (colour.isValid())
+            look.colour = colour;
+        look.pointSize = aNumberWithin(value(aKeyOfAText(text, "size")), SlideshowSettings::kSmallestPoints,
+                                       SlideshowSettings::kLargestPoints, look.pointSize);
+        const int weight = aNumberWithin(value(aKeyOfAText(text, "weight")), 1, 1000, look.weight);
+        if (theWeightsOffered().contains(weight))
+            look.weight = weight;
+        look.shadow = aYesOrNo(value(aKeyOfAText(text, "shadow")), look.shadow);
+        look.outline = aYesOrNo(value(aKeyOfAText(text, "outline")), look.outline);
+    }
+    return read;
+}
+
+void Settings::setSlideshow(const SlideshowSettings &slideshow)
+{
+    write(aSlideshowKey("seconds"), qBound(SlideshowSettings::kFewestSeconds, slideshow.seconds,
+                                           SlideshowSettings::kMostSeconds));
+    write(aSlideshowKey("loop"), slideshow.loop);
+    write(aSlideshowKey("transition"), nameOfTransition(slideshow.transition));
+    write(aSlideshowKey("transition_milliseconds"),
+          qBound(SlideshowSettings::kShortestTransition, slideshow.transitionMilliseconds,
+                 SlideshowSettings::kLongestTransition));
+    write(aSlideshowKey("start_in_full_screen"), slideshow.startInFullScreen);
+    write(aSlideshowKey("keep_the_screen_awake"), slideshow.keepTheScreenAwake);
+
+    const TextLook *const looks[] = {&slideshow.countdown, &slideshow.fileName, &slideshow.details};
+    for (int which = 0; which < 3; ++which) {
+        const TextLook &look = *looks[which];
+        const QString text = QLatin1String(kTexts[which]);
+        write(aKeyOfAText(text, "shown"), look.shown);
+        write(aKeyOfAText(text, "corner"), nameOfCorner(look.corner));
+        write(aKeyOfAText(text, "typeface"), look.typeface);
+        write(aKeyOfAText(text, "colour"), look.colour.name(QColor::HexRgb));
+        write(aKeyOfAText(text, "size"), qBound(SlideshowSettings::kSmallestPoints, look.pointSize,
+                                                SlideshowSettings::kLargestPoints));
+        write(aKeyOfAText(text, "weight"), look.weight);
+        write(aKeyOfAText(text, "shadow"), look.shadow);
+        write(aKeyOfAText(text, "outline"), look.outline);
+    }
     m_settings->sync();
 }
 

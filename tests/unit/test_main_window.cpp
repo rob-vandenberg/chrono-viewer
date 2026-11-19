@@ -22,6 +22,8 @@
 #include "a_sheet.h"
 #include "file_pickers.h"
 #include "main_window.h"
+#include "slideshow.h"
+#include "slideshow_layers.h"
 #include "folder_model.h"
 #include "folder_view.h"
 #include "thumbnail_strip.h"
@@ -76,9 +78,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// test_main_window.cpp 1.0.23
+// test_main_window.cpp 1.0.24
 
 // --- Version history ----------------------------------------------------
+// v1.0.24: The slideshow: Space starts, pauses and resumes it, its page, transitions, texts and details
 // v1.0.23: With no folder known a picker never opens in the program's folder
 // v1.0.22: Plus and Minus step through the four views in Thumbnails
 // v1.0.21: Large icons first again; the pickers open in Details, then as left; the settings row says Thumbnails
@@ -218,6 +221,14 @@ private slots:
     void a_language_chosen_changes_the_menus_at_once();
     void initTestCase();
     void init();
+    void space_starts_the_slideshow_pauses_resumes_it_and_escape_stops_it();
+    void the_slideshow_goes_on_when_the_time_is_up_and_ends_at_the_last_without_loop();
+    void with_loop_the_slideshow_goes_on_at_the_first();
+    void the_slideshow_passes_a_picture_that_cannot_be_read();
+    void the_slideshow_shows_the_texts_it_is_asked_for();
+    void space_in_thumbnails_starts_the_slideshow_from_the_selected_picture();
+    void the_slideshow_change_gets_its_transition();
+    void opening_thumbnails_stops_the_slideshow();
     void the_folder_view_opens_and_closes_and_escape_closes_it_before_full_screen();
     void choosing_a_shape_from_the_view_menu_opens_the_folder_view();
     void opening_a_picture_from_the_folder_view_closes_it_and_shows_that_picture();
@@ -566,6 +577,238 @@ void TestMainWindow::initTestCase()
     // **Nothing of a test touches the person's own thumbnails** (OR-11):
     // the machine's cache place is a place of the tests' own.
     QStandardPaths::setTestModeEnabled(true);
+
+    // **A test never keeps the machine it runs on awake** (OR-11).
+    KeepAwake::neverTellTheSystem(true);
+}
+
+namespace {
+
+// A slideshow that stays in the window, with nothing moving over the
+// picture, unless a test asks for more.
+SlideshowSettings aQuietSlideshow()
+{
+    SlideshowSettings quiet;
+    quiet.startInFullScreen = false;
+    quiet.transition = Transition::None;
+    return quiet;
+}
+
+} // namespace
+
+void TestMainWindow::space_starts_the_slideshow_pauses_resumes_it_and_escape_stops_it()
+{
+    // **Space starts it, in full screen with the screen kept awake as the
+    // page starts; Space again pauses and resumes it; Escape stops it and
+    // does nothing else** (10.7.1 to 10.7.3, 10.7.6).
+    const QString folder = aFolderOfThree();
+    Settings settings;
+    MainWindow window(settings);
+    window.show();
+    window.openFromStart(requestFromPaths({folder + QStringLiteral("/a.png")}));
+    QTRY_COMPARE(window.folder().count(), 3);
+    QTRY_VERIFY(!window.view()->pictureSize().isEmpty());
+    QAction *entry = entryCalled(menuCalled(window, QStringLiteral("View")), QStringLiteral("Slideshow"));
+    QVERIFY(entry);
+    QVERIFY(!entry->isChecked());
+
+    QTest::keyClick(&window, Qt::Key_Space);
+    QVERIFY(window.theSlideshowIsOn());
+    QVERIFY(!window.theSlideshowIsPaused());
+    QVERIFY(window.inFullScreen());
+    QVERIFY(window.theScreenIsKeptAwake());
+    QVERIFY(entry->isChecked());
+    QCOMPARE(window.folder().currentNumber(), 1);
+
+    QTest::keyClick(&window, Qt::Key_Space);
+    QVERIFY(window.theSlideshowIsPaused());
+    QCOMPARE(window.messageNow(), QStringLiteral("Slideshow paused"));
+    QVERIFY(entry->isChecked());
+    QTest::keyClick(&window, Qt::Key_Space);
+    QVERIFY(!window.theSlideshowIsPaused());
+    QVERIFY(window.theSlideshowIsOn());
+    QCOMPARE(window.messageNow(), QStringLiteral("Slideshow resumed"));
+
+    QKeyEvent escape(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
+    QCoreApplication::sendEvent(&window, &escape);
+    QVERIFY(!window.theSlideshowIsOn());
+    QVERIFY(!window.inFullScreen());
+    QVERIFY(!window.theScreenIsKeptAwake());
+    QVERIFY(!entry->isChecked());
+    QVERIFY(window.isVisible());
+}
+
+void TestMainWindow::the_slideshow_goes_on_when_the_time_is_up_and_ends_at_the_last_without_loop()
+{
+    const QString folder = aFolderOfThree();
+    Settings settings;
+    SlideshowSettings chosen = aQuietSlideshow();
+    chosen.loop = false;
+    settings.setSlideshow(chosen);
+    MainWindow window(settings);
+    window.show();
+    window.openFromStart(requestFromPaths({folder + QStringLiteral("/a.png")}));
+    QTRY_COMPARE(window.folder().count(), 3);
+    QTRY_VERIFY(!window.view()->pictureSize().isEmpty());
+    window.startOrPauseTheSlideshow();
+    QVERIFY(!window.inFullScreen());
+
+    // **No time passes until the next picture is on the screen** (10.7.4).
+    window.theSlideshow()->theTimeIsUpNow();
+    QTRY_COMPARE(window.folder().currentNumber(), 2);
+    QTRY_VERIFY(!window.theSlideshow()->isWaitingForThePicture());
+    QTRY_COMPARE(whatIsShown(window), QStringLiteral("b.png — 2 of 3"));
+    window.theSlideshow()->theTimeIsUpNow();
+    QTRY_COMPARE(whatIsShown(window), QStringLiteral("c.png — 3 of 3"));
+    QTRY_VERIFY(!window.theSlideshow()->isWaitingForThePicture());
+
+    // **At the last picture, without Loop, it ends there** (10.7.5).
+    window.theSlideshow()->theTimeIsUpNow();
+    QVERIFY(!window.theSlideshowIsOn());
+    QCOMPARE(window.messageNow(), QStringLiteral("Slideshow ended"));
+    QCOMPARE(window.folder().currentNumber(), 3);
+}
+
+void TestMainWindow::with_loop_the_slideshow_goes_on_at_the_first()
+{
+    const QString folder = aFolderOfThree();
+    Settings settings;
+    settings.setSlideshow(aQuietSlideshow());
+    MainWindow window(settings);
+    window.show();
+    window.openFromStart(requestFromPaths({folder + QStringLiteral("/c.png")}));
+    QTRY_COMPARE(window.folder().count(), 3);
+    QTRY_VERIFY(!window.view()->pictureSize().isEmpty());
+    window.startOrPauseTheSlideshow();
+    window.theSlideshow()->theTimeIsUpNow();
+    QTRY_COMPARE(whatIsShown(window), QStringLiteral("a.png — 1 of 3"));
+    QVERIFY(window.theSlideshowIsOn());
+}
+
+void TestMainWindow::the_slideshow_passes_a_picture_that_cannot_be_read()
+{
+    // **A picture that cannot be read has its turn, with its message, and
+    // the slideshow goes on** (10.7.4, OR-4).
+    QVERIFY(!writePicture(QStringLiteral("a.png"), 16, 12).isEmpty());
+    QFile damaged(m_where + QStringLiteral("/b.png"));
+    QVERIFY(damaged.open(QIODevice::WriteOnly));
+    damaged.write("this is no picture at all");
+    damaged.close();
+    QVERIFY(!writePicture(QStringLiteral("c.png"), 16, 12).isEmpty());
+
+    Settings settings;
+    settings.setSlideshow(aQuietSlideshow());
+    MainWindow window(settings);
+    window.show();
+    window.openFromStart(requestFromPaths({m_where + QStringLiteral("/a.png")}));
+    QTRY_COMPARE(window.folder().count(), 3);
+    QTRY_VERIFY(!window.view()->pictureSize().isEmpty());
+    window.startOrPauseTheSlideshow();
+    window.theSlideshow()->theTimeIsUpNow();
+    QTRY_VERIFY(window.messageNow().startsWith(QStringLiteral("The picture could not be read: b.png.")));
+    QTRY_VERIFY(!window.theSlideshow()->isWaitingForThePicture());
+    QVERIFY(window.theSlideshowIsOn());
+    window.theSlideshow()->theTimeIsUpNow();
+    QTRY_COMPARE(whatIsShown(window), QStringLiteral("c.png — 3 of 3"));
+}
+
+void TestMainWindow::the_slideshow_shows_the_texts_it_is_asked_for()
+{
+    // **The file name and the countdown, where the page puts them**
+    // (10.7.8), and nothing over the picture once it stops.
+    const QString folder = aFolderOfThree();
+    Settings settings;
+    SlideshowSettings chosen = aQuietSlideshow();
+    chosen.seconds = 7;
+    chosen.fileName.shown = true;
+    chosen.countdown.shown = true;
+    chosen.details.shown = true;
+    settings.setSlideshow(chosen);
+    MainWindow window(settings);
+    window.show();
+    window.openFromStart(requestFromPaths({folder + QStringLiteral("/a.png")}));
+    QTRY_COMPARE(window.folder().count(), 3);
+    QTRY_VERIFY(!window.view()->pictureSize().isEmpty());
+    window.startOrPauseTheSlideshow();
+
+    const SlideshowTexts *texts = window.theSlideshowTexts();
+    QVERIFY(texts->isVisible());
+    QCOMPARE(texts->theWords(SlideshowTexts::Which::FileName), QStringLiteral("a.png"));
+    QCOMPARE(texts->theWords(SlideshowTexts::Which::Countdown), QStringLiteral("7"));
+    QVERIFY(!texts->whereItStands(SlideshowTexts::Which::FileName).isNull());
+
+    // A picture that carries no details shows no line of them.
+    QTRY_VERIFY(texts->theWords(SlideshowTexts::Which::Details).isEmpty());
+
+    window.theSlideshow()->theTimeIsUpNow();
+    QTRY_COMPARE(texts->theWords(SlideshowTexts::Which::FileName), QStringLiteral("b.png"));
+
+    window.stopTheSlideshow();
+    QVERIFY(!texts->isVisible());
+}
+
+void TestMainWindow::space_in_thumbnails_starts_the_slideshow_from_the_selected_picture()
+{
+    // **In Thumbnails view Space opens the picture selected there and
+    // starts from it** (10.7.1, 9.4.5).
+    const QString folder = aFolderOfThree();
+    Settings settings;
+    settings.setSlideshow(aQuietSlideshow());
+    MainWindow window(settings);
+    window.show();
+    window.openFromStart(requestFromPaths({folder + QStringLiteral("/a.png")}));
+    QTRY_COMPARE(window.folder().count(), 3);
+    window.openTheFolderView();
+    window.theFolderView()->select(folder + QStringLiteral("/c.png"));
+    QTest::keyClick(window.theFolderView()->theViewShown(), Qt::Key_Space);
+    QVERIFY(!window.theFolderViewIsOpen());
+    QVERIFY(window.theSlideshowIsOn());
+    QTRY_COMPARE(whatIsShown(window), QStringLiteral("c.png — 3 of 3"));
+}
+
+void TestMainWindow::the_slideshow_change_gets_its_transition()
+{
+    // **The slideshow's own change runs the transition the page names**,
+    // and Random runs one of the ten others (10.7.7).
+    const QString folder = aFolderOfThree();
+    Settings settings;
+    SlideshowSettings chosen = aQuietSlideshow();
+    chosen.transition = Transition::Random;
+    chosen.transitionMilliseconds = SlideshowSettings::kLongestTransition;
+    settings.setSlideshow(chosen);
+    MainWindow window(settings);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    window.openFromStart(requestFromPaths({folder + QStringLiteral("/a.png")}));
+    QTRY_COMPARE(window.folder().count(), 3);
+    QTRY_VERIFY(!window.view()->pictureSize().isEmpty());
+    window.startOrPauseTheSlideshow();
+    QVERIFY(!window.theTransition()->isRunning());
+
+    window.theSlideshow()->theTimeIsUpNow();
+    QTRY_COMPARE(whatIsShown(window), QStringLiteral("b.png — 2 of 3"));
+    QVERIFY(window.theTransition()->isRunning());
+    QVERIFY(theTransitionsRandomChoosesFrom().contains(window.theTransition()->kindRunning()));
+
+    // Stopping takes it away at once.
+    window.stopTheSlideshow();
+    QVERIFY(!window.theTransition()->isRunning());
+}
+
+void TestMainWindow::opening_thumbnails_stops_the_slideshow()
+{
+    const QString folder = aFolderOfThree();
+    Settings settings;
+    settings.setSlideshow(aQuietSlideshow());
+    MainWindow window(settings);
+    window.show();
+    window.openFromStart(requestFromPaths({folder + QStringLiteral("/a.png")}));
+    QTRY_COMPARE(window.folder().count(), 3);
+    QTRY_VERIFY(!window.view()->pictureSize().isEmpty());
+    window.startOrPauseTheSlideshow();
+    QVERIFY(window.theSlideshowIsOn());
+    window.openTheFolderView();
+    QVERIFY(!window.theSlideshowIsOn());
 }
 
 void TestMainWindow::the_folder_view_opens_and_closes_and_escape_closes_it_before_full_screen()
@@ -2290,15 +2533,20 @@ void TestMainWindow::the_menus_hold_only_entries_whose_actions_exist()
     QVERIFY(view);
     QVERIFY(entryCalled(view, QStringLiteral("Full screen")));
 
-    // **The strip is built now** (9.10.2), on T, between Full screen and
-    // Thumbnails (6.5.2).
+    // **The strip is built now** (9.10.2), on T, between Slideshow and
+    // Thumbnails (6.5.2); the slideshow stands right after Full screen, on
+    // Space (10.7.1).
     QAction *strip = entryCalled(view, QStringLiteral("Thumbnail strip"));
     QVERIFY(strip);
     QCOMPARE(strip->shortcut(), QKeySequence(Qt::Key_T));
     const QList<QAction *> inTheView = view->actions();
     const qsizetype stripAt = inTheView.indexOf(strip);
     QVERIFY(stripAt > 0 && stripAt + 1 < inTheView.size());
-    QCOMPARE(inTheView.at(stripAt - 1), entryCalled(view, QStringLiteral("Full screen")));
+    QAction *slideshow = entryCalled(view, QStringLiteral("Slideshow"));
+    QVERIFY(slideshow);
+    QCOMPARE(slideshow->shortcut(), QKeySequence(Qt::Key_Space));
+    QCOMPARE(inTheView.at(stripAt - 1), slideshow);
+    QCOMPARE(inTheView.at(stripAt - 2), entryCalled(view, QStringLiteral("Full screen")));
     QCOMPARE(inTheView.at(stripAt + 1), entryCalled(view, QStringLiteral("Thumbnails")));
     QVERIFY(entryCalled(view, QStringLiteral("Status bar")));
     QVERIFY(entryCalled(view, QStringLiteral("Sort by")));
@@ -2390,6 +2638,7 @@ void TestMainWindow::the_right_click_menu_holds_the_small_list_of_chapter_eleven
                           QStringLiteral("Copy path"),
                           QStringLiteral("Show in file manager"),
                           QStringLiteral("Full screen"),
+                          QStringLiteral("Slideshow"),
                           QStringLiteral("Preferences\u2026")}));
 
     // They are the very same actions the menu bar holds, not copies of them:

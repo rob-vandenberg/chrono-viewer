@@ -21,9 +21,10 @@
 #include <QHash>
 
 // --- Version ------------------------------------------------------------
-// shortcuts.cpp 1.0.8
+// shortcuts.cpp 1.0.9
 
 // --- Version history ----------------------------------------------------
+// v1.0.9: The slideshow: Space starts, pauses and resumes it, its page, transitions, texts and details
 // v1.0.8: Play video on Ctrl+Enter, Enter opens in Thumbnails, Thumbnails in the menu, Details first
 // v1.0.7: The thumbnail strip, on T
 // v1.0.6: The folder view, on Shift+T (9.1)
@@ -88,7 +89,9 @@ const QVector<KeysOfAnAction> &theKeysChapterElevenLists()
     // person reads there, and it is the order the Keyboard shortcuts page
     // shows (13.5.5).
     static const QVector<KeysOfAnAction> table = {
-        {kActionNextPicture, {QKeySequence(Qt::Key_Right), QKeySequence(Qt::Key_Space)}},
+        // **Space is the slideshow's**, by the owner's word of 19 November
+        // 2026 (10.7.1); Next picture keeps Right.
+        {kActionNextPicture, {QKeySequence(Qt::Key_Right)}},
         {kActionPreviousPicture, {QKeySequence(Qt::Key_Left), QKeySequence(Qt::Key_Backspace)}},
         {kActionTenPicturesOn, {QKeySequence(Qt::Key_PageDown)}},
         {kActionTenPicturesBack, {QKeySequence(Qt::Key_PageUp)}},
@@ -108,6 +111,7 @@ const QVector<KeysOfAnAction> &theKeysChapterElevenLists()
         {kActionTurnLeft, {QKeySequence(Qt::SHIFT | Qt::Key_R)}},
         {kActionThumbnailStrip, {QKeySequence(Qt::Key_T)}},
         {kActionFullScreen, {QKeySequence(Qt::Key_F11)}},
+        {kActionSlideshow, {QKeySequence(Qt::Key_Space)}},
         {kActionLeaveOrQuit, {QKeySequence(Qt::Key_Escape)}},
         {kActionFolderView, {QKeySequence(Qt::SHIFT | Qt::Key_T)}},
         {kActionStatusBar, {QKeySequence(Qt::CTRL | Qt::Key_I)}},
