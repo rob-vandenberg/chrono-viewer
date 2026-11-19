@@ -3,7 +3,7 @@
 Every design decision of Chrono Viewer, one short file each in `decisions/`. A decision is written down only after
 the owner approved it with a Proceed (OR-13).
 
-Twenty-seven decisions have been taken: how the Linux release is built, before any code; how the skeleton is put
+Twenty-eight decisions have been taken: how the Linux release is built, before any code; how the skeleton is put
 together; how the program's words reach a translator; how the program speaks to the person; how the folder is held
 and pictures read ahead; how the view holds what it is showing; how the window's actions, menus and theme are held;
 that the program handles no odd situations at all; how the program knows a settings write worked; what came
@@ -15,8 +15,8 @@ the command line being the person's for every player with the pickers showing th
 every radio button of the Videos page having its own command line; the size the settings window first opens
 at; how the Linux release is built; Save the rotation, the languages, Preferences and the push script; Open
 picture and Open folder each with its own first size and record; a sheet storing the full network path; the folder
-view with its cache and Thumbnails page; the strip under the picture; and Play video on Ctrl+Enter with Enter
-opening a picture in Thumbnails view. The numbering starts at D-002 because D-001 is the private
+view with its cache and Thumbnails page; the strip under the picture; Play video on Ctrl+Enter with Enter
+opening a picture in Thumbnails view; and Plus and Minus stepping through the four views there. The numbering starts at D-002 because D-001 is the private
 description of the data behind a sheet, named below.
 
 | Decision | What it settles |
@@ -48,6 +48,7 @@ description of the data behind a sheet, named below.
 | [D-026](decisions/D-026.md) | **The folder view, the thumbnail cache and the Thumbnails page**: one model for the grid and Details with one selection, lying over the picture; the cache named by a hash, written beside and renamed, ours only with its mark file, trimmed one second after the window shows; what is on the screen asked for first; Dimensions read in the background and waited for before sorting; only the actions of 9.4.5 live while it is open |
 | [D-027](decisions/D-027.md) | **The strip under the picture**: its own maker over the same cache, asking only while it is shown; the picture and the strip sharing the central place, the strip's own room in a window and over the picture in full screen with the bands and the line above it; a click opens, the wheel and dragging scroll, and nothing of the mouse goes through |
 | [D-028](decisions/D-028.md) | **Play video on Ctrl+Enter, Enter opens in Thumbnails, Thumbnails in the menu, Details first**: Ctrl+Enter plays the video in the picture and in Thumbnails view alike, Enter opens the selected picture there, the View menu says Thumbnails, a first run starts in Details, and the Dimensions box says it reads every file |
+| [D-029](decisions/D-029.md) | **Plus and Minus step through the four views in Thumbnails**: the keys of Zoom in and Zoom out, Plus towards Large icons and Minus towards Details, no further than either end, a held key once; Up and Down keep moving the selection |
 
 One description stands outside this table, in the project's private folder: **D-001**, the complete shape of the data
 a thumbnail sheet carries behind its picture. It is **private and never in this repository** (OR-7), because it names

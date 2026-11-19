@@ -90,9 +90,10 @@
 #include <QWindow>
 
 // --- Version ------------------------------------------------------------
-// main_window.cpp 1.0.33
+// main_window.cpp 1.0.34
 
 // --- Version history ----------------------------------------------------
+// v1.0.34: Plus and Minus step through the four views in Thumbnails
 // v1.0.33: Play video on Ctrl+Enter, Enter opens in Thumbnails, Thumbnails in the menu, Details first
 // v1.0.32: The strip under the picture (9.10)
 // v1.0.31: The folder view, the thumbnail cache, Details, Dimensions and the fifth order (chapter 9)
@@ -1328,9 +1329,14 @@ void MainWindow::keyPressEvent(QKeyEvent *event)
         const bool inwards = theEventIsOneOfThese(theKeysFor(m_keys, kActionZoomIn), event);
         const bool outwards = !inwards && theEventIsOneOfThese(theKeysFor(m_keys, kActionZoomOut), event);
 
-        // **The zoom keys do nothing while the folder view is open** (9.4.5):
-        // they belong to the picture, and the picture is not on the screen.
+        // **In Thumbnails view the zoom keys step through the four views**
+        // (9.0.1, 9.4.5), Plus towards Large icons and Minus towards Details,
+        // no further than either end, as Ctrl+wheel does. A held key steps
+        // once, not once per repeat. Up and Down never get here while it is
+        // open: they move the selection, and the view keeps them.
         if ((inwards || outwards) && theFolderViewIsOpen()) {
+            if (!aRepeat)
+                stepTheShape(inwards);
             event->accept();
             return;
         }

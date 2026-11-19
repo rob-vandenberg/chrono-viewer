@@ -1023,7 +1023,8 @@ shapes, and **the strip**, a row of thumbnails under the picture you are looking
 thumbnails, their cache and their order.
 ### 9.0 The four views
 
-9.0.1 The folder view is one of four, chosen in **View**, stepped through with **Ctrl+wheel**, and remembered:
+9.0.1 The folder view is one of four, chosen in **View**, stepped through with **Ctrl+wheel** or with **Plus** and
+**Minus** (the keys of Zoom in and Zoom out, by the owner's word of 19 November 2026), and remembered:
 
 9.0.1.1 **Large icons** — a grid of thumbnails 256 pixels across, and what a machine that has never run this program
 starts with, by the owner's word of 19 November 2026;
@@ -1099,9 +1100,10 @@ carries** (12.11), as it plays the video of the picture on the screen everywhere
 
 9.4.5 **While the folder view is open, only these keys act**: the arrows, Home, End, Page up and Page down to
 move the selection; **Enter to open** (9.4.2), and **Ctrl+Enter, which plays the video the selected picture
-carries**, as it does everywhere else in the program; Shift+T and Escape to close; Ctrl+wheel to step through the four views; Ctrl+O,
+carries**, as it does everywhere else in the program; Shift+T and Escape to close; Ctrl+wheel, and **Plus and Minus**, to step through the four views — Plus towards Large
+icons and Minus towards Details, no further than either end, and a held key steps once; Ctrl+O,
 Ctrl+Shift+O, Ctrl+Shift+P, F1, F11 and Ctrl+Q as everywhere; and Ctrl+I, which shows and hides the status bar here
-too. The zoom keys, the turning keys, Go to, Copy, Show in file manager and the keys that move through the folder do
+too. Up and Down move the selection, though they also zoom a picture. The turning keys, Go to, Copy, Show in file manager and the keys that move through the folder do
 **nothing** while it is open: they belong to the picture, and the picture is not what is on the screen. **T** does
 nothing here either — the strip belongs to the picture (9.10).
 
@@ -1253,6 +1255,7 @@ few keys of its own while it is open, and only those (9.4.5); the strip answers 
 | Ctrl+G | Go to a number |
 | Plus, Up | Zoom in |
 | Minus, Down | Zoom out |
+| Plus, Minus in the folder view | Step through the four views, as Ctrl+wheel does there (9.0.1, 9.4.5) |
 | Ctrl+0 | Reset the view (fit as on opening) |
 | Ctrl+1 | Actual size, 100% |
 | Ctrl+2 | Fit to window |

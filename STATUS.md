@@ -2,6 +2,10 @@
 
 ## Now
 
+**Version 1.1.44** (`decisions/D-029.md`): **Plus and Minus step through the four views in Thumbnails**, Plus
+towards Large icons and Minus towards Details, no further than either end, as Ctrl+wheel does; a held key steps once,
+and Up and Down keep moving the selection. `REQUIREMENTS.md` 9.0.1, 9.4.5 and chapter 11 say so.
+
 **Version 1.1.43** (`decisions/D-028.md`): what 1.1.42 misread put right. **File > Open folder and File > Open
 picture open in Details**, and after that each in the view it was last left in; **Thumbnails view starts in Large
 icons** on a first run, and Restore defaults puts back Large icons; the row on Settings > Thumbnails says

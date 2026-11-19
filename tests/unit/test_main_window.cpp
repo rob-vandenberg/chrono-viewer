@@ -76,9 +76,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// test_main_window.cpp 1.0.21
+// test_main_window.cpp 1.0.22
 
 // --- Version history ----------------------------------------------------
+// v1.0.22: Plus and Minus step through the four views in Thumbnails
 // v1.0.21: Large icons first again; the pickers open in Details, then as left; the settings row says Thumbnails
 // v1.0.20: Play video on Ctrl+Enter, Enter opens in Thumbnails, Thumbnails in the menu, Details first
 // v1.0.19: The strip under the picture (9.10)
@@ -225,6 +226,7 @@ private slots:
     void sorting_by_dimensions_waits_for_the_sizes_and_then_sorts();
     void opening_a_picture_closes_the_folder_view();
     void enter_in_thumbnails_view_opens_the_selected_picture();
+    void plus_and_minus_step_through_the_four_views_in_thumbnails();
     void t_turns_the_strip_on_and_off_and_it_takes_its_own_room();
     void the_strip_is_not_shown_while_the_folder_view_is_open();
     void in_full_screen_the_strip_lies_over_the_picture_under_the_bands_and_the_line();
@@ -751,6 +753,56 @@ void TestMainWindow::opening_a_picture_closes_the_folder_view()
     QVERIFY(window.theFolderViewIsOpen());
     window.takeHandOver(requestFromPaths({folder + QStringLiteral("/b.png")}));
     QVERIFY(!window.theFolderViewIsOpen());
+}
+
+void TestMainWindow::plus_and_minus_step_through_the_four_views_in_thumbnails()
+{
+    // **Plus towards Large icons, Minus towards Details, no further than
+    // either end; a held key steps once** (9.0.1, 9.4.5).
+    const QString folder = aFolderOfThree();
+    Settings settings;
+    settings.setFolderShape(FolderShape::LargeIcons);
+    MainWindow window(settings);
+    window.show();
+    window.openFromStart(requestFromPaths({folder + QStringLiteral("/b.png")}));
+    QTRY_COMPARE(window.folder().count(), 3);
+    QTRY_VERIFY(!window.view()->pictureSize().isEmpty());
+    const QString zoomBefore = window.zoomNow();
+    window.openTheFolderView();
+    window.theFolderView()->select(folder + QStringLiteral("/b.png"));
+
+    const auto press = [&window](int key, bool held = false) {
+        QKeyEvent event(QEvent::KeyPress, key, Qt::NoModifier, QString(), held);
+        QCoreApplication::sendEvent(window.theFolderView()->theViewShown(), &event);
+    };
+
+    press(Qt::Key_Plus);
+    QCOMPARE(window.theFolderView()->shape(), FolderShape::LargeIcons);
+    press(Qt::Key_Minus);
+    QCOMPARE(window.theFolderView()->shape(), FolderShape::MediumIcons);
+    QCOMPARE(settings.folderShape(), FolderShape::MediumIcons);
+    press(Qt::Key_Minus, true);
+    QCOMPARE(window.theFolderView()->shape(), FolderShape::MediumIcons);
+    press(Qt::Key_Minus);
+    press(Qt::Key_Minus);
+    press(Qt::Key_Minus);
+    QCOMPARE(window.theFolderView()->shape(), FolderShape::Details);
+    press(Qt::Key_Plus);
+    QCOMPARE(window.theFolderView()->shape(), FolderShape::SmallIcons);
+
+    // Up and Down still move the selection, and the picture's zoom is
+    // untouched.
+    // In Details, where each picture is a row of its own.
+    press(Qt::Key_Minus);
+    QCOMPARE(window.theFolderView()->shape(), FolderShape::Details);
+    window.theFolderView()->select(folder + QStringLiteral("/b.png"));
+    QTest::keyClick(window.theFolderView()->theViewShown(), Qt::Key_Down);
+    QCOMPARE(window.theFolderView()->selected(), folder + QStringLiteral("/c.png"));
+    QTest::keyClick(window.theFolderView()->theViewShown(), Qt::Key_Up);
+    QCOMPARE(window.theFolderView()->selected(), folder + QStringLiteral("/b.png"));
+    QCOMPARE(window.theFolderView()->shape(), FolderShape::Details);
+    QVERIFY(window.theFolderViewIsOpen());
+    QCOMPARE(window.zoomNow(), zoomBefore);
 }
 
 void TestMainWindow::enter_in_thumbnails_view_opens_the_selected_picture()
