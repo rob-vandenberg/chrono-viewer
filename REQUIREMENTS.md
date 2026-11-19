@@ -1330,9 +1330,10 @@ picture's shape and the screen's are is one number of at least 1; where it round
 Otherwise the zoom and the stretch are the square root of it each, which distorts least, as long as that stays
 within the largest stretch; where it does not, the stretch is the largest stretch and the zoom makes up only what is
 still missing, never past the largest zoom. If the bar still left is more than the largest gap, the picture is
-contained after all. The stretch widens only the picture's short side. The result stands centred across, and
-anchored down: the point that far down the picture stands that far down the screen. The two decisions are made to
-the nearest tenth of a percent.
+contained after all. The stretch widens only the picture's short side. The result stands centred across; down, a
+picture taller than the screen is anchored — the point that far down the picture stands that far down the screen —
+and a picture that leaves bars above and below stands in the middle, with equal bars, by the owner's word. The
+two decisions are made to the nearest tenth of a percent.
 
 ---
 

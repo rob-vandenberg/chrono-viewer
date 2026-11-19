@@ -2,6 +2,9 @@
 
 ## Now
 
+**Version 1.1.53**: an Intelligent slide that leaves bars above and below stands in the middle, with equal bars, by the
+owner's answer to Q109. `REQUIREMENTS.md` 10.7.9.4.
+
 **Version 1.1.52** (`decisions/D-033.md` 12): **the slideshow's background color, and how the picture fills the
 screen** — Cover, Contain, Fill and Intelligent, the four modes of the owner's slideshow card, with Intelligent's
 four numbers on the page, live only while it is chosen. `REQUIREMENTS.md` 10.7.9 and 13.4.1.

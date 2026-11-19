@@ -21,9 +21,10 @@
 #include <cmath>
 
 // --- Version ------------------------------------------------------------
-// slide_fit.cpp 1.0.0
+// slide_fit.cpp 1.0.1
 
 // --- Version history ----------------------------------------------------
+// v1.0.1: An Intelligent slide with bars above and below stands in the middle
 // v1.0.0: Initial release
 
 namespace {
@@ -107,8 +108,12 @@ QRectF whereTheSlideStands(const QSizeF &picture, const QSizeF &screen, const Sl
     else if (pictureShape > screenShape)
         high *= stretch;
 
-    // **Centred across, and anchored down**: the point that far down the
-    // picture stands that far down the screen.
+    // **Centred across, and anchored down where it is cut off**: the point
+    // that far down the picture stands that far down the screen. A picture
+    // that leaves bars above and below stands in the middle, with equal
+    // bars, by the owner's word of 19 November 2026.
+    if (high <= screenHigh)
+        return QRectF((screenWide - wide) / 2.0, (screenHigh - high) / 2.0, wide, high);
     const double anchor = std::clamp(fit.anchor, 0, 100) / 100.0;
     return QRectF((screenWide - wide) / 2.0, anchor * (screenHigh - high), wide, high);
 }

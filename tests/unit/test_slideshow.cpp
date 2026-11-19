@@ -28,9 +28,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_slideshow.cpp 1.0.2
+// test_slideshow.cpp 1.0.3
 
 // --- Version history ----------------------------------------------------
+// v1.0.3: An Intelligent slide with bars above and below stands in the middle
 // v1.0.2: The slideshow's background color and its four fit modes
 // v1.0.1: Paused, a pause mark stands over the picture, and no words are said
 // v1.0.0: Initial release
@@ -383,6 +384,12 @@ void TestSlideshow::intelligent_falls_back_to_contain_where_a_bar_would_stay()
     const QSizeF portrait(900, 1600);
     QVERIFY(near(whereTheSlideStands(portrait, screen, aFit(FitMode::Intelligent)),
                  QRectF((1600 - 506.25) / 2, 0, 506.25, 900)));
+
+    // **A picture that falls back with bars above and below stands in the
+    // middle**, with equal bars (10.7.9.4): a landscape picture on a portrait
+    // screen is contained to 900 by 506.25, 546.875 from the top.
+    QVERIFY(near(whereTheSlideStands(QSizeF(1600, 900), QSizeF(900, 1600), aFit(FitMode::Intelligent)),
+                 QRectF(0, 546.875, 900, 506.25)));
 
     // With half of it allowed to stay a bar, it is zoomed by 1.4 and its
     // width stretched by 1.2: 850.5 by 1260, anchored at 33%.
