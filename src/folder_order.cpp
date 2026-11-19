@@ -23,9 +23,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// folder_order.cpp 1.0.0
+// folder_order.cpp 1.0.1
 
 // --- Version history ----------------------------------------------------
+// v1.0.1: The fifth order, by the size in pixels, with an unknown size last (9.0.4.2)
 // v1.0.0: Initial release
 
 namespace {
@@ -55,6 +56,8 @@ QString nameOfSort(FolderSort sort)
         return QStringLiteral("type");
     case FolderSort::Size:
         return QStringLiteral("size");
+    case FolderSort::Dimensions:
+        return QStringLiteral("dimensions");
     case FolderSort::Name:
         break;
     }
@@ -71,6 +74,8 @@ FolderSort sortFromName(const QString &name, FolderSort fallback)
         return FolderSort::Type;
     if (name == QLatin1String("size"))
         return FolderSort::Size;
+    if (name == QLatin1String("dimensions"))
+        return FolderSort::Dimensions;
     return fallback;
 }
 
@@ -130,6 +135,17 @@ void sortEntries(QList<FolderEntry> &entries, FolderSort sort, SortDirection dir
             if (a.size != b.size)
                 return downwards ? b.size < a.size : a.size < b.size;
             break;
+        case FolderSort::Dimensions: {
+            // **A picture whose size could not be read sorts last**, either
+            // way round (9.0.4.2): it has no place in an order of sizes.
+            const bool aKnown = a.pixels > 0;
+            const bool bKnown = b.pixels > 0;
+            if (aKnown != bKnown)
+                return aKnown;
+            if (aKnown && a.pixels != b.pixels)
+                return downwards ? b.pixels < a.pixels : a.pixels < b.pixels;
+            break;
+        }
         case FolderSort::Name:
             return downwards ? compareNames(b.name, a.name) < 0 : byName(a, b);
         }

@@ -18,9 +18,10 @@
 #include "folder.h"
 
 // --- Version ------------------------------------------------------------
-// folder.cpp 1.0.6
+// folder.cpp 1.0.7
 
 // --- Version history ----------------------------------------------------
+// v1.0.7: The sizes in pixels, for the fifth order (9.0.4.2)
 // v1.0.6: Ten on does nothing where one step does nothing
 // v1.0.5: A position past the end of the list is the end, not the last picture
 // v1.0.4: The place in the folder is a position, and one step is one step
@@ -107,6 +108,16 @@ void Folder::take(const QString &folder, const QList<FolderEntry> &entries)
     // picture is in the new listing the position is its place, and if it is
     // not, the position stands where it stood and the entry that took that
     // slot is simply the next one along.
+    findTheCurrentPicture();
+}
+
+void Folder::takeThePixels(const QHash<QString, qint64> &pixels)
+{
+    for (FolderEntry &entry : m_entries)
+        entry.pixels = pixels.value(entry.path, 0);
+    if (m_sort != FolderSort::Dimensions || !m_listed)
+        return;
+    putInOrder();
     findTheCurrentPicture();
 }
 

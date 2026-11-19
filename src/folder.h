@@ -19,13 +19,15 @@
 
 #include "folder_order.h"
 
+#include <QHash>
 #include <QList>
 #include <QString>
 
 // --- Version ------------------------------------------------------------
-// folder.h 1.0.4
+// folder.h 1.0.5
 
 // --- Version history ----------------------------------------------------
+// v1.0.5: The sizes in pixels, for the fifth order (9.0.4.2)
 // v1.0.4: The place in the folder is a position, and one step is one step
 // v1.0.3: The number of any picture, not only the one the person moved to
 // v1.0.2: A picture stepped to counts as listed, so its going is said
@@ -81,6 +83,12 @@ public:
     // worked out again (8.2.0.1). Asked for before the listing arrives, it
     // is remembered and used the moment it is there.
     void setOrder(FolderSort sort, SortDirection direction);
+
+    // **The sizes in pixels**, by path, for the fifth order (9.0.4.2): a
+    // path not in it has no known size. Sorted by size in pixels, the folder
+    // is put in order again, with the picture being shown kept as it is
+    // (8.2.0.1).
+    void takeThePixels(const QHash<QString, qint64> &pixels);
 
     QString folderPath() const;
 

@@ -24,6 +24,7 @@
 #include "settings.h"
 #include "shortcuts_page.h"
 #include "theme.h"
+#include "thumbnail_cache.h"
 #include "update_check.h"
 
 #include <QApplication>
@@ -54,11 +55,16 @@
 #include <QStackedWidget>
 #include <QVBoxLayout>
 #include <QWindow>
+#include <QLocale>
+#include <QMetaObject>
+#include <QPointer>
+#include <QtConcurrent>
 
 // --- Version ------------------------------------------------------------
-// settings_window.cpp 1.0.11
+// settings_window.cpp 1.0.12
 
 // --- Version history ----------------------------------------------------
+// v1.0.12: The Thumbnails page, and the button that empties the cache (13.4, 9.7.5)
 // v1.0.11: Language, the first field of the General page
 // v1.0.10: The window first opens at 730 by 760 for the whole window at 100%, grown with the scale
 // v1.0.9: Every radio button has its own command line, Custom and the associated player included; a Custom line typed before any player is kept
@@ -101,13 +107,10 @@ QLabel *aRowCalled(QWidget *page, const char *words)
 constexpr int kTypeColumns = 4;
 
 // The pages, in the order they stand in the list down the left (13.1.1).
-// **The Thumbnails page is not here**: every setting of it belongs to the
-// folder view and the thumbnail cache of chapter 9, which this version has
-// not got, and a page of settings that changed nothing would be a page that
-// lies to the person (G-2).
 enum ThePage
 {
     General,
+    Thumbnails,
     Videos,
     KeyboardShortcuts,
     FileTypes
@@ -173,6 +176,7 @@ SettingsWindow::SettingsWindow(Settings &settings,
     m_pageShown->setObjectName(QStringLiteral("the_page_shown"));
 
     addThePage(QT_TR_NOOP("General"), theGeneralPage());
+    addThePage(QT_TR_NOOP("Thumbnails"), theThumbnailsPage());
     addThePage(QT_TR_NOOP("Videos"), theVideosPage());
 
     m_shortcuts = new ShortcutsPage(theWordsOfActions, m_settings.theKeysTheyHaveSet());
@@ -225,6 +229,7 @@ SettingsWindow::SettingsWindow(Settings &settings,
     oneUnderTheOther->addLayout(atTheBottom);
 
     showTheGeneralPage();
+    showTheThumbnailsPage();
     showTheVideosPage();
 
     // The window is made before it is shown, so that the frame the desktop
@@ -404,6 +409,7 @@ void SettingsWindow::changeEvent(QEvent *event)
 void SettingsWindow::sayEverythingAgainInTheNewLanguage()
 {
     SaidAgain::sayEverythingAgain(this);
+    measureTheCache(); // the button says the amount again, in the new language
     if (m_showTheStatusBar != nullptr)
         m_showTheStatusBar->setText(theStatusBarSaysItsKey());
     if (m_lineExplained != nullptr)
@@ -1347,6 +1353,181 @@ void SettingsWindow::putTheVideosPageBack()
 
 // --- The File types page, on Windows alone ------------------------------
 
+// --- The Thumbnails page (13.4) -----------------------------------------
+
+QWidget *SettingsWindow::theThumbnailsPage()
+{
+    auto *page = new QWidget;
+    page->setObjectName(QStringLiteral("the_thumbnails_page"));
+    auto *oneUnderTheOther = new QVBoxLayout(page);
+    auto *rows = new QFormLayout;
+
+    // **Which of the four views the folder view shows** (9.0.1), one value
+    // with the View menu's (9.3).
+    m_folderShape = new QComboBox(page);
+    m_folderShape->setObjectName(QStringLiteral("the_folder_view_shape"));
+    anItem(m_folderShape, QT_TR_NOOP("Large icons"), int(FolderShape::LargeIcons));
+    anItem(m_folderShape, QT_TR_NOOP("Medium icons"), int(FolderShape::MediumIcons));
+    anItem(m_folderShape, QT_TR_NOOP("Small icons"), int(FolderShape::SmallIcons));
+    anItem(m_folderShape, QT_TR_NOOP("Details"), int(FolderShape::Details));
+    asWideAsItsWidestLine(m_folderShape);
+    auto *shapeRow = new QHBoxLayout;
+    shapeRow->addWidget(m_folderShape);
+    shapeRow->addStretch(1);
+    rows->addRow(aRowCalled(page, QT_TR_NOOP("Folder view")), shapeRow);
+
+    // **How much disk the cache may use**: 128 MB to 2 GB (9.7.2).
+    m_cacheMegabytes = new QSpinBox(page);
+    m_cacheMegabytes->setObjectName(QStringLiteral("the_cache_size"));
+    m_cacheMegabytes->setRange(Settings::kSmallestCacheMegabytes, Settings::kLargestCacheMegabytes);
+    m_cacheMegabytes->setSingleStep(64);
+    m_cacheMegabytes->setSuffix(QStringLiteral(" MB"));
+    auto *cacheRow = new QHBoxLayout;
+    cacheRow->addWidget(m_cacheMegabytes);
+    cacheRow->addStretch(1);
+    rows->addRow(aRowCalled(page, QT_TR_NOOP("Thumbnail cache size")), cacheRow);
+    oneUnderTheOther->addLayout(rows);
+
+    // **The size in pixels means opening every file** (9.0.4), and the
+    // words say so, because it is the person's choice to make.
+    m_showTheDimensions = new QCheckBox(page);
+    said(m_showTheDimensions, QT_TR_NOOP("Show the Dimensions column in Details (opens every file)"));
+    m_showTheDimensions->setObjectName(QStringLiteral("show_the_dimensions"));
+    m_namesUnder = new QCheckBox(page);
+    said(m_namesUnder, QT_TR_NOOP("Show the file name under each thumbnail"));
+    m_namesUnder->setObjectName(QStringLiteral("names_under_the_thumbnails"));
+    oneUnderTheOther->addWidget(m_showTheDimensions);
+    oneUnderTheOther->addWidget(m_namesUnder);
+
+    // **The button that empties the cache, saying how much it holds**
+    // (9.7.5). Like Clear list, it is not a setting and does not wait for
+    // OK (13.7.1).
+    m_emptyTheCache = new QPushButton(page);
+    m_emptyTheCache->setObjectName(QStringLiteral("empty_the_cache"));
+    sayWhatTheCacheHolds(0, false);
+    connect(m_emptyTheCache, &QPushButton::clicked, this, &SettingsWindow::emptyTheCache);
+    auto *emptyRow = new QHBoxLayout;
+    emptyRow->addWidget(m_emptyTheCache);
+    emptyRow->addStretch(1);
+    oneUnderTheOther->addLayout(emptyRow);
+
+    oneUnderTheOther->addStretch(1);
+    return page;
+}
+
+void SettingsWindow::showTheThumbnailsPage()
+{
+    const int shape = m_folderShape->findData(int(m_settings.folderShape()));
+    m_folderShape->setCurrentIndex(shape < 0 ? 0 : shape);
+    m_showTheDimensions->setChecked(m_settings.showTheDimensions());
+    m_namesUnder->setChecked(m_settings.namesUnderTheThumbnails());
+    m_cacheMegabytes->setValue(m_settings.thumbnailCacheMegabytes());
+}
+
+void SettingsWindow::writeTheThumbnailsPage()
+{
+    m_settings.setFolderShape(FolderShape(m_folderShape->currentData().toInt()));
+    m_settings.setShowTheDimensions(m_showTheDimensions->isChecked());
+    m_settings.setNamesUnderTheThumbnails(m_namesUnder->isChecked());
+    m_settings.setThumbnailCacheMegabytes(m_cacheMegabytes->value());
+}
+
+void SettingsWindow::putTheThumbnailsPageBack()
+{
+    // What 13.4 says each one starts as.
+    const int medium = m_folderShape->findData(int(kFolderShapeToBeginWith));
+    m_folderShape->setCurrentIndex(medium < 0 ? 0 : medium);
+    m_showTheDimensions->setChecked(false);
+    m_namesUnder->setChecked(true);
+    m_cacheMegabytes->setValue(Settings::kCacheMegabytesToBeginWith);
+}
+
+void SettingsWindow::sayWhatTheCacheHolds(qint64 bytes, bool known)
+{
+    if (!known) {
+        said(m_emptyTheCache, QT_TR_NOOP("Empty the cache"));
+        return;
+    }
+    // With the amount in it; another language measures it again, so that
+    // it is said again with the amount (13.3).
+    m_emptyTheCache->setText(tr("Empty the cache (%1)")
+                                 .arg(QLocale::c().formattedDataSize(bytes, 1, QLocale::DataSizeSIFormat)));
+}
+
+void SettingsWindow::takeTheThumbnailCache(ThumbnailCache *cache)
+{
+    m_cache = cache;
+    measureTheCache();
+}
+
+void SettingsWindow::measureTheCache()
+{
+    if (m_cache == nullptr || m_cacheWork.isRunning())
+        return;
+    ThumbnailCache *cache = m_cache;
+    QPointer<SettingsWindow> self(this);
+
+    // Greyed while it is being measured, so that a click never does nothing
+    // in silence (6.5.8).
+    m_emptyTheCache->setEnabled(false);
+    m_cacheWork = QtConcurrent::run([cache, self] {
+        const ThumbnailCache::Measured measured = cache->measure();
+        QMetaObject::invokeMethod(
+            self.data(), [self, measured] {
+                if (!self)
+                    return;
+                self->m_emptyTheCache->setEnabled(true);
+                self->sayWhatTheCacheHolds(measured.bytes, true);
+            },
+            Qt::QueuedConnection);
+    });
+}
+
+void SettingsWindow::emptyTheCache()
+{
+    if (m_cache == nullptr || m_cacheWork.isRunning())
+        return;
+
+    // **It happens the moment it is pressed, and says what it did**
+    // (13.7.1). Only this program's own thumbnails are deleted, and a
+    // folder that is not its own is left alone and said so (9.7.6).
+    ThumbnailCache *cache = m_cache;
+    QPointer<SettingsWindow> self(this);
+    m_emptyTheCache->setEnabled(false);
+    m_cacheWork = QtConcurrent::run([cache, self] {
+        qint64 freed = 0;
+        const ThumbnailCache::Emptied emptied = cache->empty(&freed);
+        const ThumbnailCache::Measured measured = cache->measure();
+        QMetaObject::invokeMethod(
+            self.data(), [self, emptied, measured] {
+                if (!self)
+                    return;
+                self->m_emptyTheCache->setEnabled(true);
+                self->sayWhatTheCacheHolds(measured.bytes, true);
+                switch (emptied) {
+                case ThumbnailCache::Emptied::Emptied:
+                    self->m_says->setText(tr("Thumbnail cache emptied."));
+                    break;
+                case ThumbnailCache::Emptied::NotThere:
+                    self->m_says->setText(tr("The thumbnail cache is already empty."));
+                    break;
+                case ThumbnailCache::Emptied::NotOurs:
+                    self->m_says->setText(tr("The thumbnail folder is not this program's own, so nothing "
+                                             "in it was deleted."));
+                    break;
+                }
+            },
+            Qt::QueuedConnection);
+    });
+}
+
+SettingsWindow::~SettingsWindow()
+{
+    // The cache is measured or emptied away from this thread; that work is
+    // waited for, because it works on the cache the main window owns.
+    m_cacheWork.waitForFinished();
+}
+
 QWidget *SettingsWindow::theFileTypesPage()
 {
     auto *page = new QWidget;
@@ -1433,6 +1614,7 @@ void SettingsWindow::accept()
     // **OK keeps the changes of every page** (13.1.3), whichever page the
     // person happens to be standing on.
     writeTheGeneralPage();
+    writeTheThumbnailsPage();
     writeTheVideosPage();
     m_settings.setTheKeysTheyHaveSet(m_shortcuts->theKeysNow());
 
@@ -1462,6 +1644,9 @@ void SettingsWindow::restoreTheDefaultsOfThePageShown()
     switch (which) {
     case General:
         putTheGeneralPageBack();
+        break;
+    case Thumbnails:
+        putTheThumbnailsPageBack();
         break;
     case Videos:
         putTheVideosPageBack();

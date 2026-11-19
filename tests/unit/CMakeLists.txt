@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# tests/unit/CMakeLists.txt 1.0.15
+# tests/unit/CMakeLists.txt 1.0.16
 
 # --- Version history ----------------------------------------------------
+# v1.0.16: The folder view, the thumbnail cache and maker, and the sizes in pixels
 # v1.0.15: Saving a turn, and the JPEG library
 # v1.0.14: The languages, and their test
 # v1.0.13: The test that every string is translatable
@@ -40,6 +41,16 @@ find_package(Qt6 6.8 REQUIRED COMPONENTS Test Concurrent)
 if(NOT WIN32)
     find_package(Qt6 6.8 REQUIRED COMPONENTS DBus)
 endif()
+
+# **The folder view and what it stands on** (chapter 9), which every test
+# of a window that holds it compiles in.
+set(CHRONO_VIEWER_FOLDER_VIEW_SOURCES
+    ${CMAKE_SOURCE_DIR}/src/folder_model.cpp
+    ${CMAKE_SOURCE_DIR}/src/folder_view.cpp
+    ${CMAKE_SOURCE_DIR}/src/pixel_sizes.cpp
+    ${CMAKE_SOURCE_DIR}/src/thumbnail_cache.cpp
+    ${CMAKE_SOURCE_DIR}/src/thumbnail_maker.cpp
+)
 
 # No test takes longer than twenty seconds, and none of them needs a screen
 # (OR-11).
@@ -120,6 +131,28 @@ chrono_viewer_test(test_display_text ${CMAKE_SOURCE_DIR}/src/display_text.cpp)
 
 chrono_viewer_test(test_folder_order ${CMAKE_SOURCE_DIR}/src/folder_order.cpp)
 
+# The folder view of chapter 9: the cache on disk, the threads that make the
+# thumbnails, the sizes in pixels, and the view itself.
+chrono_viewer_test(test_thumbnail_cache ${CMAKE_SOURCE_DIR}/src/thumbnail_cache.cpp)
+chrono_viewer_test(test_thumbnail_maker
+    ${CMAKE_SOURCE_DIR}/src/thumbnail_maker.cpp
+    ${CMAKE_SOURCE_DIR}/src/thumbnail_cache.cpp
+    ${CMAKE_SOURCE_DIR}/src/image_limits.cpp
+    ${CMAKE_SOURCE_DIR}/src/decode_budget.cpp
+)
+chrono_viewer_test(test_pixel_sizes
+    ${CMAKE_SOURCE_DIR}/src/pixel_sizes.cpp
+    ${CMAKE_SOURCE_DIR}/src/folder_order.cpp
+)
+chrono_viewer_test(test_folder_view
+    ${CHRONO_VIEWER_FOLDER_VIEW_SOURCES}
+    ${CMAKE_SOURCE_DIR}/src/folder_order.cpp
+    ${CMAKE_SOURCE_DIR}/src/program_scale.cpp
+    ${CMAKE_SOURCE_DIR}/src/display_text.cpp
+    ${CMAKE_SOURCE_DIR}/src/image_limits.cpp
+    ${CMAKE_SOURCE_DIR}/src/decode_budget.cpp
+)
+
 chrono_viewer_test(test_folder
     ${CMAKE_SOURCE_DIR}/src/folder.cpp
     ${CMAKE_SOURCE_DIR}/src/folder_order.cpp
@@ -170,6 +203,7 @@ chrono_viewer_test(test_video_start
 # The settings window and the Keyboard shortcuts page (chapter 13).
 chrono_viewer_test(test_settings_window
     ${CMAKE_SOURCE_DIR}/src/settings_window.cpp
+    ${CMAKE_SOURCE_DIR}/src/thumbnail_cache.cpp
     ${CMAKE_SOURCE_DIR}/src/said_again.cpp
     ${CMAKE_SOURCE_DIR}/src/players_here.cpp
     ${CMAKE_SOURCE_DIR}/src/file_pickers.cpp
@@ -202,6 +236,7 @@ chrono_viewer_test(test_message_line
 
 chrono_viewer_test(test_main_window
     ${CMAKE_SOURCE_DIR}/src/main_window.cpp
+    ${CHRONO_VIEWER_FOLDER_VIEW_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/video_mark.cpp
     ${CMAKE_SOURCE_DIR}/src/players_here.cpp
     ${CMAKE_SOURCE_DIR}/src/file_pickers.cpp
@@ -270,6 +305,7 @@ chrono_viewer_test(test_which_can_be_read ${CMAKE_SOURCE_DIR}/src/which_can_be_r
 # Every string the person can see goes through the translation call (16.7, 18.10).
 chrono_viewer_test(test_every_string_translatable
     ${CMAKE_SOURCE_DIR}/src/main_window.cpp
+    ${CHRONO_VIEWER_FOLDER_VIEW_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/video_mark.cpp
     ${CMAKE_SOURCE_DIR}/src/players_here.cpp
     ${CMAKE_SOURCE_DIR}/src/file_pickers.cpp

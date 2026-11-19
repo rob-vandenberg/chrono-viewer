@@ -21,9 +21,10 @@
 #include <QHash>
 
 // --- Version ------------------------------------------------------------
-// shortcuts.cpp 1.0.5
+// shortcuts.cpp 1.0.6
 
 // --- Version history ----------------------------------------------------
+// v1.0.6: The folder view, on Shift+T (9.1)
 // v1.0.5: Save the rotation, on Ctrl+S
 // v1.0.4: Play video, on both Enter keys
 // v1.0.3: F1 opens About, and Keyboard shortcuts answers to no key
@@ -105,6 +106,7 @@ const QVector<KeysOfAnAction> &theKeysChapterElevenLists()
         {kActionTurnLeft, {QKeySequence(Qt::SHIFT | Qt::Key_R)}},
         {kActionFullScreen, {QKeySequence(Qt::Key_F11)}},
         {kActionLeaveOrQuit, {QKeySequence(Qt::Key_Escape)}},
+        {kActionFolderView, {QKeySequence(Qt::SHIFT | Qt::Key_T)}},
         {kActionStatusBar, {QKeySequence(Qt::CTRL | Qt::Key_I)}},
 
         // **Play the video this picture carries, from its beginning.**

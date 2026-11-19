@@ -17,12 +17,13 @@
 
 cmake_minimum_required(VERSION 3.21)
 
-project(chrono-viewer VERSION 1.1.39 LANGUAGES CXX)
+project(chrono-viewer VERSION 1.1.40 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 1.1.39
+# CMakeLists.txt 1.1.40
 
 # --- Version history ----------------------------------------------------
+# v1.1.40: The folder view: four shapes, Details, Dimensions, the thumbnail cache and the Thumbnails page
 # v1.1.39: Network paths in a sheet opened, backslashes for the player on Windows, three seconds; no icon entries
 # v1.1.38: A language switches at once; US English primary, UK English a translation; Open with shows the icon
 # v1.1.37: Dutch inside the program, Qt's own Dutch words with it
@@ -192,7 +193,10 @@ set(CHRONO_VIEWER_SOURCES
     src/folder.cpp
     src/folder_lister.cpp
     src/folder_order.cpp
+    src/folder_model.cpp
+    src/folder_view.cpp
     src/picture_store.cpp
+    src/pixel_sizes.cpp
     src/places_here.cpp
     src/this_pc.cpp
     src/remembered_window.cpp
@@ -217,6 +221,8 @@ set(CHRONO_VIEWER_SOURCES
     src/single_instance.cpp
     src/start_request.cpp
     src/theme.cpp
+    src/thumbnail_cache.cpp
+    src/thumbnail_maker.cpp
     src/update_check.cpp
     src/video_mark.cpp
     src/view_scale.cpp

@@ -20,9 +20,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_folder_order.cpp 1.0.0
+// test_folder_order.cpp 1.0.1
 
 // --- Version history ----------------------------------------------------
+// v1.0.1: The fifth order, by the size in pixels
 // v1.0.0: Initial release
 
 namespace {
@@ -65,6 +66,7 @@ private slots:
     void by_type_and_by_size();
     void the_same_list_always_comes_out_the_same_way();
     void the_words_the_settings_keep_these_under();
+    void by_dimensions_on_the_number_of_pixels_with_an_unreadable_one_last();
 };
 
 void TestFolderOrder::numbers_in_a_name_count_as_numbers()
@@ -215,7 +217,8 @@ void TestFolderOrder::the_words_the_settings_keep_these_under()
     for (const FolderSort sort : {FolderSort::Name,
                                   FolderSort::DateModified,
                                   FolderSort::Type,
-                                  FolderSort::Size}) {
+                                  FolderSort::Size,
+                                  FolderSort::Dimensions}) {
         QCOMPARE(sortFromName(nameOfSort(sort)), sort);
     }
     for (const SortDirection way : {SortDirection::Ascending, SortDirection::Descending})
@@ -225,6 +228,35 @@ void TestFolderOrder::the_words_the_settings_keep_these_under()
     // leaves the folder in no order at all (13.8).
     QCOMPARE(sortFromName(QStringLiteral("by moonlight")), FolderSort::Name);
     QCOMPARE(directionFromName(QString()), SortDirection::Ascending);
+}
+
+void TestFolderOrder::by_dimensions_on_the_number_of_pixels_with_an_unreadable_one_last()
+{
+    // **It sorts on the number of pixels**: a wide picture and a tall one of
+    // the same size stand together, their names deciding between them, and
+    // a picture whose size could not be read sorts last either way round
+    // (9.0.4.2).
+    FolderEntry wide = entry(QStringLiteral("wide.jpg"));
+    wide.pixels = 200 * 100;
+    FolderEntry tall = entry(QStringLiteral("tall.jpg"));
+    tall.pixels = 100 * 200;
+    FolderEntry small = entry(QStringLiteral("small.jpg"));
+    small.pixels = 10 * 10;
+    FolderEntry large = entry(QStringLiteral("large.jpg"));
+    large.pixels = 1000 * 1000;
+    FolderEntry broken = entry(QStringLiteral("broken.jpg"));
+    broken.pixels = 0;
+
+    QList<FolderEntry> entries{broken, wide, large, small, tall};
+    sortEntries(entries, FolderSort::Dimensions, SortDirection::Ascending);
+    QCOMPARE(namesOf(entries),
+             (QStringList{QStringLiteral("small.jpg"), QStringLiteral("tall.jpg"), QStringLiteral("wide.jpg"),
+                          QStringLiteral("large.jpg"), QStringLiteral("broken.jpg")}));
+
+    sortEntries(entries, FolderSort::Dimensions, SortDirection::Descending);
+    QCOMPARE(namesOf(entries),
+             (QStringList{QStringLiteral("large.jpg"), QStringLiteral("tall.jpg"), QStringLiteral("wide.jpg"),
+                          QStringLiteral("small.jpg"), QStringLiteral("broken.jpg")}));
 }
 
 QTEST_APPLESS_MAIN(TestFolderOrder)

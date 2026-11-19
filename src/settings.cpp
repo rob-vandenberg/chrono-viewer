@@ -28,9 +28,10 @@
 #include <QTemporaryFile>
 
 // --- Version ------------------------------------------------------------
-// settings.cpp 1.0.15
+// settings.cpp 1.0.16
 
 // --- Version history ----------------------------------------------------
+// v1.0.16: The folder view's shape and columns, and the Thumbnails page
 // v1.0.15: English of before 1.1.38 is read as US English
 // v1.0.14: Open picture and Open folder each keep their own place and record
 // v1.0.13: --reset skips reading the file at startup, and nothing more
@@ -97,6 +98,11 @@ constexpr auto kKeysOfActions = "keys";
 
 constexpr auto kHowManyRecent = "view/how_many_recent_are_kept";
 constexpr auto kLoopImages = "view/loop_images";
+constexpr auto kFolderShape = "thumbnails/the_folder_view";
+constexpr auto kShowTheDimensions = "thumbnails/show_the_dimensions";
+constexpr auto kNamesUnderThumbnails = "thumbnails/names_under_the_thumbnails";
+constexpr auto kCacheMegabytes = "thumbnails/cache_megabytes";
+constexpr auto kColumnsOfDetails = "thumbnails/the_columns_of_details";
 constexpr auto kIncludeSubFolders = "folder/include_sub_folders";
 constexpr auto kLastFolderPicked = "folder/the_last_folder_picked";
 constexpr auto kLastProgramFolder = "videos/the_last_program_folder";
@@ -778,6 +784,78 @@ bool Settings::loopImages() const
 void Settings::setLoopImages(bool looping)
 {
     write(QLatin1String(kLoopImages), looping);
+    m_settings->sync();
+}
+
+FolderShape Settings::folderShape() const
+{
+    if (!mayRead(QLatin1String(kFolderShape)))
+        return kFolderShapeToBeginWith;
+    return shapeFromName(m_settings->value(QLatin1String(kFolderShape)).toString());
+}
+
+void Settings::setFolderShape(FolderShape shape)
+{
+    write(QLatin1String(kFolderShape), nameOfShape(shape));
+    m_settings->sync();
+}
+
+bool Settings::showTheDimensions() const
+{
+    if (!mayRead(QLatin1String(kShowTheDimensions)))
+        return false;
+    return theAnswerTo(*m_settings, kShowTheDimensions, false);
+}
+
+void Settings::setShowTheDimensions(bool showing)
+{
+    write(QLatin1String(kShowTheDimensions), showing);
+    m_settings->sync();
+}
+
+bool Settings::namesUnderTheThumbnails() const
+{
+    if (!mayRead(QLatin1String(kNamesUnderThumbnails)))
+        return true;
+    return theAnswerTo(*m_settings, kNamesUnderThumbnails, true);
+}
+
+void Settings::setNamesUnderTheThumbnails(bool showing)
+{
+    write(QLatin1String(kNamesUnderThumbnails), showing);
+    m_settings->sync();
+}
+
+int Settings::thumbnailCacheMegabytes() const
+{
+    if (!mayRead(QLatin1String(kCacheMegabytes)))
+        return kCacheMegabytesToBeginWith;
+
+    // A value of the wrong kind, or one outside what the page offers, falls
+    // back to what the program starts with and is not a fault (13.8).
+    bool itIsANumber = false;
+    const int megabytes = m_settings->value(QLatin1String(kCacheMegabytes)).toInt(&itIsANumber);
+    if (!itIsANumber || megabytes < kSmallestCacheMegabytes || megabytes > kLargestCacheMegabytes)
+        return kCacheMegabytesToBeginWith;
+    return megabytes;
+}
+
+void Settings::setThumbnailCacheMegabytes(int megabytes)
+{
+    write(QLatin1String(kCacheMegabytes), qBound(kSmallestCacheMegabytes, megabytes, kLargestCacheMegabytes));
+    m_settings->sync();
+}
+
+QByteArray Settings::theColumnsOfDetails() const
+{
+    if (!mayRead(QLatin1String(kColumnsOfDetails)))
+        return {};
+    return m_settings->value(QLatin1String(kColumnsOfDetails)).toByteArray();
+}
+
+void Settings::setTheColumnsOfDetails(const QByteArray &record)
+{
+    write(QLatin1String(kColumnsOfDetails), record);
     m_settings->sync();
 }
 

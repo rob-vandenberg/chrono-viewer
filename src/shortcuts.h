@@ -25,9 +25,10 @@
 #include <QVector>
 
 // --- Version ------------------------------------------------------------
-// shortcuts.h 1.0.4
+// shortcuts.h 1.0.5
 
 // --- Version history ----------------------------------------------------
+// v1.0.5: The folder view, on Shift+T
 // v1.0.4: Save the rotation
 // v1.0.3: Play video, on both Enter keys
 // v1.0.2: F1 opens About, and Keyboard shortcuts answers to no key
@@ -83,6 +84,7 @@ constexpr auto kActionAbout = QLatin1String("about");
 constexpr auto kActionKeyboardShortcuts = QLatin1String("keyboard_shortcuts");
 constexpr auto kActionQuit = QLatin1String("quit");
 constexpr auto kActionSaveTheRotation = QLatin1String("save_the_rotation");
+constexpr auto kActionFolderView = QLatin1String("folder_view");
 
 // **The same physical key, on this keyboard** (7.3.1). The key that gives a
 // plus with Shift is the Equal key, and the one that gives a minus with

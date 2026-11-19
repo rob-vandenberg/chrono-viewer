@@ -35,7 +35,11 @@
 #include <limits>
 
 #include "display_text.h"
+#include "folder_view.h"
 #include "image_view.h"
+#include "pixel_sizes.h"
+#include "thumbnail_cache.h"
+#include "thumbnail_maker.h"
 #include "message_line.h"
 #include "settings.h"
 #include "theme.h"
@@ -48,6 +52,7 @@
 #include <QApplication>
 #include <QClipboard>
 #include <QCloseEvent>
+#include <QShowEvent>
 #include <QContextMenuEvent>
 #include <QCursor>
 #include <QDir>
@@ -78,13 +83,16 @@
 #include <QScreen>
 #include <QStatusBar>
 #include <QStyleHints>
+#include <QPointer>
+#include <QSet>
 #include <QTimer>
 #include <QWindow>
 
 // --- Version ------------------------------------------------------------
-// main_window.cpp 1.0.30
+// main_window.cpp 1.0.31
 
 // --- Version history ----------------------------------------------------
+// v1.0.31: The folder view, the thumbnail cache, Details, Dimensions and the fifth order (chapter 9)
 // v1.0.30: Every word is said again the moment another language is chosen; the video is looked for beside the sheet
 // v1.0.29: Sub-folders only for the folder chosen in Open folder with its tick
 // v1.0.28: The busy mark and the busy pointer while a video player starts
@@ -406,6 +414,33 @@ MainWindow::MainWindow(Settings &settings, QWidget *parent)
 
     m_folder.setOrder(m_settings.folderSort(), m_settings.folderSortDirection());
 
+    // --- The folder view (chapter 9) ---
+    //
+    // **The thumbnails kept on disk, and the threads that make them** (9.5,
+    // 9.7). The folder view lies over the picture, filling the same place,
+    // and is shown only while it is open (9.1).
+    m_thumbnailCache = new ThumbnailCache();
+    m_thumbnailMaker = new ThumbnailMaker(m_thumbnailCache, this);
+    m_folderView = new FolderView(m_thumbnailMaker, m_view);
+    m_folderView->hide();
+    m_folderView->setShape(m_settings.folderShape());
+    m_folderView->setNamesUnderTheThumbnails(m_settings.namesUnderTheThumbnails());
+    m_folderView->setShowTheDimensions(m_settings.showTheDimensions());
+    m_folderView->putTheColumnsBack(m_settings.theColumnsOfDetails());
+    m_folderView->showTheOrder(m_folder.sort(), m_folder.direction());
+    m_view->installEventFilter(this);
+    connect(m_folderView, &FolderView::openThis, this, &MainWindow::openFromTheFolderView);
+    connect(m_folderView, &FolderView::sortAsked, this, &MainWindow::sortAskedInDetails);
+    connect(m_folderView, &FolderView::stepTheShape, this, &MainWindow::stepTheShape);
+
+    // **The sizes in pixels, only while the Dimensions column is on**
+    // (9.0.4).
+    m_pixelSizes = new PixelSizes(this);
+    connect(m_pixelSizes, &PixelSizes::found, this, &MainWindow::moreSizesAreKnown);
+    connect(m_pixelSizes, &PixelSizes::allFound, this, &MainWindow::everySizeIsKnown);
+
+    connect(&m_sheetOfTheSelected, &SheetLookup::answered, this, &MainWindow::onTheSelectedSheetAnswered);
+
     connect(&m_loader, &ImageLoader::loaded, this, &MainWindow::onLoaded);
     connect(&m_loader, &ImageLoader::failed, this, &MainWindow::onFailed);
     // **No folder goes below itself unless Open folder said so** (8.1.1):
@@ -474,9 +509,19 @@ MainWindow::MainWindow(Settings &settings, QWidget *parent)
     makeTheActions();
     m_view->setLineWhenEmpty(tr("Open a picture (%1) or drop one here")
                                  .arg(theKeyFor(kActionOpenPicture)));
+    m_folderView->setLineWhenNothingIsOpen(tr("Open a picture (%1) or drop one here")
+                                               .arg(theKeyFor(kActionOpenPicture)));
     makeTheMenus();
     sayWhetherTheTurnCanBeSaved(); // greyed until a picture is on the screen and turned (7.12.1)
     makeTheRightClickMenu();
+
+    // **A remembered order by dimensions with the column off becomes by
+    // name, upwards** (9.0.4.3), and the status bar says so: an order nobody
+    // can see is not an order.
+    if (m_folder.sort() == FolderSort::Dimensions && !m_settings.showTheDimensions()) {
+        putTheOrderInUse(FolderSort::Name, SortDirection::Ascending);
+        say(tr("Sorted by name: the Dimensions column is off"));
+    }
     updateTitle();
     applyRememberedGeometry();
 
@@ -523,6 +568,24 @@ MainWindow::MainWindow(Settings &settings, QWidget *parent)
 
 MainWindow::~MainWindow()
 {
+    // A measuring of the cache still under way is waited for: it works on
+    // the cache that goes below (9.7.2).
+    m_trimming.waitForFinished();
+
+    // The settings window may be measuring or emptying the cache, and waits
+    // for that as it goes, so it goes before the cache does.
+    delete m_settingsWindow;
+    m_settingsWindow = nullptr;
+
+    // The folder view asks the maker for thumbnails, and the maker writes
+    // into the cache, so they go in that order and the cache last.
+    delete m_folderView;
+    m_folderView = nullptr;
+    delete m_thumbnailMaker;
+    m_thumbnailMaker = nullptr;
+    delete m_thumbnailCache;
+    m_thumbnailCache = nullptr;
+
     // The busy pointer belongs to the whole program; a window closed while a
     // player was starting gives it back (12.11.4).
     if (m_theBusyPointerIsUp)
@@ -620,6 +683,13 @@ void MainWindow::makeTheActions()
                               &MainWindow::toggleFullScreen);
     fullScreen->setCheckable(true);
     fullScreen->setChecked(false);
+
+    // **The folder view** (9.1), on Shift+T, and shown as on or off in the
+    // menu as full screen is.
+    QAction *folderView = add(kActionFolderView, QT_TR_NOOP("Folder view"),
+                              &MainWindow::showOrHideTheFolderView);
+    folderView->setCheckable(true);
+    folderView->setChecked(false);
 
     // **Play the video this picture carries** (12.11). It has no menu
     // entry of its own — 6.5 fixes what the menus hold — but it is an
@@ -754,6 +824,24 @@ void MainWindow::makeTheMenus()
     view->addAction(anAction(kActionTurnLeft));
     view->addSeparator();
     view->addAction(anAction(kActionFullScreen));
+    view->addAction(anAction(kActionFolderView));
+    view->addSeparator();
+
+    // **The four views of the folder** (9.0.1), one of them chosen, in the
+    // order Ctrl+wheel steps through them.
+    const QList<QPair<const char *, FolderShape>> shapes{{QT_TR_NOOP("Large icons"), FolderShape::LargeIcons},
+                                                         {QT_TR_NOOP("Medium icons"), FolderShape::MediumIcons},
+                                                         {QT_TR_NOOP("Small icons"), FolderShape::SmallIcons},
+                                                         {QT_TR_NOOP("Details"), FolderShape::Details}};
+    auto *whichShape = new QActionGroup(this);
+    for (const auto &one : shapes) {
+        QAction *entry = view->addAction(QString(), this, [this, one] { chooseTheShape(one.second); });
+        SaidAgain::say(entry, "MainWindow", one.first);
+        entry->setCheckable(true);
+        entry->setChecked(m_settings.folderShape() == one.second);
+        whichShape->addAction(entry);
+        m_actions.insert(QStringLiteral("shape:") + nameOfShape(one.second), entry);
+    }
     view->addSeparator();
 
     // Sort by: the order the whole program uses (8.2, 8.2.0).
@@ -762,7 +850,8 @@ void MainWindow::makeTheMenus()
     const QList<QPair<const char *, FolderSort>> orders{{QT_TR_NOOP("Name"), FolderSort::Name},
                                                         {QT_TR_NOOP("Date modified"), FolderSort::DateModified},
                                                         {QT_TR_NOOP("Type"), FolderSort::Type},
-                                                        {QT_TR_NOOP("Size"), FolderSort::Size}};
+                                                        {QT_TR_NOOP("Size"), FolderSort::Size},
+                                                        {QT_TR_NOOP("Dimensions"), FolderSort::Dimensions}};
     auto *whichOrder = new QActionGroup(this);
     for (const auto &one : orders) {
         QAction *entry = sort->addAction(QString(), this, [this, one] { sortBy(one.second); });
@@ -771,6 +860,11 @@ void MainWindow::makeTheMenus()
         entry->setChecked(m_folder.sort() == one.second);
         whichOrder->addAction(entry);
         m_actions.insert(QStringLiteral("sort:") + nameOfSort(one.second), entry);
+
+        // **Dimensions is an order only while its column is on** (8.2,
+        // 9.0.4.2).
+        if (one.second == FolderSort::Dimensions)
+            entry->setVisible(m_settings.showTheDimensions());
     }
     sort->addSeparator();
     auto *whichWay = new QActionGroup(this);
@@ -1147,6 +1241,10 @@ void MainWindow::closeEvent(QCloseEvent *event)
     if (m_settings.keepTheRecentPictures())
         m_settings.setRecentPictures(m_recentPictures);
 
+    // The widths of the columns of Details (9.0.3).
+    if (m_folderView != nullptr)
+        m_settings.setTheColumnsOfDetails(m_folderView->theColumns());
+
     // **The settings are written before the window goes**, so there is still
     // a window to put the question in and Cancel can really mean that the
     // close never happened (14.7).
@@ -1165,12 +1263,14 @@ void MainWindow::keyPressEvent(QKeyEvent *event)
     m_view->dropAWaitingClick();
 
     // **The key of 10.1.1 does one thing at a time.** A dialog that is open
-    // closes itself, and never reaches this window; the folder view is not
-    // built yet; so what is left here is full screen — and outside full
-    // screen it quits, which is the owner's own choice of 16 November 2026.
+    // closes itself, and never reaches this window; then the folder view
+    // closes; then full screen is left — and outside full screen it quits,
+    // which is the owner's own choice of 16 November 2026.
     // The key itself is the person's, like every other (11.1.4).
     if (!event->isAutoRepeat() && theEventIsOneOfThese(theKeysFor(m_keys, kActionLeaveOrQuit), event)) {
-        if (inFullScreen())
+        if (theFolderViewIsOpen())
+            closeTheFolderView();
+        else if (inFullScreen())
             leaveFullScreen();
         else
             close();
@@ -1189,6 +1289,13 @@ void MainWindow::keyPressEvent(QKeyEvent *event)
         const bool aRepeat = event->isAutoRepeat();
         const bool inwards = theEventIsOneOfThese(theKeysFor(m_keys, kActionZoomIn), event);
         const bool outwards = !inwards && theEventIsOneOfThese(theKeysFor(m_keys, kActionZoomOut), event);
+
+        // **The zoom keys do nothing while the folder view is open** (9.4.5):
+        // they belong to the picture, and the picture is not on the screen.
+        if ((inwards || outwards) && theFolderViewIsOpen()) {
+            event->accept();
+            return;
+        }
         if (inwards || outwards) {
             // With nothing open these keys said nothing at all, which 6.5.8
             // does not allow. It is the same decision the view's own actions
@@ -1561,6 +1668,8 @@ void MainWindow::followTheWindowIntoOrOutOfFullScreen()
         showOrHideTheVideoMark();
     }
     m_view->setFullScreen(m_showingFullScreen);
+    if (m_folderView != nullptr)
+        m_folderView->setInFullScreen(m_showingFullScreen);
 
     // And it is said again, where messages go now.
     sayItAgain(saying);
@@ -1878,7 +1987,9 @@ void MainWindow::showOrHideTheVideoMark()
     // status bar while it is on the screen, and the picture itself while it
     // is not — in full screen, and in a window whose status bar was turned
     // off, which is the same rule the line of 10.3.1 follows.
-    const bool thereIsOne = m_thisPictureCarriesAVideo && !m_pictureOnScreen.isEmpty();
+    // Not while the folder view is open: the picture is not what is on the
+    // screen then (9.1).
+    const bool thereIsOne = m_thisPictureCarriesAVideo && !m_pictureOnScreen.isEmpty() && !theFolderViewIsOpen();
     const bool theBarIsThere = statusBar()->isVisible();
 
     if (m_markInTheBar != nullptr)
@@ -1905,6 +2016,11 @@ bool MainWindow::eventFilter(QObject *watched, QEvent *event)
             || event->type() == QEvent::LayoutRequest)) {
         putTheMarkInTheBarInItsPlace();
     }
+
+    // **The folder view fills the place of the picture** (9.1), whatever
+    // size that place is.
+    if (watched == m_view && event->type() == QEvent::Resize && m_folderView != nullptr)
+        m_folderView->setGeometry(m_view->rect());
     return QMainWindow::eventFilter(watched, event);
 }
 
@@ -1955,6 +2071,12 @@ void MainWindow::playTheVideo()
     // **Plays the video this picture carries, from its beginning** (12.11).
     // A key, or a click on the mark; both come here.
     m_view->dropAWaitingClick();
+
+    // **In the folder view it is the picture selected there** (9.4.2).
+    if (theFolderViewIsOpen()) {
+        playTheVideoOfTheSelected();
+        return;
+    }
 
     if (m_pictureOnScreen.isEmpty()) {
         say(tr("No picture open (%1 to open one)").arg(theKeyFor(kActionOpenPicture)));
@@ -2068,7 +2190,7 @@ void MainWindow::onTheSheetAnswered(quint64 request,
     if (request == m_thePlayWaitedFor) {
         m_thePlayWaitedFor = 0;
         if (path == m_pictureOnScreen && !data.video.isEmpty()) {
-            startThisVideo(data.video, 0.0, request);
+            startThisVideo(data.video, 0.0, request, m_pictureOnScreen);
             lookAgainIfTheMarkIsForAnotherPicture();
             return;
         }
@@ -2106,16 +2228,16 @@ void MainWindow::onTheSheetAnswered(quint64 request,
         return;
     }
 
-    startThisVideo(data.video, data.frames.at(which).seconds, request);
+    startThisVideo(data.video, data.frames.at(which).seconds, request, m_pictureOnScreen);
 }
 
-void MainWindow::startThisVideo(const QString &video, double seconds, quint64 request)
+void MainWindow::startThisVideo(const QString &video, double seconds, quint64 request, const QString &sheet)
 {
     // **The player is whatever Settings > Videos names** (12.7.1), with the
     // line of words the person wrote for it. In one place, so that a
     // double-click and Play video can never come to differ.
     showThatTheVideoIsStarting();
-    m_video.start(video, theVideoBesideTheSheet(video, m_pictureOnScreen), seconds, request,
+    m_video.start(video, theVideoBesideTheSheet(video, sheet), seconds, request,
                   m_settings.thePlayerWanted());
 }
 
@@ -2348,6 +2470,7 @@ void MainWindow::onLoaded(const QString &path, const QImage &image)
         m_folderAskedFor = folder;
         listThisFolder(folder, false);
         watchThisFolder(folder);
+        theFolderChanged();
     } else {
         if (m_folder.numberOf(path) != m_folder.currentNumber() || m_folder.current() != path)
             m_folder.showing(path);
@@ -2481,6 +2604,7 @@ void MainWindow::onListed(const QString &folder,
     m_folder.take(folder, entries);
     m_browsingWithWhatIsBelow = m_askingWithWhatIsBelow;
     watchThisFolder(folder);
+    theFolderChanged();
 
     if (itIsTheOneWeWaitFor) {
         {
@@ -2604,6 +2728,8 @@ void MainWindow::updateWhatCanBeDone()
     }
     if (QAction *goTo = anAction(kActionGoTo))
         goTo->setEnabled(ready && m_folder.count() > 0);
+
+    applyWhatTheFolderViewAllows();
 }
 
 void MainWindow::letEveryKeyWorkAgain()
@@ -2618,6 +2744,7 @@ void MainWindow::letEveryKeyWorkAgain()
         if (zoom)
             zoom->setEnabled(true);
     }
+    applyWhatTheFolderViewAllows();
 }
 
 void MainWindow::readAroundTheOneShown()
@@ -3032,27 +3159,55 @@ void MainWindow::sortBy(FolderSort sort)
 {
     m_view->dropAWaitingClick();
 
+    // **Sorting by dimensions waits until every size is known** (9.0.4.1),
+    // in the direction the folder is sorted in now.
+    if (sort == FolderSort::Dimensions) {
+        m_dimensionsWillSort = m_waitingToSortByDimensions ? m_dimensionsWillSort : m_folder.direction();
+        sortByDimensionsWhenTheSizesAreIn();
+        return;
+    }
+
     // It is the same order the whole program uses, so changing it here
     // changes next and previous with it (8.2, 8.2.0).
-    m_folder.setOrder(sort, m_folder.direction());
-    m_settings.setFolderOrder(m_folder.sort(), m_folder.direction());
-    theSettingsAreWritten(false);
-    updateTitle();
-    updateTheStatusBar();
-    tellTheViewWhereOneCanGo();
-    readAroundTheOneShown();
+    m_waitingToSortByDimensions = false;
+    putTheOrderInUse(sort, m_folder.direction());
 }
 
 void MainWindow::sortTheOtherWay(SortDirection direction)
 {
     m_view->dropAWaitingClick();
-    m_folder.setOrder(m_folder.sort(), direction);
+
+    // While the sizes are still being read, the order it will sort in is
+    // what turns round (9.0.4.1).
+    if (m_waitingToSortByDimensions) {
+        m_dimensionsWillSort = direction;
+        if (QAction *way = m_actions.value(QLatin1String("way:") + nameOfDirection(direction)))
+            way->setChecked(true);
+        return;
+    }
+    putTheOrderInUse(m_folder.sort(), direction);
+}
+
+void MainWindow::putTheOrderInUse(FolderSort sort, SortDirection direction)
+{
+    // **One order, and everything follows it** (8.2.0): the folder, next
+    // and previous, the menu, the headings of Details and the settings.
+    if (sort == FolderSort::Dimensions)
+        m_folder.takeThePixels(thePixelsKnown());
+    m_folder.setOrder(sort, direction);
     m_settings.setFolderOrder(m_folder.sort(), m_folder.direction());
     theSettingsAreWritten(false);
+
+    if (QAction *entry = m_actions.value(QLatin1String("sort:") + nameOfSort(m_folder.sort())))
+        entry->setChecked(true);
+    if (QAction *entry = m_actions.value(QLatin1String("way:") + nameOfDirection(m_folder.direction())))
+        entry->setChecked(true);
+
     updateTitle();
     updateTheStatusBar();
     tellTheViewWhereOneCanGo();
     readAroundTheOneShown();
+    theFolderChanged();
 }
 
 void MainWindow::goNext()
@@ -3178,6 +3333,7 @@ void MainWindow::goToNumber(int number)
 
 void MainWindow::openThisPicture(const QString &given)
 {
+    closeTheFolderView(); // opening a picture closes it (9.1)
     // Whole and absolute at the door, so that nothing below ever holds a
     // relative path (`theWholePath`).
     const QString path = theWholePath(given);
@@ -3193,6 +3349,7 @@ void MainWindow::openThisPicture(const QString &given)
 
 void MainWindow::openThisFolder(const QString &given, bool withWhatIsBelow)
 {
+    closeTheFolderView(); // a folder opened shows its first picture (5.2, 9.1)
     const QString path = theWholePath(given);
     if (path.isEmpty())
         return;
@@ -3222,6 +3379,7 @@ void MainWindow::listThisFolder(const QString &folder, bool withWhatIsBelow)
 
 void MainWindow::openTheseDropped(const QStringList &given)
 {
+    closeTheFolderView();
     QStringList paths;
     paths.reserve(given.size());
     for (const QString &one : given)
@@ -3312,6 +3470,9 @@ void MainWindow::act(const StartRequest &request)
     if (request.path.isEmpty())
         return;
 
+    // **What a second start hands over closes the folder view** (5.6.2.1.1).
+    closeTheFolderView();
+
     // Whatever folder was being waited for, this is what the person wants
     // now: a listing arriving later must neither pull them to its first
     // picture nor become the folder they are browsing.
@@ -3400,6 +3561,7 @@ void MainWindow::openTheSettings()
 
     m_settingsWindow = new SettingsWindow(m_settings, theWordsOfTheActions(), this);
     m_settingsWindow->setAttribute(Qt::WA_DeleteOnClose);
+    m_settingsWindow->takeTheThumbnailCache(m_thumbnailCache);
     connect(m_settingsWindow, &QObject::destroyed, this, [this] { m_settingsWindow = nullptr; });
     connect(m_settingsWindow, &SettingsWindow::theSettingsWereChanged,
             this, &MainWindow::applyTheSettingsAgain);
@@ -3469,6 +3631,8 @@ void MainWindow::sayEverythingAgainInTheNewLanguage()
     sayTheZoomEntries();
     m_view->setLineWhenEmpty(tr("Open a picture (%1) or drop one here")
                                  .arg(theKeyFor(kActionOpenPicture)));
+    m_folderView->setLineWhenNothingIsOpen(tr("Open a picture (%1) or drop one here")
+                                               .arg(theKeyFor(kActionOpenPicture)));
     updateTitle();
     updateTheStatusBar();
     if (m_aboutBox != nullptr) {
@@ -3525,6 +3689,17 @@ void MainWindow::applyTheSettingsAgain()
     // The line of 5.5 names the real key of the real action (6.5.6).
     m_view->setLineWhenEmpty(tr("Open a picture (%1) or drop one here")
                                  .arg(theKeyFor(kActionOpenPicture)));
+    m_folderView->setLineWhenNothingIsOpen(tr("Open a picture (%1) or drop one here")
+                                               .arg(theKeyFor(kActionOpenPicture)));
+
+    // **The Thumbnails page** (13.4): the shape, the names under the
+    // thumbnails and the Dimensions column. The size of the cache is
+    // measured at the next start (9.7.2).
+    m_folderView->setShape(m_settings.folderShape());
+    if (QAction *entry = m_actions.value(QLatin1String("shape:") + nameOfShape(m_settings.folderShape())))
+        entry->setChecked(true);
+    m_folderView->setNamesUnderTheThumbnails(m_settings.namesUnderTheThumbnails());
+    showTheDimensions(m_settings.showTheDimensions());
 
     // **The list this window keeps is cut to the new number first.** The
     // settings cut what is written down; this is the copy the menu is built
@@ -3664,4 +3839,366 @@ void MainWindow::onTheCheckAnswered(bool couldBeReached, const QString &theNewes
     // keyboard (16.8.5).
     m_whatTheOfferDoes = WhatTheOfferDoes::OpenThePage;
     sayAndOffer(tr("Version %1 is available — click to open its page").arg(theNewest));
+}
+
+// --- The folder view (chapter 9) -----------------------------------------
+
+void MainWindow::showEvent(QShowEvent *event)
+{
+    QMainWindow::showEvent(event);
+
+    // **The cache is measured once, just after the window is on the
+    // screen** (9.7.2), never before it appears (15.1).
+    if (!m_theCacheWasMeasured)
+        QTimer::singleShot(1000, this, &MainWindow::trimTheThumbnailCacheOnce);
+}
+
+void MainWindow::trimTheThumbnailCacheOnce()
+{
+    if (m_theCacheWasMeasured || m_thumbnailCache == nullptr)
+        return;
+    m_theCacheWasMeasured = true;
+
+    ThumbnailCache *cache = m_thumbnailCache;
+    const qint64 most = qint64(m_settings.thumbnailCacheMegabytes()) * 1024 * 1024;
+    QPointer<MainWindow> self(this);
+    m_trimming = QtConcurrent::run([cache, most, self] {
+        if (cache->trimTo(most) != ThumbnailCache::Trimmed::NotOurs)
+            return;
+        // **Not ours: nothing is deleted, and the status bar says so**
+        // (9.7.6).
+        const QString folder = cache->folder();
+        QMetaObject::invokeMethod(
+            self.data(), [self, folder] {
+                if (self)
+                    self->say(tr("The thumbnail folder is not this program's own, so nothing in it was "
+                                 "deleted: %1")
+                                  .arg(textForDisplay(folder)));
+            },
+            Qt::QueuedConnection);
+    });
+}
+
+ThumbnailCache *MainWindow::theThumbnailCache() const
+{
+    return m_thumbnailCache;
+}
+
+bool MainWindow::theFolderViewIsOpen() const
+{
+    return m_folderView != nullptr && m_folderView->isVisible();
+}
+
+FolderView *MainWindow::theFolderView() const
+{
+    return m_folderView;
+}
+
+void MainWindow::showOrHideTheFolderView()
+{
+    if (theFolderViewIsOpen())
+        closeTheFolderView();
+    else
+        openTheFolderView();
+}
+
+void MainWindow::openTheFolderView()
+{
+    if (m_folderView == nullptr || theFolderViewIsOpen())
+        return;
+    m_view->dropAWaitingClick();
+
+    // **It fills the window in place of the picture** (9.1), on the black of
+    // full screen when the window is full screen (9.1.1).
+    m_folderView->setGeometry(m_view->rect());
+    m_folderView->setInFullScreen(inFullScreen());
+    m_folderView->showTheOrder(m_folder.sort(), m_folder.direction());
+    m_folderView->show();
+    m_folderView->raise();
+
+    // The line of 10.3.1 stays over it, so that what is said in full screen
+    // is still seen.
+    m_line->raise();
+
+    theFolderChanged();
+
+    // **The picture that was open is the one selected**, scrolled into
+    // sight (9.4.4).
+    m_folderView->select(m_pictureOnScreen);
+
+    showOrHideTheVideoMark();
+    applyWhatTheFolderViewAllows();
+    m_folderView->takeTheKeyboard();
+    if (QAction *entry = anAction(kActionFolderView))
+        entry->setChecked(true);
+}
+
+void MainWindow::closeTheFolderView()
+{
+    if (!theFolderViewIsOpen())
+        return;
+
+    m_settings.setTheColumnsOfDetails(m_folderView->theColumns());
+    m_folderView->hide();
+
+    // Every key is the picture's again.
+    letEveryKeyWorkAgain();
+    showOrHideTheVideoMark();
+    m_view->setFocus(Qt::OtherFocusReason);
+    if (QAction *entry = anAction(kActionFolderView))
+        entry->setChecked(false);
+}
+
+void MainWindow::applyWhatTheFolderViewAllows()
+{
+    if (!theFolderViewIsOpen())
+        return;
+
+    // **Only these act while the folder view is open** (9.4.5): Ctrl+O,
+    // Ctrl+Shift+O, Ctrl+Shift+P, F1, F11, Ctrl+Q, Ctrl+I, Enter, and the
+    // key that closes the folder view itself; the entries of the View menu
+    // that choose the shape and the order are about the folder, and stay.
+    // Everything else belongs to the picture, and does nothing.
+    static const QSet<QString> allowed{QString(kActionOpenPicture), QString(kActionOpenFolder),
+                                       QString(kActionSettings),    QString(kActionAbout),
+                                       QString(kActionKeyboardShortcuts), QString(kActionFullScreen),
+                                       QString(kActionQuit),        QString(kActionStatusBar),
+                                       QString(kActionPlayVideo),   QString(kActionFolderView)};
+    for (auto one = m_actions.constBegin(); one != m_actions.constEnd(); ++one) {
+        if (one.value() == nullptr)
+            continue;
+        const QString &name = one.key();
+        const bool aboutTheFolder = name.startsWith(QLatin1String("sort:")) || name.startsWith(QLatin1String("way:"))
+                                    || name.startsWith(QLatin1String("shape:"));
+        one.value()->setEnabled(aboutTheFolder || allowed.contains(name));
+    }
+    for (QAction *zoom : {m_zoomIn, m_zoomOut}) {
+        if (zoom)
+            zoom->setEnabled(false);
+    }
+}
+
+void MainWindow::theFolderChanged()
+{
+    // **The sizes in pixels known so far go with the folder**, so that the
+    // fifth order has them (9.0.4.2).
+    if (m_settings.showTheDimensions())
+        m_folder.takeThePixels(thePixelsKnown());
+
+    if (theFolderViewIsOpen()) {
+        // **With no folder open at all it is empty, with the line of 5.5**;
+        // while a folder is still being read it is empty and fills in as
+        // the folder comes (9.1.2).
+        const bool nothingIsOpen = m_pictureOnScreen.isEmpty() && m_folderAskedFor.isEmpty()
+                                   && m_folder.folderPath().isEmpty() && m_beingRead.isEmpty();
+        m_folderView->setNothingIsOpen(nothingIsOpen);
+        m_folderView->takeTheFolder(m_folder.entries(), m_pictureOnScreen);
+        m_folderView->showTheOrder(m_folder.sort(), m_folder.direction());
+    }
+    readTheSizesIfTheyAreWanted();
+}
+
+void MainWindow::chooseTheShape(FolderShape shape)
+{
+    m_view->dropAWaitingClick();
+    m_settings.setFolderShape(shape);
+    theSettingsAreWritten(false);
+    m_folderView->setShape(shape);
+    if (QAction *entry = m_actions.value(QLatin1String("shape:") + nameOfShape(shape)))
+        entry->setChecked(true);
+
+    // **Choosing one while a picture is on the screen opens the folder view
+    // in that shape** (9.0.3.1): somebody choosing Details is asking to see
+    // the folder.
+    if (!theFolderViewIsOpen() && !m_pictureOnScreen.isEmpty())
+        openTheFolderView();
+}
+
+void MainWindow::stepTheShape(bool towardsLarger)
+{
+    const FolderShape now = m_folderView->shape();
+    const FolderShape next = theShapeOneStepOn(now, towardsLarger);
+    if (next == now)
+        return; // no further than either end
+    m_settings.setFolderShape(next);
+    theSettingsAreWritten(false);
+    m_folderView->setShape(next);
+    if (QAction *entry = m_actions.value(QLatin1String("shape:") + nameOfShape(next)))
+        entry->setChecked(true);
+}
+
+void MainWindow::openFromTheFolderView(const QString &path)
+{
+    // **Opening a picture closes the folder view** (9.1, 9.4.2). The one
+    // already on the screen is simply there again.
+    closeTheFolderView();
+    if (!path.isEmpty() && path != m_pictureOnScreen)
+        goTo(path);
+}
+
+void MainWindow::sortAskedInDetails(FolderSort sort)
+{
+    // **Clicking a heading sorts by it; clicking the same heading again
+    // turns the order round** (9.0.2). A heading clicked for the first time
+    // sorts upwards, as a file manager's does.
+    const FolderSort now = m_waitingToSortByDimensions ? FolderSort::Dimensions : m_folder.sort();
+    const SortDirection way = m_waitingToSortByDimensions ? m_dimensionsWillSort : m_folder.direction();
+    if (sort == now) {
+        const SortDirection turned = way == SortDirection::Ascending ? SortDirection::Descending
+                                                                    : SortDirection::Ascending;
+        sortTheOtherWay(turned);
+    } else if (sort == FolderSort::Dimensions) {
+        m_dimensionsWillSort = SortDirection::Ascending;
+        sortByDimensionsWhenTheSizesAreIn();
+    } else {
+        m_waitingToSortByDimensions = false;
+        putTheOrderInUse(sort, SortDirection::Ascending);
+    }
+
+    // The heading shows the order really in use, never the one Qt guessed
+    // at the click.
+    m_folderView->showTheOrder(m_folder.sort(), m_folder.direction());
+}
+
+void MainWindow::showTheDimensions(bool showing)
+{
+    m_folderView->setShowTheDimensions(showing);
+    if (QAction *entry = m_actions.value(QLatin1String("sort:") + nameOfSort(FolderSort::Dimensions)))
+        entry->setVisible(showing);
+
+    if (!showing) {
+        m_pixelSizes->stop();
+        m_waitingToSortByDimensions = false;
+
+        // **Turned off while the folder is sorted by it**, the order goes
+        // back to by name, upwards, and the status bar says so (9.0.4.3).
+        if (m_folder.sort() == FolderSort::Dimensions) {
+            putTheOrderInUse(FolderSort::Name, SortDirection::Ascending);
+            say(tr("Sorted by name: the Dimensions column is off"));
+        }
+    }
+    readTheSizesIfTheyAreWanted();
+}
+
+QHash<QString, qint64> MainWindow::thePixelsKnown() const
+{
+    QHash<QString, qint64> pixels;
+    for (const FolderEntry &entry : m_folder.entries()) {
+        if (!m_pixelSizes->isKnown(entry))
+            continue;
+        const QSize size = m_pixelSizes->sizeOf(entry);
+        pixels.insert(entry.path, size.isEmpty() ? 0 : qint64(size.width()) * size.height());
+    }
+    return pixels;
+}
+
+QHash<QString, QSize> MainWindow::theSizesKnown() const
+{
+    QHash<QString, QSize> sizes;
+    for (const FolderEntry &entry : m_folder.entries()) {
+        if (m_pixelSizes->isKnown(entry))
+            sizes.insert(entry.path, m_pixelSizes->sizeOf(entry));
+    }
+    return sizes;
+}
+
+void MainWindow::readTheSizesIfTheyAreWanted()
+{
+    // **Turned off, not a single file is opened for it** (9.0.4).
+    if (!m_settings.showTheDimensions()) {
+        m_pixelSizes->stop();
+        if (m_folderView != nullptr)
+            m_folderView->takeTheSizes({}, false);
+        return;
+    }
+    if (!m_folder.hasBeenListed())
+        return;
+
+    const bool allKnown = m_pixelSizes->allAreKnown(m_folder.entries());
+    if (theFolderViewIsOpen())
+        m_folderView->takeTheSizes(theSizesKnown(), !allKnown);
+    if (!allKnown)
+        m_pixelSizes->want(m_folder.entries());
+}
+
+void MainWindow::moreSizesAreKnown()
+{
+    // The rows fill in as they come, and nothing is sorted under the
+    // person's hands meanwhile (9.0.4, 8.2.0.2).
+    if (theFolderViewIsOpen())
+        m_folderView->takeTheSizes(theSizesKnown(), true);
+}
+
+void MainWindow::everySizeIsKnown()
+{
+    if (!m_settings.showTheDimensions())
+        return;
+    if (theFolderViewIsOpen())
+        m_folderView->takeTheSizes(theSizesKnown(), false);
+
+    if (m_waitingToSortByDimensions) {
+        sortByDimensionsWhenTheSizesAreIn();
+        return;
+    }
+
+    // Already sorted by them: the folder takes its place among them once,
+    // now that they are all in.
+    if (m_folder.sort() == FolderSort::Dimensions)
+        putTheOrderInUse(FolderSort::Dimensions, m_folder.direction());
+}
+
+void MainWindow::sortByDimensionsWhenTheSizesAreIn()
+{
+    if (!m_settings.showTheDimensions()) {
+        m_waitingToSortByDimensions = false;
+        return;
+    }
+
+    // **It sorts the moment they are all in** (9.0.4.1); on a folder read
+    // before they are already known, and it is instant.
+    if (m_folder.hasBeenListed() && m_pixelSizes->allAreKnown(m_folder.entries())) {
+        const bool itWasWaiting = m_waitingToSortByDimensions;
+        m_waitingToSortByDimensions = false;
+        putTheOrderInUse(FolderSort::Dimensions, m_dimensionsWillSort);
+        if (itWasWaiting && messageNow() == tr("Reading the sizes…"))
+            stopSaying();
+        return;
+    }
+
+    // **Until then the view says so**, and the order in use stays what it
+    // is: the menu and the headings go on showing it.
+    m_waitingToSortByDimensions = true;
+    say(tr("Reading the sizes…"));
+    if (QAction *entry = m_actions.value(QLatin1String("sort:") + nameOfSort(m_folder.sort())))
+        entry->setChecked(true);
+    if (m_folderView != nullptr)
+        m_folderView->showTheOrder(m_folder.sort(), m_folder.direction());
+    readTheSizesIfTheyAreWanted();
+}
+
+void MainWindow::playTheVideoOfTheSelected()
+{
+    const QString path = m_folderView->selected();
+    if (path.isEmpty())
+        return;
+
+    // Read from the selected picture's own file, away from this thread
+    // (12.3.1.1); a picture that carries nothing does nothing and says
+    // nothing (12.11).
+    const PictureWanted wanted = wantedFor(path);
+    ++m_selectedPlays;
+    m_sheetOfTheSelected.ask(path, wanted.fileSize, wanted.changed, m_selectedPlays);
+}
+
+void MainWindow::onTheSelectedSheetAnswered(quint64 request,
+                                            const QString &path,
+                                            const SheetData &data,
+                                            int transformation,
+                                            const QSize &storedSize)
+{
+    Q_UNUSED(transformation)
+    Q_UNUSED(storedSize)
+    if (request != m_selectedPlays || data.video.isEmpty())
+        return;
+    startThisVideo(data.video, 0.0, request, path);
 }

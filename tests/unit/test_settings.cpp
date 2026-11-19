@@ -28,9 +28,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_settings.cpp 1.0.13
+// test_settings.cpp 1.0.14
 
 // --- Version history ----------------------------------------------------
+// v1.0.14: The folder view's shape and columns, and the Thumbnails page
 // v1.0.13: English written before is read as US English
 // v1.0.12: Every radio button has its own command line, Custom and the associated player included
 // v1.0.11: Every line written travels with the player wanted
@@ -131,6 +132,7 @@ private slots:
     void a_number_of_recent_outside_what_the_page_offers_falls_back_to_ten();
     void turning_the_number_down_cuts_the_list_at_once();
     void loop_images_is_off_to_begin_with();
+    void the_thumbnails_page_starts_as_13_4_says_and_is_remembered();
     void include_sub_folders_is_off_to_begin_with();
     void the_last_folder_picked_is_remembered();
     void the_folder_a_player_was_taken_from_is_remembered_on_its_own();
@@ -1316,6 +1318,36 @@ void TestSettings::loop_images_is_off_to_begin_with()
 
     Settings again;
     QVERIFY(again.loopImages());
+}
+
+void TestSettings::the_thumbnails_page_starts_as_13_4_says_and_is_remembered()
+{
+    // Medium icons, the Dimensions column off, names on, 512 MB (13.4).
+    Settings settings;
+    QCOMPARE(settings.folderShape(), FolderShape::MediumIcons);
+    QVERIFY(!settings.showTheDimensions());
+    QVERIFY(settings.namesUnderTheThumbnails());
+    QCOMPARE(settings.thumbnailCacheMegabytes(), 512);
+    QVERIFY(settings.theColumnsOfDetails().isEmpty());
+
+    settings.setFolderShape(FolderShape::Details);
+    settings.setShowTheDimensions(true);
+    settings.setNamesUnderTheThumbnails(false);
+    settings.setThumbnailCacheMegabytes(1024);
+    settings.setTheColumnsOfDetails(QByteArray("columns"));
+
+    Settings again;
+    QCOMPARE(again.folderShape(), FolderShape::Details);
+    QVERIFY(again.showTheDimensions());
+    QVERIFY(!again.namesUnderTheThumbnails());
+    QCOMPARE(again.thumbnailCacheMegabytes(), 1024);
+    QCOMPARE(again.theColumnsOfDetails(), QByteArray("columns"));
+
+    // **Held to what the page offers**: 128 MB to 2 GB (13.4).
+    again.setThumbnailCacheMegabytes(5);
+    QCOMPARE(again.thumbnailCacheMegabytes(), 128);
+    again.setThumbnailCacheMegabytes(99999);
+    QCOMPARE(again.thumbnailCacheMegabytes(), 2048);
 }
 
 void TestSettings::include_sub_folders_is_off_to_begin_with()

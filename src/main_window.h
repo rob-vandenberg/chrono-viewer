@@ -20,6 +20,7 @@
 #include "save_turn.h"
 #include "video_start.h"
 #include "folder.h"
+#include "folder_shape.h"
 #include "folder_lister.h"
 #include "image_loader.h"
 #include "settings_window.h"
@@ -30,6 +31,7 @@
 
 #include <QDateTime>
 #include <QDialog>
+#include <QFuture>
 #include <QHash>
 #include <QMainWindow>
 #include <QPointF>
@@ -38,9 +40,10 @@
 #include <QStringList>
 
 // --- Version ------------------------------------------------------------
-// main_window.h 1.0.23
+// main_window.h 1.0.24
 
 // --- Version history ----------------------------------------------------
+// v1.0.24: The folder view, the thumbnail cache and the fifth order (chapter 9)
 // v1.0.23: Every word of the window is said again the moment another language is chosen
 // v1.0.22: Sub-folders only for the folder chosen in Open folder with its tick
 // v1.0.21: The busy mark and the busy pointer while a video player starts
@@ -66,8 +69,12 @@
 // v1.0.1: Words a person can actually understand, and the count of 5.3 in one sentence
 // v1.0.0: Initial release
 
+class FolderView;
 class ImageView;
 class MessageLine;
+class PixelSizes;
+class ThumbnailCache;
+class ThumbnailMaker;
 class UpdateCheck;
 class QAction;
 class QMenu;
@@ -80,9 +87,8 @@ class Settings;
 // The one window (5.6): the picture area, the five menus of 6.5 and the
 // right-click menu of chapter 11, the status bar of 6.3 with the place where
 // messages appear (6.3.5), full screen (chapter 10) with the line of text
-// over the picture (10.3.1), and the theme of 6.7. What it has not got yet
-// is the strip and the folder view (chapter 9) and the settings window
-// (chapter 13).
+// over the picture (10.3.1), the theme of 6.7, and the folder view of
+// chapter 9. What it has not got yet is the strip (9.10).
 class MainWindow : public QMainWindow
 {
     Q_OBJECT
@@ -225,6 +231,34 @@ public:
     void sortBy(FolderSort sort);
     void sortTheOtherWay(SortDirection direction);
 
+    // **The folder view** (chapter 9): Shift+T opens and closes it, and
+    // Escape, Ctrl+Enter and a double-click on a picture close it (9.1,
+    // 9.4.2). It fills the window in place of the picture.
+    void showOrHideTheFolderView();
+    void openTheFolderView();
+    void closeTheFolderView();
+    bool theFolderViewIsOpen() const;
+    FolderView *theFolderView() const;
+
+    // **Which of the four views it shows** (9.0.1): from the View menu,
+    // which opens the folder view while a picture is on the screen
+    // (9.0.3.1), and one step at a time with Ctrl+wheel.
+    void chooseTheShape(FolderShape shape);
+    void stepTheShape(bool towardsLarger);
+
+    // A picture opened from the folder view, which closes it (9.4.2).
+    void openFromTheFolderView(const QString &path);
+
+    // **A click on a heading of Details** (9.0.2): sorts by it, and the
+    // same heading again turns the order round.
+    void sortAskedInDetails(FolderSort sort);
+
+    // **The Dimensions column on or off** (9.0.4), from the settings.
+    void showTheDimensions(bool showing);
+
+    // The thumbnails kept on disk (9.7), for the settings window's button.
+    ThumbnailCache *theThumbnailCache() const;
+
     // For the tests, and for the window itself.
     const Folder &folder() const;
     const ImageView *view() const;
@@ -256,6 +290,7 @@ public:
 
 protected:
     void changeEvent(QEvent *event) override;
+    void showEvent(QShowEvent *event) override;
 
 private:
     // **A language chosen takes effect at once** (13.3): every word of this
@@ -288,6 +323,40 @@ private slots:
 private:
     void makeTheActions();
     void makeTheMenus();
+
+    // **While the folder view is open only the keys of 9.4.5 act**: every
+    // other action is dead until it closes. Called wherever the actions are
+    // made live or greyed, so that nothing makes them live again under it.
+    void applyWhatTheFolderViewAllows();
+
+    // The folder being browsed has changed, or its order has: the folder
+    // view shows it as it is now, and the sizes in pixels are asked for.
+    void theFolderChanged();
+
+    // **The sizes in pixels, read only while the Dimensions column is on**
+    // (9.0.4), and what is done when more of them are known.
+    void readTheSizesIfTheyAreWanted();
+    void moreSizesAreKnown();
+    void everySizeIsKnown();
+    void sortByDimensionsWhenTheSizesAreIn();
+    QHash<QString, qint64> thePixelsKnown() const;
+    QHash<QString, QSize> theSizesKnown() const;
+
+    // The sort order of the whole program, in the one place that changes
+    // it, so that the menu, the headings and the folder all agree.
+    void putTheOrderInUse(FolderSort sort, SortDirection direction);
+
+    // **Play video in the folder view** plays the video of the picture
+    // selected there (9.4.2), which is not the picture behind it.
+    void playTheVideoOfTheSelected();
+    void onTheSelectedSheetAnswered(quint64 request,
+                                    const QString &path,
+                                    const SheetData &data,
+                                    int transformation,
+                                    const QSize &storedSize);
+
+    // **Measured once, just after the window is on the screen** (9.7.2).
+    void trimTheThumbnailCacheOnce();
     void makeTheRightClickMenu();
     QAction *anAction(QLatin1String which) const;
 
@@ -440,7 +509,7 @@ private:
 
     // Starts a video with the player and the line of words the settings
     // name, in the one place that does it.
-    void startThisVideo(const QString &video, double seconds, quint64 request);
+    void startThisVideo(const QString &video, double seconds, quint64 request, const QString &sheet);
     void onTheSheetAnswered(quint64 request,
                             const QString &path,
                             const SheetData &data,
@@ -666,4 +735,25 @@ private:
     WhatTheOfferDoes m_whatTheOfferDoes = WhatTheOfferDoes::OpenThePage;
 
     QPushButton *m_openThePage = nullptr;
+
+    // --- The folder view (chapter 9) ---
+    ThumbnailCache *m_thumbnailCache = nullptr;
+    ThumbnailMaker *m_thumbnailMaker = nullptr;
+    FolderView *m_folderView = nullptr;
+    PixelSizes *m_pixelSizes = nullptr;
+
+    // The video of the picture selected in the folder view is read from its
+    // own sheet, apart from the picture on the screen (9.4.2).
+    SheetLookup m_sheetOfTheSelected;
+    quint64 m_selectedPlays = 0;
+
+    // **Sorting by dimensions waits until every size is known** (9.0.4.1):
+    // the direction it will sort in, while it waits.
+    bool m_waitingToSortByDimensions = false;
+    SortDirection m_dimensionsWillSort = SortDirection::Ascending;
+
+    // The cache is measured once a run (9.7.2), away from this thread, and
+    // waited for before the cache goes.
+    bool m_theCacheWasMeasured = false;
+    QFuture<void> m_trimming;
 };

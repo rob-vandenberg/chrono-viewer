@@ -26,15 +26,17 @@
 #include "view_scale.h"
 
 #include <QDialog>
+#include <QFuture>
 #include <QPixmap>
 #include <QHash>
 #include <QString>
 #include <QVector>
 
 // --- Version ------------------------------------------------------------
-// settings_window.h 1.0.7
+// settings_window.h 1.0.8
 
 // --- Version history ----------------------------------------------------
+// v1.0.8: The Thumbnails page (13.4)
 // v1.0.7: A language chosen takes effect at once, and Cancel puts the one before back
 // v1.0.6: Language, the first field of the General page
 // v1.0.5: Every radio button has its own command line, Custom and the associated player included
@@ -57,6 +59,7 @@ class QSpinBox;
 class QStackedWidget;
 class QVBoxLayout;
 class Settings;
+class ThumbnailCache;
 class ShortcutsPage;
 
 // **What this machine has to say about videos** (13.5.1): every player found
@@ -120,6 +123,13 @@ public:
     // says them again (13.3).
     void takeTheWordsOfActions(const QHash<QString, QString> &theWordsOfActions);
 
+    // **The thumbnail cache**, for the button on the Thumbnails page that
+    // says how much it holds and empties it (9.7.5). Measured away from the
+    // thread that draws (OR-5).
+    void takeTheThumbnailCache(ThumbnailCache *cache);
+
+    ~SettingsWindow() override;
+
 signals:
     // OK was pressed and every page's changes are written: the window reads
     // the settings again and applies them.
@@ -159,6 +169,13 @@ private:
     QWidget *theGeneralPage();
     QWidget *theVideosPage();
     QWidget *theFileTypesPage();
+    QWidget *theThumbnailsPage();
+    void showTheThumbnailsPage();
+    void writeTheThumbnailsPage();
+    void putTheThumbnailsPageBack();
+    void measureTheCache();
+    void emptyTheCache();
+    void sayWhatTheCacheHolds(qint64 bytes, bool known);
     void addThePage(const char *words, QWidget *page);
 
     // Every word of this window said again in the language just chosen
@@ -276,6 +293,15 @@ private:
     QSpinBox *m_howManyRecent = nullptr;
 
     TheVideosHere m_found;
+
+    // --- The Thumbnails page (13.4) ---
+    QComboBox *m_folderShape = nullptr;
+    QCheckBox *m_showTheDimensions = nullptr;
+    QCheckBox *m_namesUnder = nullptr;
+    QSpinBox *m_cacheMegabytes = nullptr;
+    QPushButton *m_emptyTheCache = nullptr;
+    ThumbnailCache *m_cache = nullptr;
+    QFuture<void> m_cacheWork;
 
     // --- The Keyboard shortcuts page ---
     ShortcutsPage *m_shortcuts = nullptr;

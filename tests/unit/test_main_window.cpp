@@ -22,6 +22,7 @@
 #include "a_sheet.h"
 #include "file_pickers.h"
 #include "main_window.h"
+#include "folder_view.h"
 #include "languages.h"
 #include "video_start.h"
 
@@ -62,6 +63,7 @@
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QTest>
+#include <QStandardPaths>
 #include <QTimer>
 #include <QFileDialog>
 #include <QHeaderView>
@@ -72,9 +74,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// test_main_window.cpp 1.0.17
+// test_main_window.cpp 1.0.18
 
 // --- Version history ----------------------------------------------------
+// v1.0.18: The folder view: Shift+T, Escape, the View menu, the keys, the headings and Dimensions
 // v1.0.17: A language chosen changes the menus at once
 // v1.0.16: The play button as tall as the bar, and a folder with its sub-folders staying whole
 // v1.0.15: Save the rotation
@@ -206,7 +209,16 @@ class TestMainWindow : public QObject
 
 private slots:
     void a_language_chosen_changes_the_menus_at_once();
+    void initTestCase();
     void init();
+    void the_folder_view_opens_and_closes_and_escape_closes_it_before_full_screen();
+    void choosing_a_shape_from_the_view_menu_opens_the_folder_view();
+    void opening_a_picture_from_the_folder_view_closes_it_and_shows_that_picture();
+    void while_the_folder_view_is_open_the_keys_of_the_picture_do_nothing();
+    void a_heading_clicked_twice_turns_the_order_round();
+    void a_dimensions_order_with_the_column_off_becomes_by_name();
+    void sorting_by_dimensions_waits_for_the_sizes_and_then_sorts();
+    void opening_a_picture_closes_the_folder_view();
     void cleanup();
 
     void save_the_rotation_is_greyed_until_the_picture_is_turned();
@@ -531,6 +543,202 @@ QString TestMainWindow::aFolderOfOne()
     if (!picture.save(where + QStringLiteral("/only.png"), "PNG"))
         return QString();
     return where;
+}
+
+void TestMainWindow::initTestCase()
+{
+    // **Nothing of a test touches the person's own thumbnails** (OR-11):
+    // the machine's cache place is a place of the tests' own.
+    QStandardPaths::setTestModeEnabled(true);
+}
+
+void TestMainWindow::the_folder_view_opens_and_closes_and_escape_closes_it_before_full_screen()
+{
+    const QString folder = aFolderOfThree();
+    QVERIFY(!folder.isEmpty());
+    Settings settings;
+    MainWindow window(settings);
+    window.show();
+    window.openFromStart(requestFromPaths({folder + QStringLiteral("/b.png")}));
+    QTRY_COMPARE(window.folder().count(), 3);
+
+    // **Shift+T opens it, and the picture that was open is selected**
+    // (9.1, 9.4.4).
+    window.showOrHideTheFolderView();
+    QVERIFY(window.theFolderViewIsOpen());
+    QTRY_COMPARE(window.theFolderView()->selected(), folder + QStringLiteral("/b.png"));
+    window.showOrHideTheFolderView();
+    QVERIFY(!window.theFolderViewIsOpen());
+
+    // **Escape: the folder view first, then full screen** (10.1.1).
+    window.toggleFullScreen();
+    window.openTheFolderView();
+    QKeyEvent escape(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
+    QCoreApplication::sendEvent(&window, &escape);
+    QVERIFY(!window.theFolderViewIsOpen());
+    QVERIFY(window.inFullScreen());
+    QKeyEvent again(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
+    QCoreApplication::sendEvent(&window, &again);
+    QVERIFY(!window.inFullScreen());
+    QVERIFY(window.isVisible());
+}
+
+void TestMainWindow::choosing_a_shape_from_the_view_menu_opens_the_folder_view()
+{
+    // **Somebody choosing Details is asking to see the folder** (9.0.3.1).
+    const QString folder = aFolderOfThree();
+    Settings settings;
+    MainWindow window(settings);
+    window.show();
+    window.openFromStart(requestFromPaths({folder + QStringLiteral("/a.png")}));
+    QTRY_COMPARE(window.folder().count(), 3);
+    QTRY_VERIFY(!window.view()->pictureSize().isEmpty());
+
+    QAction *details = entryCalled(menuCalled(window, QStringLiteral("View")), QStringLiteral("Details"));
+    QVERIFY(details);
+    details->trigger();
+    QVERIFY(window.theFolderViewIsOpen());
+    QCOMPARE(window.theFolderView()->shape(), FolderShape::Details);
+    QCOMPARE(settings.folderShape(), FolderShape::Details);
+    QVERIFY(details->isChecked());
+
+    // One step of Ctrl+wheel, towards the larger: Small icons (9.0.1).
+    window.stepTheShape(true);
+    QCOMPARE(settings.folderShape(), FolderShape::SmallIcons);
+}
+
+void TestMainWindow::opening_a_picture_from_the_folder_view_closes_it_and_shows_that_picture()
+{
+    const QString folder = aFolderOfThree();
+    Settings settings;
+    MainWindow window(settings);
+    window.show();
+    window.openFromStart(requestFromPaths({folder + QStringLiteral("/a.png")}));
+    QTRY_COMPARE(window.folder().count(), 3);
+
+    window.openTheFolderView();
+    emit window.theFolderView()->openThis(folder + QStringLiteral("/c.png"));
+    QVERIFY(!window.theFolderViewIsOpen());
+    QTRY_COMPARE(window.folder().currentNumber(), 3);
+}
+
+void TestMainWindow::while_the_folder_view_is_open_the_keys_of_the_picture_do_nothing()
+{
+    // **Only the keys of 9.4.5 act** while it is open.
+    const QString folder = aFolderOfThree();
+    Settings settings;
+    MainWindow window(settings);
+    window.show();
+    window.openFromStart(requestFromPaths({folder + QStringLiteral("/a.png")}));
+    QTRY_COMPARE(window.folder().count(), 3);
+
+    const auto action = [&window](const QString &words) -> QAction * {
+        for (QAction *one : window.actions()) {
+            if (one->text().section(QLatin1Char('\t'), 0, 0) == words)
+                return one;
+        }
+        return nullptr;
+    };
+    window.openTheFolderView();
+    QVERIFY(action(QStringLiteral("Next picture")) && !action(QStringLiteral("Next picture"))->isEnabled());
+    QVERIFY(!action(QStringLiteral("Copy picture"))->isEnabled());
+    QVERIFY(!action(QStringLiteral("Turn right"))->isEnabled());
+    QVERIFY(action(QStringLiteral("Open picture…"))->isEnabled());
+    QVERIFY(action(QStringLiteral("Full screen"))->isEnabled());
+    QVERIFY(action(QStringLiteral("Play video"))->isEnabled());
+    QVERIFY(action(QStringLiteral("Folder view"))->isEnabled());
+
+    // Zoom keys do nothing, and say nothing (9.4.5).
+    const QString zoomBefore = window.zoomNow();
+    QKeyEvent plus(QEvent::KeyPress, Qt::Key_Plus, Qt::NoModifier);
+    QCoreApplication::sendEvent(&window, &plus);
+    QCOMPARE(window.zoomNow(), zoomBefore);
+
+    window.closeTheFolderView();
+    QVERIFY(action(QStringLiteral("Next picture"))->isEnabled());
+}
+
+void TestMainWindow::a_heading_clicked_twice_turns_the_order_round()
+{
+    // **Clicking a heading sorts by it; the same heading again turns the
+    // order round** (9.0.2), for the whole program (8.2.0).
+    const QString folder = aFolderOfThree();
+    Settings settings;
+    MainWindow window(settings);
+    window.show();
+    window.openFromStart(requestFromPaths({folder + QStringLiteral("/a.png")}));
+    QTRY_COMPARE(window.folder().count(), 3);
+
+    window.sortAskedInDetails(FolderSort::Size);
+    QCOMPARE(settings.folderSort(), FolderSort::Size);
+    QCOMPARE(settings.folderSortDirection(), SortDirection::Ascending);
+    window.sortAskedInDetails(FolderSort::Size);
+    QCOMPARE(settings.folderSortDirection(), SortDirection::Descending);
+    window.sortAskedInDetails(FolderSort::Name);
+    QCOMPARE(settings.folderSort(), FolderSort::Name);
+    QCOMPARE(settings.folderSortDirection(), SortDirection::Ascending);
+}
+
+void TestMainWindow::a_dimensions_order_with_the_column_off_becomes_by_name()
+{
+    // **A remembered order by dimensions with the column off becomes by
+    // name, upwards** (9.0.4.3).
+    {
+        Settings settings;
+        settings.setFolderOrder(FolderSort::Dimensions, SortDirection::Descending);
+        settings.setShowTheDimensions(false);
+    }
+    Settings settings;
+    MainWindow window(settings);
+    QCOMPARE(window.folder().sort(), FolderSort::Name);
+    QCOMPARE(settings.folderSort(), FolderSort::Name);
+    QCOMPARE(settings.folderSortDirection(), SortDirection::Ascending);
+    QVERIFY(window.messageNow().contains(QLatin1String("Dimensions")));
+}
+
+void TestMainWindow::sorting_by_dimensions_waits_for_the_sizes_and_then_sorts()
+{
+    const QString where = m_where;
+    for (const auto &one : {qMakePair(QStringLiteral("a.png"), QSize(300, 300)),
+                            qMakePair(QStringLiteral("b.png"), QSize(10, 10)),
+                            qMakePair(QStringLiteral("c.png"), QSize(100, 100))}) {
+        QImage picture(one.second, QImage::Format_RGB32);
+        picture.fill(Qt::darkCyan);
+        QVERIFY(picture.save(where + QLatin1Char('/') + one.first, "PNG"));
+    }
+    Settings settings;
+    settings.setShowTheDimensions(true);
+    MainWindow window(settings);
+    window.show();
+    window.openFromStart(requestFromPaths({where + QStringLiteral("/a.png")}));
+    QTRY_COMPARE(window.folder().count(), 3);
+
+    // **It sorts the moment every size is in** (9.0.4.1), smallest first.
+    window.sortAskedInDetails(FolderSort::Dimensions);
+    QTRY_COMPARE(window.folder().sort(), FolderSort::Dimensions);
+    QCOMPARE(window.folder().entries().first().name, QStringLiteral("b.png"));
+    QCOMPARE(window.folder().entries().last().name, QStringLiteral("a.png"));
+
+    // **Turned off while sorted by it**, the order goes back to by name
+    // (9.0.4.3).
+    settings.setShowTheDimensions(false);
+    window.showTheDimensions(false);
+    QCOMPARE(window.folder().sort(), FolderSort::Name);
+    QCOMPARE(settings.folderSort(), FolderSort::Name);
+}
+
+void TestMainWindow::opening_a_picture_closes_the_folder_view()
+{
+    // **Opening a picture closes it** (9.1), and so does whatever a second
+    // start hands over (5.6.2.1.1).
+    const QString folder = aFolderOfThree();
+    Settings settings;
+    MainWindow window(settings);
+    window.show();
+    window.openTheFolderView();
+    QVERIFY(window.theFolderViewIsOpen());
+    window.takeHandOver(requestFromPaths({folder + QStringLiteral("/b.png")}));
+    QVERIFY(!window.theFolderViewIsOpen());
 }
 
 void TestMainWindow::init()

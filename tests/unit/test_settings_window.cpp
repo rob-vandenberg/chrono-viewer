@@ -17,6 +17,7 @@
 
 
 #include "settings_window.h"
+#include "thumbnail_cache.h"
 
 #include "file_types.h"
 #include "languages.h"
@@ -43,11 +44,13 @@
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QImage>
 
 // --- Version ------------------------------------------------------------
-// test_settings_window.cpp 1.0.12
+// test_settings_window.cpp 1.0.13
 
 // --- Version history ----------------------------------------------------
+// v1.0.13: The Thumbnails page, and the button that empties the cache
 // v1.0.12: The icon of each kind is gone again
 // v1.0.11: A language picked switches the window at once; Cancel puts it back
 // v1.0.10: Language, the first field of the General page
@@ -136,6 +139,62 @@ private:
     }
 
 private slots:
+    void the_thumbnails_page_writes_on_ok_and_puts_back_its_defaults()
+    {
+        // **The Thumbnails page** (13.4): what it shows is the settings,
+        // OK writes it, and Restore defaults puts back Medium icons, the
+        // Dimensions column off, names on and 512 MB.
+        Settings settings;
+        settings.setFolderShape(FolderShape::Details);
+        SettingsWindow window(settings, someWords());
+        auto *shape = theOne<QComboBox>(&window, "the_folder_view_shape");
+        QCOMPARE(FolderShape(shape->currentData().toInt()), FolderShape::Details);
+
+        shape->setCurrentIndex(shape->findData(int(FolderShape::LargeIcons)));
+        theOne<QCheckBox>(&window, "show_the_dimensions")->setChecked(true);
+        theOne<QCheckBox>(&window, "names_under_the_thumbnails")->setChecked(false);
+        theOne<QSpinBox>(&window, "the_cache_size")->setValue(1024);
+        window.accept();
+        QCOMPARE(settings.folderShape(), FolderShape::LargeIcons);
+        QVERIFY(settings.showTheDimensions());
+        QVERIFY(!settings.namesUnderTheThumbnails());
+        QCOMPARE(settings.thumbnailCacheMegabytes(), 1024);
+
+        SettingsWindow again(settings, someWords());
+        again.showThisPage(again.thePages().indexOf(QStringLiteral("Thumbnails")));
+        again.restoreTheDefaultsOfThePageShown();
+        again.accept();
+        QCOMPARE(settings.folderShape(), FolderShape::MediumIcons);
+        QVERIFY(!settings.showTheDimensions());
+        QVERIFY(settings.namesUnderTheThumbnails());
+        QCOMPARE(settings.thumbnailCacheMegabytes(), 512);
+    }
+
+    void the_button_empties_the_cache_and_says_how_much_it_holds()
+    {
+        // **A button that empties the cache, saying how much it holds now**
+        // (9.7.5). It happens at once, and Cancel does not undo it.
+        QTemporaryDir home;
+        ThumbnailCache cache(home.filePath(QStringLiteral("thumbnails")));
+        QImage thumbnail(64, 64, QImage::Format_RGB32);
+        thumbnail.fill(Qt::red);
+        QVERIFY(cache.write(QStringLiteral("/a.jpg"), 1, QDateTime::currentDateTime(), 64, thumbnail));
+
+        Settings settings;
+        SettingsWindow window(settings, someWords());
+        window.takeTheThumbnailCache(&cache);
+        auto *button = theOne<QPushButton>(&window, "empty_the_cache");
+        QTRY_VERIFY_WITH_TIMEOUT(button->text().contains(QLatin1Char('(')), 10000);
+        QVERIFY(!button->text().contains(QLatin1String("(0 bytes)")));
+
+        button->click();
+        QTRY_VERIFY_WITH_TIMEOUT(theOne<QLabel>(&window, "what_the_window_says")->text().contains(QLatin1String("emptied")),
+                                 10000);
+        QCOMPARE(cache.measure().entries, 0);
+        window.reject();
+        QCOMPARE(cache.measure().entries, 0);
+    }
+
     void init()
     {
         QVERIFY(m_folder.isValid());
@@ -470,11 +529,10 @@ private slots:
         Settings settings;
         SettingsWindow window(settings, someWords());
 
-        // The pages of this version: General, Videos and Keyboard
-        // shortcuts, and File types on Windows alone (13.1.1, 13.6).
-        // **The Thumbnails page is deliberately not there**: every setting
-        // of it belongs to chapter 9, which this version has not got.
+        // The pages: General, Thumbnails, Videos and Keyboard shortcuts,
+        // and File types on Windows alone (13.1.1, 13.6).
         QStringList expected{QStringLiteral("General"),
+                             QStringLiteral("Thumbnails"),
                              QStringLiteral("Videos"),
                              QStringLiteral("Keyboard shortcuts")};
         if (thereIsAFileTypesPage())
@@ -547,7 +605,7 @@ private slots:
         Settings settings;
         SettingsWindow window(settings, someWords());
         theOne<QCheckBox>(&window, "the_wheel_zooms")->setChecked(false);
-        window.showThisPage(2); // the Keyboard shortcuts page
+        window.showThisPage(window.thePages().indexOf(QStringLiteral("Keyboard shortcuts")));
         window.accept();
         QCOMPARE(settings.theWheelZooms(), false);
     }
@@ -740,7 +798,7 @@ private slots:
         // that moment too.
         Settings settings;
         SettingsWindow window(settings, someWords());
-        window.showThisPage(1);
+        window.showThisPage(window.thePages().indexOf(QStringLiteral("Videos")));
         window.restoreTheDefaultsOfThePageShown();
 
         QVERIFY(!theOne<QLineEdit>(&window, "the_line_of_words")->isEnabled());
@@ -1019,7 +1077,7 @@ private slots:
         settings.setTheLineFor(QStringLiteral("/usr/bin/a-player"), QStringLiteral("--mine=%video%"));
         SettingsWindow window(settings, someWords());
         window.takeWhatWasFound(twoPlayersAndAnAssociatedOne());
-        window.showThisPage(1);
+        window.showThisPage(window.thePages().indexOf(QStringLiteral("Videos")));
         window.restoreTheDefaultsOfThePageShown();
         window.accept();
 
@@ -1168,7 +1226,7 @@ private slots:
 
         SettingsWindow window(settings, someWords());
         window.takeWhatWasFound(twoPlayersAndAnAssociatedOne());
-        window.showThisPage(1);
+        window.showThisPage(window.thePages().indexOf(QStringLiteral("Videos")));
         window.restoreTheDefaultsOfThePageShown();
 
         theOne<QRadioButton>(&window, "the_player_a-player")->setChecked(true);
@@ -1189,7 +1247,7 @@ private slots:
         settings.setThePlayerWanted(theirs);
 
         SettingsWindow window(settings, someWords());
-        window.showThisPage(1);
+        window.showThisPage(window.thePages().indexOf(QStringLiteral("Videos")));
         window.restoreTheDefaultsOfThePageShown();
         window.accept(); // the looking never came back
 
@@ -1309,7 +1367,7 @@ private slots:
         settings.setThePlayerWanted(theirs);
 
         SettingsWindow window(settings, someWords());
-        window.showThisPage(1);
+        window.showThisPage(window.thePages().indexOf(QStringLiteral("Videos")));
         window.restoreTheDefaultsOfThePageShown();
         window.takeWhatWasFound(twoPlayersAndAnAssociatedOne());
 

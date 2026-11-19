@@ -27,6 +27,7 @@
 
 // --- Version history ----------------------------------------------------
 // v1.0.1: Nothing is remembered about a picture the folder does not list
+// v1.0.1: The fifth order, by the size in pixels (9.0.4.2)
 // v1.0.0: Initial release
 
 // One picture of the folder being browsed, as the folder listing itself
@@ -41,6 +42,11 @@ struct FolderEntry
     QString ending;        // the ending of the name, without its dot, lower case
     QDateTime changed;     // when the file was last changed
     qint64 size = 0;       // its size on disk
+
+    // **Its size in pixels**, width times height, known only while the
+    // Dimensions column is on (9.0.4); 0 or less while it is not known or
+    // could not be read at all.
+    qint64 pixels = 0;
 };
 
 Q_DECLARE_METATYPE(FolderEntry)
@@ -53,7 +59,11 @@ enum class FolderSort
     Name,
     DateModified,
     Type,
-    Size
+    Size,
+
+    // **The fifth order** (9.0.4.2), by the number of pixels, which exists
+    // only while the Dimensions column is on.
+    Dimensions
 };
 
 // Which way round.

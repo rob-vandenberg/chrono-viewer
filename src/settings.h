@@ -18,6 +18,7 @@
 #pragma once
 
 #include "folder_order.h"
+#include "folder_shape.h"
 #include "player_line.h"
 #include "shortcuts.h"
 #include "theme.h"
@@ -34,9 +35,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// settings.h 1.0.13
+// settings.h 1.0.14
 
 // --- Version history ----------------------------------------------------
+// v1.0.14: The folder view's shape and columns, and the Thumbnails page
 // v1.0.13: Open picture and Open folder each keep their own place and record
 // v1.0.12: --reset skips reading the file at startup, and nothing more
 // v1.0.11: The language the program speaks
@@ -250,6 +252,37 @@ public:
     // show and the end-of-folder message is never said.
     bool loopImages() const;
     void setLoopImages(bool looping);
+
+    // --- The folder view and the Thumbnails page (9.0, 13.4) ---
+
+    // **Which of the four views the folder view shows** (9.0.1). One value
+    // with the setting of 13.4: the View menu, Ctrl+wheel and the page all
+    // change the same thing, and it is remembered (9.3).
+    FolderShape folderShape() const;
+    void setFolderShape(FolderShape shape);
+
+    // Whether Details has the Dimensions column, which means opening every
+    // file (9.0.4). Off to begin with.
+    bool showTheDimensions() const;
+    void setShowTheDimensions(bool showing);
+
+    // The file name under each thumbnail, in the three icon views (13.4).
+    // On to begin with.
+    bool namesUnderTheThumbnails() const;
+    void setNamesUnderTheThumbnails(bool showing);
+
+    // **How much disk the thumbnail cache may use** (9.7.2, 13.4), in
+    // megabytes: 128 to 2048, 512 to begin with.
+    static constexpr int kSmallestCacheMegabytes = 128;
+    static constexpr int kLargestCacheMegabytes = 2048;
+    static constexpr int kCacheMegabytesToBeginWith = 512;
+    int thumbnailCacheMegabytes() const;
+    void setThumbnailCacheMegabytes(int megabytes);
+
+    // **The widths of the columns of Details** (9.0.3), as the view's own
+    // record of them. Remembered, not a setting of any page (13.9).
+    QByteArray theColumnsOfDetails() const;
+    void setTheColumnsOfDetails(const QByteArray &record);
 
     // **Whether a folder is opened with everything below it**, which is the
     // checkbox in the folder picker. Remembered between times, so the

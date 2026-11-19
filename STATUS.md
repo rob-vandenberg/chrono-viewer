@@ -2,6 +2,15 @@
 
 ## Now
 
+**Version 1.1.40** (`decisions/D-026.md`): **the folder view, part one of chapter 9**. Shift+T opens it over the
+picture in four shapes — Large, Medium and Small icons and Details — chosen in View, stepped through with Ctrl+wheel
+and remembered; choosing one from View while a picture is on the screen opens it. The thumbnails are made in the
+background, what is on the screen first, and kept in a cache on disk that is trimmed once a run and deletes only its
+own files. Details sorts by its headings for the whole program; the Dimensions column, off to begin with, reads the
+sizes in the background and is the fifth order. Ctrl+Enter or a double-click opens a picture, Enter plays the
+selected picture's video, Escape closes it before it leaves full screen, and only the keys of 9.4.5 act while it is
+open. **Settings > Thumbnails** is back. **The strip is part two**, not built yet.
+
 **Version 1.1.39**: **the video beside the sheet plays on Windows**: the player is given the path with backslashes
 (`O:\films\a.mpg`), because VLC does not open `O:/films/a.mpg` (the owner proved it by hand; 12.10.5.1.2). **A
 network path in a sheet is opened directly**, by the owner's word, web addresses still refused (12.10.5.1); the video
@@ -452,8 +461,9 @@ that: if a piece of code exists to handle a situation, it is probably wrong.
    the associated player kept by its program's whole path and given to it when a video really starts, the pickers
    showing the places of the person's own file windows, the Browse line left as it was, the invented sentence out
    of 5.9, and a debug version 1.1.20.1 built and taken out again for the Escape hunt.
-10. **The strip and the folder view** (chapter 9) come last, by the owner's word. **The Thumbnails page of the
-   settings goes back in with them**, and so does the fifth way of sorting the folder.
+10. **The strip and the folder view** (chapter 9) come last, by the owner's word, in two parts. **Part one, the
+   folder view, is done** in version 1.1.40 (`decisions/D-026.md`), with the Thumbnails page and the fifth way of
+   sorting. **Part two, the strip under the picture (9.10), is next.**
 11. **What is left after that**: saving a turn into a picture (7.12), the licences folder and the installers
    (item 16), the push script that scans for personal data (item 18), and the twenty-two things of chapter 20 that
    the owner tries himself.
