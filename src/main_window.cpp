@@ -94,9 +94,10 @@
 #include <QWindow>
 
 // --- Version ------------------------------------------------------------
-// main_window.cpp 1.0.35
+// main_window.cpp 1.0.36
 
 // --- Version history ----------------------------------------------------
+// v1.0.36: Space in Thumbnails with nothing selected starts at the first picture
 // v1.0.35: The slideshow: Space starts, pauses and resumes it, its page, transitions, texts and details
 // v1.0.34: Plus and Minus step through the four views in Thumbnails
 // v1.0.33: Play video on Ctrl+Enter, Enter opens in Thumbnails, Thumbnails in the menu, Details first
@@ -4476,7 +4477,12 @@ void MainWindow::startOrPauseTheSlideshow()
     // **In Thumbnails view it opens the picture selected there, and starts
     // from it** (10.7.1).
     if (theFolderViewIsOpen()) {
-        const QString selected = m_folderView->selected();
+        // **With nothing selected it starts at the first picture of the
+        // folder**, by the owner's word of 19 November 2026; a folder with
+        // no pictures has nothing to start.
+        QString selected = m_folderView->selected();
+        if (selected.isEmpty() && m_folder.hasBeenListed())
+            selected = m_folder.first();
         if (!selected.isEmpty()) {
             openFromTheFolderView(selected);
             startTheSlideshowHere();

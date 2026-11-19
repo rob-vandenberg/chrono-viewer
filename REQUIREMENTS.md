@@ -1264,7 +1264,8 @@ awake — **except during a slideshow** whose setting asks for it (10.7.6), and 
 10.7.1 **Space starts it** (the key is the person's to change, 11.1), and so does View > Slideshow and the entry in
 the right-click menu. It starts from the picture on the screen and goes through the folder in the order being used
 (8.2), sub-folders included where the folder was opened with them (8.1.1). With no picture open it says so (6.5.8).
-**In Thumbnails view the same key opens the picture selected there** and starts from it (9.4.5).
+**In Thumbnails view the same key opens the picture selected there** and starts from it (9.4.5); with nothing
+selected it starts at the first picture of the folder, in the order being used.
 
 10.7.2 **The same key pauses it, and again resumes it.** A paused slideshow keeps its texts and its countdown, which
 stands still. The line of 14.1 says "Slideshow paused" and "Slideshow resumed".

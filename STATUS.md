@@ -2,6 +2,10 @@
 
 ## Now
 
+**Version 1.1.49** (`decisions/D-033.md` 9): **Space in Thumbnails with nothing selected starts the slideshow at the
+first picture of the folder**, by the owner's word. The slideshow keeps running behind the Settings window, and the
+countdown stands below the other texts in a shared place, both as the owner decided. `REQUIREMENTS.md` 10.7.1.
+
 **Version 1.1.48** (`decisions/D-033.md`): **the slideshow.** Space starts it from the picture on the screen and
 pauses and resumes it; Escape stops it and does nothing else; in Thumbnails, Space starts it from the selected
 picture. A new Slideshow page: time per slide, Loop, twelve transitions and their time, Start in full screen, Keep

@@ -78,9 +78,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// test_main_window.cpp 1.0.24
+// test_main_window.cpp 1.0.25
 
 // --- Version history ----------------------------------------------------
+// v1.0.25: Space in Thumbnails with nothing selected starts at the first picture
 // v1.0.24: The slideshow: Space starts, pauses and resumes it, its page, transitions, texts and details
 // v1.0.23: With no folder known a picker never opens in the program's folder
 // v1.0.22: Plus and Minus step through the four views in Thumbnails
@@ -229,6 +230,7 @@ private slots:
     void space_in_thumbnails_starts_the_slideshow_from_the_selected_picture();
     void the_slideshow_change_gets_its_transition();
     void opening_thumbnails_stops_the_slideshow();
+    void space_in_thumbnails_with_nothing_selected_starts_at_the_first_picture();
     void the_folder_view_opens_and_closes_and_escape_closes_it_before_full_screen();
     void choosing_a_shape_from_the_view_menu_opens_the_folder_view();
     void opening_a_picture_from_the_folder_view_closes_it_and_shows_that_picture();
@@ -793,6 +795,27 @@ void TestMainWindow::the_slideshow_change_gets_its_transition()
     // Stopping takes it away at once.
     window.stopTheSlideshow();
     QVERIFY(!window.theTransition()->isRunning());
+}
+
+void TestMainWindow::space_in_thumbnails_with_nothing_selected_starts_at_the_first_picture()
+{
+    // **With nothing selected it starts at the first picture of the folder**
+    // (10.7.1), by the owner's word of 19 November 2026.
+    const QString folder = aFolderOfThree();
+    Settings settings;
+    settings.setSlideshow(aQuietSlideshow());
+    MainWindow window(settings);
+    window.show();
+    window.openFromStart(requestFromPaths({folder + QStringLiteral("/b.png")}));
+    QTRY_COMPARE(window.folder().count(), 3);
+    QTRY_VERIFY(!window.view()->pictureSize().isEmpty());
+    window.openTheFolderView();
+    window.theFolderView()->theViewShown()->selectionModel()->clear();
+    QVERIFY(window.theFolderView()->selected().isEmpty());
+    QTest::keyClick(window.theFolderView()->theViewShown(), Qt::Key_Space);
+    QVERIFY(!window.theFolderViewIsOpen());
+    QVERIFY(window.theSlideshowIsOn());
+    QTRY_COMPARE(whatIsShown(window), QStringLiteral("a.png \u2014 1 of 3"));
 }
 
 void TestMainWindow::opening_thumbnails_stops_the_slideshow()
