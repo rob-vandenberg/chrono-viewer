@@ -2,6 +2,12 @@
 
 ## Now
 
+**Version 1.1.42** (`decisions/D-028.md`), by the owner's word: **Play video answers to Ctrl+Enter** (both Enter
+keys), in the picture and in Thumbnails view alike, and plain Enter plays nothing; **Enter opens the selected picture
+in Thumbnails view** and closes it; the View menu entry **Folder view is called Thumbnails**; a first run starts in
+**Details**; and the Dimensions box says **(reads every file)**. `REQUIREMENTS.md` 6.5.2, 9.0.1.2, 9.0.1.4, 9.1,
+9.4.2, 9.4.5, chapter 11, 12.11 and 13.4 say so; the line of 9.4.2 recorded wrongly on 17 November is gone.
+
 **Version 1.1.41** (`decisions/D-027.md`): **the strip under the picture, part two of chapter 9**. T and View >
 Thumbnail strip turn it on and off, and whether it shows is remembered, off to begin with. One row of thumbnails, 64
 pixels at 100%, no names, in the order of the whole program; the picture on the screen is marked and kept in sight.

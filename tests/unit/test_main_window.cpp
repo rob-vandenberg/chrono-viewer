@@ -76,9 +76,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// test_main_window.cpp 1.0.19
+// test_main_window.cpp 1.0.20
 
 // --- Version history ----------------------------------------------------
+// v1.0.20: Play video on Ctrl+Enter, Enter opens in Thumbnails, Thumbnails in the menu, Details first
 // v1.0.19: The strip under the picture (9.10)
 // v1.0.18: The folder view: Shift+T, Escape, the View menu, the keys, the headings and Dimensions
 // v1.0.17: A language chosen changes the menus at once
@@ -222,6 +223,7 @@ private slots:
     void a_dimensions_order_with_the_column_off_becomes_by_name();
     void sorting_by_dimensions_waits_for_the_sizes_and_then_sorts();
     void opening_a_picture_closes_the_folder_view();
+    void enter_in_thumbnails_view_opens_the_selected_picture();
     void t_turns_the_strip_on_and_off_and_it_takes_its_own_room();
     void the_strip_is_not_shown_while_the_folder_view_is_open();
     void in_full_screen_the_strip_lies_over_the_picture_under_the_bands_and_the_line();
@@ -654,7 +656,7 @@ void TestMainWindow::while_the_folder_view_is_open_the_keys_of_the_picture_do_no
     QVERIFY(action(QStringLiteral("Open picture…"))->isEnabled());
     QVERIFY(action(QStringLiteral("Full screen"))->isEnabled());
     QVERIFY(action(QStringLiteral("Play video"))->isEnabled());
-    QVERIFY(action(QStringLiteral("Folder view"))->isEnabled());
+    QVERIFY(action(QStringLiteral("Thumbnails"))->isEnabled());
 
     // Zoom keys do nothing, and say nothing (9.4.5).
     const QString zoomBefore = window.zoomNow();
@@ -747,6 +749,24 @@ void TestMainWindow::opening_a_picture_closes_the_folder_view()
     QVERIFY(window.theFolderViewIsOpen());
     window.takeHandOver(requestFromPaths({folder + QStringLiteral("/b.png")}));
     QVERIFY(!window.theFolderViewIsOpen());
+}
+
+void TestMainWindow::enter_in_thumbnails_view_opens_the_selected_picture()
+{
+    // **Enter opens the selected picture as a single image and closes
+    // Thumbnails view** (9.4.2); it plays no video.
+    const QString folder = aFolderOfThree();
+    Settings settings;
+    MainWindow window(settings);
+    window.show();
+    window.openFromStart(requestFromPaths({folder + QStringLiteral("/a.png")}));
+    QTRY_COMPARE(window.folder().count(), 3);
+    window.openTheFolderView();
+    window.theFolderView()->select(folder + QStringLiteral("/c.png"));
+    QTest::keyClick(window.theFolderView()->theViewShown(), Qt::Key_Return);
+    QVERIFY(!window.theFolderViewIsOpen());
+    QVERIFY(!window.aVideoIsStarting());
+    QTRY_COMPARE(window.folder().currentNumber(), 3);
 }
 
 void TestMainWindow::t_turns_the_strip_on_and_off_and_it_takes_its_own_room()
@@ -2215,7 +2235,7 @@ void TestMainWindow::the_menus_hold_only_entries_whose_actions_exist()
     QVERIFY(entryCalled(view, QStringLiteral("Full screen")));
 
     // **The strip is built now** (9.10.2), on T, between Full screen and
-    // Folder view (6.5.2).
+    // Thumbnails (6.5.2).
     QAction *strip = entryCalled(view, QStringLiteral("Thumbnail strip"));
     QVERIFY(strip);
     QCOMPARE(strip->shortcut(), QKeySequence(Qt::Key_T));
@@ -2223,7 +2243,7 @@ void TestMainWindow::the_menus_hold_only_entries_whose_actions_exist()
     const qsizetype stripAt = inTheView.indexOf(strip);
     QVERIFY(stripAt > 0 && stripAt + 1 < inTheView.size());
     QCOMPARE(inTheView.at(stripAt - 1), entryCalled(view, QStringLiteral("Full screen")));
-    QCOMPARE(inTheView.at(stripAt + 1), entryCalled(view, QStringLiteral("Folder view")));
+    QCOMPARE(inTheView.at(stripAt + 1), entryCalled(view, QStringLiteral("Thumbnails")));
     QVERIFY(entryCalled(view, QStringLiteral("Status bar")));
     QVERIFY(entryCalled(view, QStringLiteral("Sort by")));
 
@@ -5014,9 +5034,15 @@ void TestMainWindow::play_video_answers_to_both_enter_keys()
     Settings settings;
     MainWindow window(settings);
 
+    // **Ctrl+Enter, with both Enter keys** (12.11), in the picture and in
+    // Thumbnails view alike; Enter alone plays nothing.
     const QList<QKeySequence> keys = theKeysFor(theDefaultsOfChapterEleven(), kActionPlayVideo);
-    QVERIFY2(keys.contains(QKeySequence(Qt::Key_Return)), "the Enter above the right Shift does not play");
-    QVERIFY2(keys.contains(QKeySequence(Qt::Key_Enter)), "the Enter on the number pad does not play");
+    QVERIFY2(keys.contains(QKeySequence(Qt::CTRL | Qt::Key_Return)), "Ctrl with the Enter above the right Shift does not play");
+    QVERIFY2(keys.contains(QKeySequence(Qt::CTRL | Qt::Key_Enter)), "Ctrl with the Enter on the number pad does not play");
+    QVERIFY(!keys.contains(QKeySequence(Qt::Key_Return)));
+    QVERIFY(!keys.contains(QKeySequence(Qt::Key_Enter)));
+    for (QAction *one : window.actions())
+        QVERIFY2(!one->shortcuts().contains(QKeySequence(Qt::Key_Return)), qPrintable(one->text()));
 }
 
 void TestMainWindow::a_double_click_in_an_edge_band_still_reaches_the_sheet()

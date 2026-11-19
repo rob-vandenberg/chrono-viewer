@@ -28,9 +28,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_settings.cpp 1.0.15
+// test_settings.cpp 1.0.16
 
 // --- Version history ----------------------------------------------------
+// v1.0.16: Play video on Ctrl+Enter, Enter opens in Thumbnails, Thumbnails in the menu, Details first
 // v1.0.15: The strip under the picture (9.10)
 // v1.0.14: The folder view's shape and columns, and the Thumbnails page
 // v1.0.13: English written before is read as US English
@@ -1337,9 +1338,9 @@ void TestSettings::the_strip_starts_not_showing_and_is_remembered()
 
 void TestSettings::the_thumbnails_page_starts_as_13_4_says_and_is_remembered()
 {
-    // Medium icons, the Dimensions column off, names on, 512 MB (13.4).
+    // Details, the Dimensions column off, names on, 512 MB (13.4).
     Settings settings;
-    QCOMPARE(settings.folderShape(), FolderShape::MediumIcons);
+    QCOMPARE(settings.folderShape(), FolderShape::Details);
     QVERIFY(!settings.showTheDimensions());
     QVERIFY(settings.namesUnderTheThumbnails());
     QCOMPARE(settings.thumbnailCacheMegabytes(), 512);

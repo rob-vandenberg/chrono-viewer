@@ -28,9 +28,10 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// folder_view.h 1.0.0
+// folder_view.h 1.0.1
 
 // --- Version history ----------------------------------------------------
+// v1.0.1: Play video on Ctrl+Enter, Enter opens in Thumbnails, Thumbnails in the menu, Details first
 // v1.0.0: Initial release
 
 class FolderModel;
@@ -47,7 +48,7 @@ class ThumbnailMaker;
 // of large, medium or small thumbnails, or the list called Details.
 //
 // It answers only the keys of 9.4.5 that are its own: the arrows, Home, End,
-// Page up and Page down move the selection, and Ctrl+Enter opens the picture
+// Page up and Page down move the selection, and Enter opens the picture
 // selected. Every other key goes on to the window, which knows what the
 // others do while the folder view is open. A single click selects, a
 // double-click opens, Ctrl+wheel steps through the four shapes, the plain
@@ -114,7 +115,7 @@ public:
     bool theLineIsShown() const;
 
 signals:
-    // Ctrl+Enter, or a double-click on a picture (9.4.2).
+    // Enter, or a double-click on a picture (9.4.2).
     void openThis(const QString &path);
 
     // A click on a heading of Details (9.0.2).

@@ -40,9 +40,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// folder_view.cpp 1.0.0
+// folder_view.cpp 1.0.1
 
 // --- Version history ----------------------------------------------------
+// v1.0.1: Play video on Ctrl+Enter, Enter opens in Thumbnails, Thumbnails in the menu, Details first
 // v1.0.0: Initial release
 
 namespace {
@@ -92,12 +93,26 @@ bool aKeyThatMoves(const QKeyEvent *event, bool leftAndRightToo)
     return false;
 }
 
-// **Ctrl+Enter opens** (9.4.2), both Enter keys.
-bool ctrlEnter(const QKeyEvent *event)
+// **Enter opens** (9.4.2), both Enter keys, with nothing held. Ctrl+Enter is
+// Play video's, here as everywhere (11, 12.11).
+bool enterAlone(const QKeyEvent *event)
 {
     const Qt::KeyboardModifiers held = event->modifiers() & ~Qt::KeypadModifier;
-    return held == Qt::ControlModifier
-           && (event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter);
+    return held == Qt::NoModifier && (event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter);
+}
+
+// **Enter is the view's own**, before any key of the window's can take it:
+// a person who gave Enter to an action elsewhere still opens a picture with
+// it here.
+bool claimEnter(QEvent *event)
+{
+    if (event->type() != QEvent::ShortcutOverride)
+        return false;
+    auto *key = static_cast<QKeyEvent *>(event);
+    if (!enterAlone(key))
+        return false;
+    key->accept();
+    return true;
 }
 
 // The grid of the three icon views. Everything but the keys that move is
@@ -116,9 +131,16 @@ public:
     void keyboardSearch(const QString &) override {}
 
 protected:
+    bool event(QEvent *event) override
+    {
+        if (claimEnter(event))
+            return true;
+        return QListView::event(event);
+    }
+
     void keyPressEvent(QKeyEvent *event) override
     {
-        if (ctrlEnter(event)) {
+        if (enterAlone(event)) {
             open();
             event->accept();
             return;
@@ -146,9 +168,16 @@ public:
     void keyboardSearch(const QString &) override {}
 
 protected:
+    bool event(QEvent *event) override
+    {
+        if (claimEnter(event))
+            return true;
+        return QTreeView::event(event);
+    }
+
     void keyPressEvent(QKeyEvent *event) override
     {
-        if (ctrlEnter(event)) {
+        if (enterAlone(event)) {
             open();
             event->accept();
             return;

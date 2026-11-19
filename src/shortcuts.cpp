@@ -21,9 +21,10 @@
 #include <QHash>
 
 // --- Version ------------------------------------------------------------
-// shortcuts.cpp 1.0.7
+// shortcuts.cpp 1.0.8
 
 // --- Version history ----------------------------------------------------
+// v1.0.8: Play video on Ctrl+Enter, Enter opens in Thumbnails, Thumbnails in the menu, Details first
 // v1.0.7: The thumbnail strip, on T
 // v1.0.6: The folder view, on Shift+T (9.1)
 // v1.0.5: Save the rotation, on Ctrl+S
@@ -111,11 +112,13 @@ const QVector<KeysOfAnAction> &theKeysChapterElevenLists()
         {kActionFolderView, {QKeySequence(Qt::SHIFT | Qt::Key_T)}},
         {kActionStatusBar, {QKeySequence(Qt::CTRL | Qt::Key_I)}},
 
-        // **Play the video this picture carries, from its beginning.**
-        // Both Enter keys, because a keyboard has two of them and a
-        // program has to answer them apart: the one above the right Shift
-        // and the one on the number pad.
-        {kActionPlayVideo, {QKeySequence(Qt::Key_Return), QKeySequence(Qt::Key_Enter)}},
+        // **Play the video this picture carries, from its beginning**, on
+        // Ctrl+Enter, by the owner's word of 19 November 2026: in the
+        // picture and in Thumbnails view alike, which leaves Enter free to
+        // open a picture there. Both Enter keys, because a keyboard has two
+        // of them and a program has to answer them apart: the one above the
+        // right Shift and the one on the number pad.
+        {kActionPlayVideo, {QKeySequence(Qt::CTRL | Qt::Key_Return), QKeySequence(Qt::CTRL | Qt::Key_Enter)}},
         {kActionOpenPicture, {QKeySequence(Qt::CTRL | Qt::Key_O)}},
         {kActionOpenFolder, {QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_O)}},
         {kActionSaveTheRotation, {QKeySequence(Qt::CTRL | Qt::Key_S)}},

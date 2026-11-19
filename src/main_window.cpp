@@ -90,9 +90,10 @@
 #include <QWindow>
 
 // --- Version ------------------------------------------------------------
-// main_window.cpp 1.0.32
+// main_window.cpp 1.0.33
 
 // --- Version history ----------------------------------------------------
+// v1.0.33: Play video on Ctrl+Enter, Enter opens in Thumbnails, Thumbnails in the menu, Details first
 // v1.0.32: The strip under the picture (9.10)
 // v1.0.31: The folder view, the thumbnail cache, Details, Dimensions and the fifth order (chapter 9)
 // v1.0.30: Every word is said again the moment another language is chosen; the video is looked for beside the sheet
@@ -715,7 +716,7 @@ void MainWindow::makeTheActions()
 
     // **The folder view** (9.1), on Shift+T, and shown as on or off in the
     // menu as full screen is.
-    QAction *folderView = add(kActionFolderView, QT_TR_NOOP("Folder view"),
+    QAction *folderView = add(kActionFolderView, QT_TR_NOOP("Thumbnails"),
                               &MainWindow::showOrHideTheFolderView);
     folderView->setCheckable(true);
     folderView->setChecked(false);
@@ -4017,7 +4018,7 @@ void MainWindow::applyWhatTheFolderViewAllows()
         return;
 
     // **Only these act while the folder view is open** (9.4.5): Ctrl+O,
-    // Ctrl+Shift+O, Ctrl+Shift+P, F1, F11, Ctrl+Q, Ctrl+I, Enter, and the
+    // Ctrl+Shift+O, Ctrl+Shift+P, F1, F11, Ctrl+Q, Ctrl+I, Ctrl+Enter, and the
     // key that closes the folder view itself; the entries of the View menu
     // that choose the shape and the order are about the folder, and stay.
     // Everything else belongs to the picture, and does nothing.

@@ -21,9 +21,10 @@
 #include <QString>
 
 // --- Version ------------------------------------------------------------
-// folder_shape.h 1.0.0
+// folder_shape.h 1.0.1
 
 // --- Version history ----------------------------------------------------
+// v1.0.1: Play video on Ctrl+Enter, Enter opens in Thumbnails, Thumbnails in the menu, Details first
 // v1.0.0: Initial release
 
 // **The four views of the folder** (9.0.1), in the order Ctrl+wheel steps
@@ -37,7 +38,7 @@ enum class FolderShape
 };
 
 // What a machine that has never run this program starts with (9.0.1.2).
-constexpr FolderShape kFolderShapeToBeginWith = FolderShape::MediumIcons;
+constexpr FolderShape kFolderShapeToBeginWith = FolderShape::Details;
 
 // **How large a thumbnail is in each**, at a scale of 100% (9.0.1.3.1).
 // Details shows the Small icons size (9.10.4), so the two share what the

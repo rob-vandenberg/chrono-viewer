@@ -21,9 +21,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_shortcuts.cpp 1.0.4
+// test_shortcuts.cpp 1.0.5
 
 // --- Version history ----------------------------------------------------
+// v1.0.5: Play video on Ctrl+Enter, Enter opens in Thumbnails, Thumbnails in the menu, Details first
 // v1.0.4: Play video answers to both Enter keys
 // v1.0.3: F1 opens About, and Keyboard shortcuts answers to no key
 // v1.0.2: A key pressed on a real keyboard is the key chapter 11 names
@@ -64,10 +65,11 @@ void TestShortcuts::the_table_of_chapter_eleven_is_what_the_program_starts_with(
     // the Help menu, and a person who wants a key gives it one.
     QCOMPARE(theDefaultKeysFor(kActionAbout), QList<QKeySequence>({QKeySequence(Qt::Key_F1)}));
 
-    // **Play video answers to both Enter keys** (12.11): a keyboard has
-    // two of them and a program has to answer them apart.
+    // **Play video answers to Ctrl+Enter, with both Enter keys** (12.11),
+    // by the owner's word of 19 November 2026: a keyboard has two of them
+    // and a program has to answer them apart.
     QCOMPARE(theDefaultKeysFor(kActionPlayVideo),
-             QList<QKeySequence>({QKeySequence(Qt::Key_Return), QKeySequence(Qt::Key_Enter)}));
+             QList<QKeySequence>({QKeySequence(Qt::CTRL | Qt::Key_Return), QKeySequence(Qt::CTRL | Qt::Key_Enter)}));
     QCOMPARE(theDefaultKeysFor(kActionKeyboardShortcuts), QList<QKeySequence>());
 }
 

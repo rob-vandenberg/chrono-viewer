@@ -40,9 +40,10 @@
 #include <QStringList>
 
 // --- Version ------------------------------------------------------------
-// main_window.h 1.0.25
+// main_window.h 1.0.26
 
 // --- Version history ----------------------------------------------------
+// v1.0.26: Play video on Ctrl+Enter, Enter opens in Thumbnails, Thumbnails in the menu, Details first
 // v1.0.25: The strip under the picture (9.10)
 // v1.0.24: The folder view, the thumbnail cache and the fifth order (chapter 9)
 // v1.0.23: Every word of the window is said again the moment another language is chosen
@@ -234,7 +235,7 @@ public:
     void sortTheOtherWay(SortDirection direction);
 
     // **The folder view** (chapter 9): Shift+T opens and closes it, and
-    // Escape, Ctrl+Enter and a double-click on a picture close it (9.1,
+    // Escape, Enter and a double-click on a picture close it (9.1,
     // 9.4.2). It fills the window in place of the picture.
     void showOrHideTheFolderView();
     void openTheFolderView();

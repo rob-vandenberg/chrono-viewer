@@ -524,7 +524,7 @@ last folder the person picked — which is what a program started from the menu 
    and only because both start from the same initial values; internally they are stored separately.
 
 6.5.2 **View**: Zoom in (Plus), Zoom out (Minus), Actual size (Ctrl+1), Fit to window (Ctrl+2), Reset (Ctrl+0),
-Turn right (R), Turn left (Shift+R), Full screen (F11), Thumbnail strip (T), Folder view (Shift+T), then the four
+Turn right (R), Turn left (Shift+R), Full screen (F11), Thumbnail strip (T), Thumbnails (Shift+T), then the four
 views — Large icons, Medium icons, Small icons, Details (9.0.1) — then Sort by: Name, Date modified, Type, Size,
 Dimensions when that column is on (9.0.4), and Ascending or Descending (8.2); and Status bar (Ctrl+I).
 
@@ -1025,7 +1025,7 @@ thumbnails, their cache and their order.
 
 9.0.1.1 **Large icons** — a grid of thumbnails 256 pixels across;
 
-9.0.1.2 **Medium icons** — 128 pixels, and what a machine that has never run this program starts with;
+9.0.1.2 **Medium icons** — 128 pixels;
 
 9.0.1.3 **Small icons** — 64 pixels;
 
@@ -1033,7 +1033,8 @@ thumbnails, their cache and their order.
 pixels the desktop itself counts in, not in the real pixels of a high-DPI screen. At 200% they are twice as large on
 the screen, and what is made and kept is 9.7.1's business.
 
-9.0.1.4 **Details** — not a grid but a list, one picture to a row: a small thumbnail, then the columns **Name**,
+9.0.1.4 **Details** — what a machine that has never run this program starts with, by the owner's word of 19
+November 2026: not a grid but a list, one picture to a row: a small thumbnail, then the columns **Name**,
 **Date modified**, **Type** and **Size**, and **Dimensions** when it is turned on (9.0.4).
 
 9.0.2 In Details, **clicking a heading sorts by it; clicking the same heading again turns the order round**, and the
@@ -1062,7 +1063,7 @@ A picture whose size could not be read at all sorts last.
 says so in the status bar, since an order nobody can see is not an order. The same holds at the start of a run: a
 remembered order of "by dimensions" with the column off becomes by name, upwards.
 
-9.1 **Shift+T** opens the folder view, and Shift+T, Escape, or opening a picture closes it again. It fills the
+9.1 **Shift+T** opens the folder view, and Shift+T, Escape, or opening a picture closes it again. Its entry in the View menu is called **Thumbnails** (6.5.2), by the owner's word of 19 November 2026. It fills the
 window in place of the picture.
 
 9.1.1 It may be opened in full screen as well, where it fills the monitor on the same black background. Closing it
@@ -1085,17 +1086,17 @@ remembered.
 Page up and Page down move it by one screenful of rows; Home and End go to the first and the last picture. In
 Details, Left and Right do nothing, since a row is the whole width.
 
-9.4.2 **Ctrl+Enter**, or a **double-click**, opens that picture and closes the folder view. Both Enter keys count,
-the one above the right Shift and the one on the number pad. **Enter on its own plays the video the picture
-carries** (11.1, 12.3.2) and does so everywhere in the program, the folder view included: that is the owner's word
-of 17 November 2026, and it is why opening a picture here answers to Ctrl+Enter and not to Enter.
+9.4.2 **Enter**, or a **double-click**, opens that picture and closes the folder view. Both Enter keys count,
+the one above the right Shift and the one on the number pad. **Ctrl+Enter plays the video the selected picture
+carries** (12.11), as it plays the video of the picture on the screen everywhere else: that is the owner's word of
+19 November 2026, and it is why opening a picture here answers to Enter.
 
 9.4.3 A single click only selects.
 
 9.4.4 The picture that was open is the selected one when the view opens, and it is scrolled into sight.
 
 9.4.5 **While the folder view is open, only these keys act**: the arrows, Home, End, Page up and Page down to
-move the selection; **Ctrl+Enter to open** (9.4.2), and **Enter, which plays the video the selected picture
+move the selection; **Enter to open** (9.4.2), and **Ctrl+Enter, which plays the video the selected picture
 carries**, as it does everywhere else in the program; Shift+T and Escape to close; Ctrl+wheel to step through the four views; Ctrl+O,
 Ctrl+Shift+O, Ctrl+Shift+P, F1, F11 and Ctrl+Q as everywhere; and Ctrl+I, which shows and hides the status bar here
 too. The zoom keys, the turning keys, Go to, Copy, Show in file manager and the keys that move through the folder do
@@ -1260,7 +1261,7 @@ few keys of its own while it is open, and only those (9.4.5); the strip answers 
 | T | The thumbnail strip on and off (9.10.2) |
 | F11 | Full screen on and off |
 | Escape | One thing at a time, in the order of 10.1.1 |
-| Shift+T | The folder view on and off (9.1) |
+| Shift+T | Thumbnails, the folder view, on and off (9.1) |
 | Ctrl+I | The status bar on and off |
 | Ctrl+O | Open a picture |
 | Ctrl+Shift+O | Open a folder |
@@ -1268,7 +1269,7 @@ few keys of its own while it is open, and only those (9.4.5); the strip answers 
 | Ctrl+C | Copy the picture to the clipboard |
 | Ctrl+Shift+C | Copy the path to the clipboard |
 | Ctrl+Shift+P | Settings |
-| Enter | Play the video this picture carries, from its beginning (12.11) |
+| Ctrl+Enter | Play the video this picture carries, from its beginning (12.11) |
 | F1 | About Chrono Viewer |
 | Ctrl+Q | Quit |
 
@@ -1704,7 +1705,7 @@ words the person wrote themselves is their own business (12.7.3.4).
 below a space, and above all a zero byte. A zero byte is the dangerous one — the check would be made on the whole
 path and the player given only the part before it, so a different file would start than the one we looked at.
 
-12.11 **Play video**, an action of chapter 11 answering to **Enter** to begin with — both of them, the one above the
+12.11 **Play video**, an action of chapter 11 answering to **Ctrl+Enter** to begin with — with both Enter keys, the one above the
 right Shift and the one on the number pad, because a keyboard has two and a program has to answer them apart. It
 starts the video the picture carries **at its beginning**, with the player and the line of words Settings > Videos
 names, by everything chapter 12 already says. It has no menu entry of its own; 6.5 fixes what the menus hold.
@@ -1804,8 +1805,8 @@ environment the program is started in. Nothing else uses it, and a person never 
 
 | Setting | Starts as |
 |---|---|
-| The folder view: Large icons, Medium icons, Small icons or Details (9.0.1) | Medium icons |
-| Show the size in pixels as a column in Details, which means opening every file (9.0.4) | off |
+| The folder view: Large icons, Medium icons, Small icons or Details (9.0.1) | Details |
+| Show the size in pixels as a column in Details, which means reading every file (9.0.4); the box says "Show the Dimensions column in Details (reads every file)" | off |
 | Show the file name under each thumbnail, in the three icon views | on |
 | How much disk the cache may use: 128 MB to 2 GB | 512 MB |
 | A button that empties the cache, saying how much it holds now | — |

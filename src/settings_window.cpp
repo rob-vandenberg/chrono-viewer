@@ -61,9 +61,10 @@
 #include <QtConcurrent>
 
 // --- Version ------------------------------------------------------------
-// settings_window.cpp 1.0.12
+// settings_window.cpp 1.0.13
 
 // --- Version history ----------------------------------------------------
+// v1.0.13: Play video on Ctrl+Enter, Enter opens in Thumbnails, Thumbnails in the menu, Details first
 // v1.0.12: The Thumbnails page, and the button that empties the cache (13.4, 9.7.5)
 // v1.0.11: Language, the first field of the General page
 // v1.0.10: The window first opens at 730 by 760 for the whole window at 100%, grown with the scale
@@ -1391,7 +1392,7 @@ QWidget *SettingsWindow::theThumbnailsPage()
     // **The size in pixels means opening every file** (9.0.4), and the
     // words say so, because it is the person's choice to make.
     m_showTheDimensions = new QCheckBox(page);
-    said(m_showTheDimensions, QT_TR_NOOP("Show the Dimensions column in Details (opens every file)"));
+    said(m_showTheDimensions, QT_TR_NOOP("Show the Dimensions column in Details (reads every file)"));
     m_showTheDimensions->setObjectName(QStringLiteral("show_the_dimensions"));
     m_namesUnder = new QCheckBox(page);
     said(m_namesUnder, QT_TR_NOOP("Show the file name under each thumbnail"));
@@ -1435,8 +1436,8 @@ void SettingsWindow::writeTheThumbnailsPage()
 void SettingsWindow::putTheThumbnailsPageBack()
 {
     // What 13.4 says each one starts as.
-    const int medium = m_folderShape->findData(int(kFolderShapeToBeginWith));
-    m_folderShape->setCurrentIndex(medium < 0 ? 0 : medium);
+    const int first = m_folderShape->findData(int(kFolderShapeToBeginWith));
+    m_folderShape->setCurrentIndex(first < 0 ? 0 : first);
     m_showTheDimensions->setChecked(false);
     m_namesUnder->setChecked(true);
     m_cacheMegabytes->setValue(Settings::kCacheMegabytesToBeginWith);

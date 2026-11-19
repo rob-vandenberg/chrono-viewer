@@ -33,9 +33,10 @@
 #include <QWheelEvent>
 
 // --- Version ------------------------------------------------------------
-// test_folder_view.cpp 1.0.0
+// test_folder_view.cpp 1.0.1
 
 // --- Version history ----------------------------------------------------
+// v1.0.1: Play video on Ctrl+Enter, Enter opens in Thumbnails, Thumbnails in the menu, Details first
 // v1.0.0: Initial release
 
 namespace {
@@ -122,7 +123,7 @@ void TestFolderView::ctrl_wheel_steps_no_further_than_either_end()
     QCOMPARE(theShapeOneStepOn(FolderShape::SmallIcons, false), FolderShape::Details);
     QCOMPARE(theShapeOneStepOn(FolderShape::Details, false), FolderShape::Details);
     QCOMPARE(shapeFromName(nameOfShape(FolderShape::Details)), FolderShape::Details);
-    QCOMPARE(shapeFromName(QStringLiteral("by moonlight")), FolderShape::MediumIcons);
+    QCOMPARE(shapeFromName(QStringLiteral("by moonlight")), FolderShape::Details);
 }
 
 void TestFolderView::the_folder_is_shown_and_the_picture_selected()
@@ -166,14 +167,25 @@ void TestFolderView::the_keys_that_move_and_ctrl_enter_that_opens()
     sendAKey(view.theViewShown(), Qt::Key_Right);
     QCOMPARE(view.selected(), entries.at(0).path);
 
-    // **Ctrl+Enter opens**, both Enter keys (9.4.2); Enter alone does not.
-    sendAKey(view.theViewShown(), Qt::Key_Return);
-    QCOMPARE(opened.count(), 0);
+    // **Enter opens**, both Enter keys (9.4.2); Ctrl+Enter is Play video's
+    // and goes on to the window.
     sendAKey(view.theViewShown(), Qt::Key_Return, Qt::ControlModifier);
+    QCOMPARE(opened.count(), 0);
+    sendAKey(view.theViewShown(), Qt::Key_Return);
     QCOMPARE(opened.count(), 1);
     QCOMPARE(opened.first().first().toString(), entries.at(0).path);
-    sendAKey(view.theViewShown(), Qt::Key_Enter, Qt::ControlModifier | Qt::KeypadModifier);
+    sendAKey(view.theViewShown(), Qt::Key_Enter, Qt::KeypadModifier);
     QCOMPARE(opened.count(), 2);
+
+    // **Enter is the view's own**, before any key of the window's.
+    QKeyEvent override(QEvent::ShortcutOverride, Qt::Key_Return, Qt::NoModifier);
+    override.ignore();
+    QCoreApplication::sendEvent(view.theViewShown(), &override);
+    QVERIFY(override.isAccepted());
+    QKeyEvent ctrlOverride(QEvent::ShortcutOverride, Qt::Key_Return, Qt::ControlModifier);
+    ctrlOverride.ignore();
+    QCoreApplication::sendEvent(view.theViewShown(), &ctrlOverride);
+    QVERIFY(!ctrlOverride.isAccepted());
 }
 
 void TestFolderView::every_other_key_goes_on_to_the_window()
