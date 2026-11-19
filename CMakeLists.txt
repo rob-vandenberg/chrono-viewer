@@ -17,12 +17,13 @@
 
 cmake_minimum_required(VERSION 3.21)
 
-project(chrono-viewer VERSION 1.1.45 LANGUAGES CXX)
+project(chrono-viewer VERSION 1.1.46 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 1.1.45
+# CMakeLists.txt 1.1.46
 
 # --- Version history ----------------------------------------------------
+# v1.1.46: Thumbnails: rows as tall as their pictures, on black or white blocks, the shapes read first
 # v1.1.45: The Windows setup brings Microsoft's C++ runtime and installs it where the machine's is missing or older
 # v1.1.44: Plus and Minus step through the four views in Thumbnails
 # v1.1.43: Large icons first again; the pickers open in Details, then as left; the settings row says Thumbnails
@@ -228,6 +229,7 @@ set(CHRONO_VIEWER_SOURCES
     src/theme.cpp
     src/thumbnail_cache.cpp
     src/thumbnail_maker.cpp
+    src/thumbnail_rows.cpp
     src/thumbnail_strip.cpp
     src/update_check.cpp
     src/video_mark.cpp

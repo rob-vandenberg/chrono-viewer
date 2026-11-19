@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# tests/unit/CMakeLists.txt 1.0.17
+# tests/unit/CMakeLists.txt 1.0.18
 
 # --- Version history ----------------------------------------------------
+# v1.0.18: The grid of the three icon views, rows of their own height
 # v1.0.17: The strip under the picture (9.10)
 # v1.0.16: The folder view, the thumbnail cache and maker, and the sizes in pixels
 # v1.0.15: Saving a turn, and the JPEG library
@@ -48,6 +49,7 @@ endif()
 set(CHRONO_VIEWER_FOLDER_VIEW_SOURCES
     ${CMAKE_SOURCE_DIR}/src/folder_model.cpp
     ${CMAKE_SOURCE_DIR}/src/folder_view.cpp
+    ${CMAKE_SOURCE_DIR}/src/thumbnail_rows.cpp
     ${CMAKE_SOURCE_DIR}/src/pixel_sizes.cpp
     ${CMAKE_SOURCE_DIR}/src/thumbnail_cache.cpp
     ${CMAKE_SOURCE_DIR}/src/thumbnail_maker.cpp
@@ -154,6 +156,9 @@ chrono_viewer_test(test_folder_view
     ${CMAKE_SOURCE_DIR}/src/image_limits.cpp
     ${CMAKE_SOURCE_DIR}/src/decode_budget.cpp
 )
+
+# The grid of the three icon views, rows of their own height (9.2.1).
+chrono_viewer_test(test_thumbnail_rows ${CMAKE_SOURCE_DIR}/src/thumbnail_rows.cpp)
 
 # The strip under the picture (9.10).
 chrono_viewer_test(test_thumbnail_strip

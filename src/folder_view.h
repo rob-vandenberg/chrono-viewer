@@ -28,20 +28,22 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// folder_view.h 1.0.1
+// folder_view.h 1.0.2
 
 // --- Version history ----------------------------------------------------
+// v1.0.2: Rows as tall as their pictures, on black or white blocks, the shapes read first
 // v1.0.1: Play video on Ctrl+Enter, Enter opens in Thumbnails, Thumbnails in the menu, Details first
 // v1.0.0: Initial release
 
 class FolderModel;
 class QAbstractItemView;
 class QLabel;
-class QListView;
 class QStackedLayout;
 class QTimer;
 class QTreeView;
+class PixelSizes;
 class ThumbnailMaker;
+class ThumbnailRows;
 
 // **The folder view** (chapter 9): the pictures of the folder being browsed,
 // filling the window in place of the picture, in one of four shapes — a grid
@@ -109,6 +111,7 @@ public:
 
     // For the tests.
     QAbstractItemView *theViewShown() const;
+    const ThumbnailRows *theGrid() const;
     const FolderModel *model() const;
     int theRealEdge() const;
     int theEdgeOnTheScreen() const;
@@ -150,16 +153,25 @@ private:
     void openTheSelected();
     void watch(QAbstractItemView *view);
 
+    QSize theShapeFromTheHeader(int row) const;
+    QSize theShapeOf(int row) const;
+
     // The rows that can be seen now, first and last, or -1 and -1.
     QPair<int, int> theRowsOnTheScreen() const;
 
     ThumbnailMaker *m_maker;
     FolderModel *m_model;
-    QListView *m_grid;
+    ThumbnailRows *m_grid;
     QTreeView *m_details;
     QLabel *m_line;
     QStackedLayout *m_views;
     QTimer *m_askSoon;
+    QTimer *m_layOutSoon;
+
+    // The shapes of the pictures, from their headers and, where a header
+    // said nothing, from their thumbnails (9.2.1).
+    PixelSizes *m_shapes = nullptr;
+    QHash<QString, QSize> m_shapesFromThumbnails;
 
     FolderShape m_shape = kFolderShapeToBeginWith;
     bool m_namesUnder = true;

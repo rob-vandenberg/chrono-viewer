@@ -20,6 +20,7 @@
 #include "folder_model.h"
 #include "thumbnail_cache.h"
 #include "thumbnail_maker.h"
+#include "thumbnail_rows.h"
 
 #include <QAbstractItemView>
 #include <QFileInfo>
@@ -33,9 +34,10 @@
 #include <QWheelEvent>
 
 // --- Version ------------------------------------------------------------
-// test_folder_view.cpp 1.0.2
+// test_folder_view.cpp 1.0.3
 
 // --- Version history ----------------------------------------------------
+// v1.0.3: Rows as tall as their pictures, on black or white blocks, the shapes read first
 // v1.0.2: Large icons first again; the pickers open in Details, then as left; the settings row says Thumbnails
 // v1.0.1: Play video on Ctrl+Enter, Enter opens in Thumbnails, Thumbnails in the menu, Details first
 // v1.0.0: Initial release
@@ -91,6 +93,7 @@ private slots:
     void the_line_of_5_5_while_nothing_is_open();
     void the_thumbnails_arrive_for_what_is_on_the_screen();
     void a_file_that_failed_is_asked_for_again_once_it_has_changed();
+    void a_wide_picture_stands_at_the_bottom_of_a_block_as_low_as_21_by_9();
 };
 
 void TestFolderView::initTestCase()
@@ -325,6 +328,47 @@ void TestFolderView::a_file_that_failed_is_asked_for_again_once_it_has_changed()
     entries[0].changed = entries[0].changed.addSecs(5);
     view.takeTheFolder(entries, QString());
     QVERIFY(!model->couldNotBeRead(0));
+}
+
+void TestFolderView::a_wide_picture_stands_at_the_bottom_of_a_block_as_low_as_21_by_9()
+{
+    // **A picture four times as wide as it is tall**: its shape is read from
+    // its header, its row is as low as 21:9 allows (110 at 256), its block is
+    // black on a dark background and white on a light one, and the
+    // thumbnail stands at the bottom of the block (9.2.1).
+    QTemporaryDir folder;
+    QImage wide(400, 100, QImage::Format_RGB32);
+    wide.fill(Qt::red);
+    const QString path = folder.filePath(QStringLiteral("wide.png"));
+    QVERIFY(wide.save(path, "PNG"));
+    ThumbnailCache cache(folder.filePath(QStringLiteral("thumbnails")));
+    ThumbnailMaker maker(&cache);
+    FolderView view(&maker);
+    view.resize(900, 700);
+    view.setShape(FolderShape::LargeIcons);
+    view.setInFullScreen(true);
+    view.takeTheFolder({anEntry(path)}, path);
+    view.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&view));
+
+    QTRY_COMPARE_WITH_TIMEOUT(view.theGrid()->theHeightOfTheRowOf(0), 110, 10000);
+    QTRY_VERIFY_WITH_TIMEOUT(view.model()->holdsAThumbnail(0, view.theRealEdge()), 10000);
+
+    const QRect block = view.theGrid()->theBlockOf(0);
+    QCOMPARE(block.size(), QSize(256, 110));
+    QImage drawn = view.theViewShown()->viewport()->grab().toImage();
+    const qreal ratio = drawn.devicePixelRatio();
+    const auto at = [&](int x, int y) { return drawn.pixelColor(int(x * ratio), int(y * ratio)); };
+    QCOMPARE(at(block.center().x(), block.top() + 3), QColor(Qt::black));
+    QVERIFY(at(block.center().x(), block.bottom() - 3).red() > 200);
+    QVERIFY(at(block.center().x(), block.bottom() - 3).green() < 60);
+
+    // On a light background the block is white.
+    view.setInFullScreen(false);
+    if (view.palette().color(QPalette::Base).lightness() >= 128) {
+        drawn = view.theViewShown()->viewport()->grab().toImage();
+        QVERIFY(at(block.center().x(), block.top() + 3).lightness() > 240);
+    }
 }
 
 QTEST_MAIN(TestFolderView)

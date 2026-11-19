@@ -1052,7 +1052,8 @@ shape.** Somebody choosing "Details" is asking to see the folder, not setting a 
 9.0.4 **Dimensions are a column you can turn on, and it is off to begin with.** The other four come from the folder
 itself, so twenty thousand pictures sort in an instant; the size in pixels means opening every file, which is slow
 by nature. So it is the person's choice to make: turned on, the sizes are read **in the background**, the rows fill in as they
-come, and the window never waits. Turned off, not a single file is opened for it.
+come, and the window never waits. Turned off, not a single file is opened for the column. (The three icon views read
+every picture's header for its shape, 9.2.1, as they already open every file to make its thumbnail.)
 
 9.0.4.1 **Sorting by it waits until every size is known.** The column can be clicked like any other, and the view
 then says `Reading the sizes…` and sorts the moment they are all in — rather than shuffling under the person's hands
@@ -1077,8 +1078,22 @@ still being read (8.4) it opens empty and fills in as the folder comes in, in th
 the folder.
 
 9.2 It shows the pictures of the folder being browsed, in the order of 8.2. In the three icon views that is a grid
-of squares filling the width, with the file name under each one unless that is turned off (13.4); in Details it is
+of cells filling the width, with the file name under each one unless that is turned off (13.4); in Details it is
 the list of 9.0.1.4.
+
+9.2.1 **Each row of the grid is only as tall as its tallest picture needs** (the owner's words of 19 November 2026).
+Every cell keeps the same width, so how many stand in a row depends on the window's width alone; only a row's height
+follows its pictures. **It is never lower than a 21:9 picture filling the cell's width** (110 pixels for Large icons,
+55 for Medium, 28 for Small, at 100%), so a row of thin lines is still a row, **and never taller than the square.**
+Each cell's picture part is **a block, black on a dark theme and white on a light one, with no border**; the
+thumbnail stands **at the bottom of its block**, centred from side to side, and the name stands right under the block,
+so it is never in doubt which name belongs to which picture.
+
+9.2.1.1 **The shapes come first.** Each picture's width and height is read from its header, what is on the screen
+first and then outwards, before its thumbnail is made, so that a row has its height before its thumbnails arrive and
+nothing moves when they do. Where the header says nothing, the thumbnail gives the shape once it is made. A picture
+whose shape is not known yet counts as square. When rows above the screen change height, the row at the top of the
+screen stays where it is.
 
 9.3 Which view it is, is one value with the setting of 13.4: changing it here changes that setting, and it is
 remembered.
@@ -1117,7 +1132,8 @@ here. F11 still does (9.4.5). A click on a heading in Details sorts (9.0.2) and 
 machine has cores less one, and never fewer than one, and each appears as it is ready. The grid scrolls smoothly while they are still being
 made. Thumbnails for what is on the screen are made first.
 
-9.6 A thumbnail that is not ready yet shows a plain grey square of the right size. A file that cannot be read shows
+9.6 A thumbnail that is not ready yet shows a plain grey square of the right size — in the three icon views, of the
+picture's own shape where that is known (9.2.1.1). A file that cannot be read shows
 a grey square with a small mark, and the name under it; it is never skipped and never blanks the view.
 
 9.7 **The cache.** Thumbnails are kept on disk in the machine's own cache place for this program, so that the second

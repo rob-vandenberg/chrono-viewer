@@ -2,6 +2,12 @@
 
 ## Now
 
+**Version 1.1.46** (`decisions/D-031.md`): **in Thumbnails, each row is only as tall as its tallest picture needs**,
+between a 21:9 picture and the square; each picture stands at the bottom of a borderless block, black on a dark theme
+and white on a light one, right on its name; the shapes are read from the headers first, so nothing moves when the
+thumbnails arrive. Our own grid; twenty thousand pictures lay out in about 3 milliseconds. `REQUIREMENTS.md` 9.0.4,
+9.2.1, 9.2.1.1 and 9.6.
+
 **Version 1.1.45** (`decisions/D-030.md`): **the Windows setup brings Microsoft's C++ runtime** and installs it,
 silently, where the machine's is missing or older than the one the program was built with. On a Windows 10 machine
 with runtime 14.34 the program crashed as it started, without a word; it is built with 14.50. `REQUIREMENTS.md`

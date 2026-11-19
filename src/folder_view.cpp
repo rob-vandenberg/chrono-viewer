@@ -18,16 +18,17 @@
 #include "folder_view.h"
 
 #include "folder_model.h"
+#include "pixel_sizes.h"
 #include "program_scale.h"
 #include "thumbnail_cache.h"
 #include "thumbnail_maker.h"
+#include "thumbnail_rows.h"
 
 #include <QApplication>
 #include <QEvent>
 #include <QHeaderView>
 #include <QKeyEvent>
 #include <QLabel>
-#include <QListView>
 #include <QPainter>
 #include <QScrollBar>
 #include <QStackedLayout>
@@ -40,9 +41,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// folder_view.cpp 1.0.1
+// folder_view.cpp 1.0.2
 
 // --- Version history ----------------------------------------------------
+// v1.0.2: Rows as tall as their pictures, on black or white blocks, the shapes read first
 // v1.0.1: Play video on Ctrl+Enter, Enter opens in Thumbnails, Thumbnails in the menu, Details first
 // v1.0.0: Initial release
 
@@ -93,6 +95,14 @@ bool aKeyThatMoves(const QKeyEvent *event, bool leftAndRightToo)
     return false;
 }
 
+// A file as it is now: its path, size and moment of last change, so that what
+// is kept about it is forgotten the moment it changes.
+QString theFileAsItIs(const FolderEntry &entry)
+{
+    return entry.path + QLatin1Char('\x1f') + QString::number(entry.size) + QLatin1Char('\x1f')
+           + QString::number(entry.changed.isValid() ? entry.changed.toMSecsSinceEpoch() : 0);
+}
+
 // **Enter opens** (9.4.2), both Enter keys, with nothing held. Ctrl+Enter is
 // Play video's, here as everywhere (11, 12.11).
 bool enterAlone(const QKeyEvent *event)
@@ -118,13 +128,13 @@ bool claimEnter(QEvent *event)
 // The grid of the three icon views. Everything but the keys that move is
 // handed on to the window, and typing a name does not jump anywhere: those
 // keys belong to the picture (9.4.5).
-class TheGrid : public QListView
+class TheGrid : public ThumbnailRows
 {
 public:
     std::function<void()> open;
 
     explicit TheGrid(QWidget *parent)
-        : QListView(parent)
+        : ThumbnailRows(parent)
     {
     }
 
@@ -135,7 +145,7 @@ protected:
     {
         if (claimEnter(event))
             return true;
-        return QListView::event(event);
+        return ThumbnailRows::event(event);
     }
 
     void keyPressEvent(QKeyEvent *event) override
@@ -146,7 +156,7 @@ protected:
             return;
         }
         if (aKeyThatMoves(event, true)) {
-            QListView::keyPressEvent(event);
+            ThumbnailRows::keyPressEvent(event);
             return;
         }
         event->ignore();
@@ -238,33 +248,55 @@ public:
 
         const int room = atTheProgramsScale(kRoomAround) / (inDetails ? 3 : 1);
         const QRect cell = option.rect;
+        // In Details a square beside the name. In the icon views **the block
+        // of the cell**: as wide as the square and as tall as its row's
+        // pictures need, black on a dark theme and white on a light one, with
+        // no border, and the name right under it (9.2.1).
+        const int nameLine = namesUnder ? option.fontMetrics.height() + room : 0;
         const QRect square = inDetails ? QRect(cell.left() + room, cell.top() + room, edge, edge)
-                                       : QRect(cell.left() + room, cell.top() + room, edge, edge);
+                                       : QRect(cell.left() + room, cell.top() + room, edge,
+                                               qMax(1, cell.height() - 2 * room - nameLine));
+        if (!inDetails) {
+            const bool dark = option.palette.color(QPalette::Base).lightness() < 128;
+            painter->fillRect(square, dark ? Qt::black : Qt::white);
+        }
+
+        // **The thumbnail stands at the bottom of its block**, right on its
+        // name, centred from side to side (9.2.1); in Details in the middle
+        // of its square.
+        const auto placed = [&](QSizeF fits) {
+            if (fits.width() > square.width() || fits.height() > square.height())
+                fits.scale(square.width(), square.height(), Qt::KeepAspectRatio);
+            const qreal top = inDetails ? square.top() + (square.height() - fits.height()) / 2.0
+                                        : square.top() + square.height() - fits.height();
+            return QRectF(square.left() + (square.width() - fits.width()) / 2.0, top, fits.width(), fits.height());
+        };
 
         painter->save();
         painter->setRenderHint(QPainter::SmoothPixmapTransform, true);
         const QPixmap thumbnail = index.data(FolderModel::ThumbnailRole).value<QPixmap>();
         if (!thumbnail.isNull()) {
-            // Fitted into the square, the right shape: a thumbnail made at
-            // another size goes on being drawn until the new one is there
-            // (9.7.1.1).
-            const QSizeF itsSize = thumbnail.deviceIndependentSize();
-            QSizeF fits = itsSize;
-            if (fits.width() > edge || fits.height() > edge)
-                fits.scale(edge, edge, Qt::KeepAspectRatio);
-            const QRectF where(square.left() + (edge - fits.width()) / 2.0,
-                               square.top() + (edge - fits.height()) / 2.0,
-                               fits.width(),
-                               fits.height());
-            painter->drawPixmap(where, thumbnail, QRectF(QPointF(0, 0), thumbnail.size()));
+            // Fitted in, the right shape: a thumbnail made at another size
+            // goes on being drawn until the new one is there (9.7.1.1).
+            painter->drawPixmap(placed(thumbnail.deviceIndependentSize()), thumbnail,
+                                QRectF(QPointF(0, 0), thumbnail.size()));
         } else {
-            const QColor grey(128, 128, 128, 110);
-            painter->fillRect(square, grey);
+            // **The grey of a thumbnail not made yet, in the picture's own
+            // shape** where that is known (9.6, 9.2.1), so that the thumbnail
+            // fills a space already the right size.
+            QSizeF shape(edge, edge);
+            if (const auto *grid = qobject_cast<const ThumbnailRows *>(option.widget); grid != nullptr && !inDetails) {
+                const QSize known = grid->theShapeOf(index.row());
+                if (known.isValid() && !known.isEmpty())
+                    shape = QSizeF(known).scaled(edge, edge, Qt::KeepAspectRatio);
+            }
+            const QRect grey = inDetails ? square : placed(shape).toAlignedRect();
+            painter->fillRect(grey, QColor(128, 128, 128, 110));
             if (index.data(FolderModel::CouldNotBeReadRole).toBool()) {
                 // **A small mark** on the grey (9.6): a ring with a bar
                 // through it, in the colour of the words.
                 const int mark = qMax(8, edge / 4);
-                const QRect ring(square.center().x() - mark / 2, square.center().y() - mark / 2, mark, mark);
+                const QRect ring(grey.center().x() - mark / 2, grey.center().y() - mark / 2, mark, mark);
                 QPen pen(option.palette.color(QPalette::Text));
                 pen.setWidthF(qMax(1.5, mark / 8.0));
                 painter->setPen(pen);
@@ -307,6 +339,7 @@ FolderView::FolderView(ThumbnailMaker *maker, QWidget *parent)
     , m_line(new QLabel(this))
     , m_views(new QStackedLayout(this))
     , m_askSoon(new QTimer(this))
+    , m_layOutSoon(new QTimer(this))
 {
     setObjectName(QStringLiteral("the_folder_view"));
 
@@ -324,15 +357,8 @@ FolderView::FolderView(ThumbnailMaker *maker, QWidget *parent)
 
     // --- The grid of the three icon views (9.0.1, 9.2) ---
     m_grid->setModel(m_model);
-    m_grid->setViewMode(QListView::IconMode);
-    m_grid->setFlow(QListView::LeftToRight);
-    m_grid->setWrapping(true);
-    m_grid->setResizeMode(QListView::Adjust);
-    m_grid->setMovement(QListView::Static);
-    m_grid->setUniformItemSizes(true);
-    m_grid->setSpacing(0);
     m_grid->setSelectionMode(QAbstractItemView::SingleSelection);
-    m_grid->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+    m_grid->setTheShapes([this](int row) { return theShapeOf(row); });
     m_grid->setEditTriggers(QAbstractItemView::NoEditTriggers);
     m_grid->setDragEnabled(false);
     m_grid->setItemDelegate(new TheSquares(m_grid));
@@ -401,7 +427,19 @@ FolderView::FolderView(ThumbnailMaker *maker, QWidget *parent)
     if (m_maker != nullptr) {
         connect(m_maker, &ThumbnailMaker::made, this, &FolderView::onMade);
         connect(m_maker, &ThumbnailMaker::couldNotBeMade, this, &FolderView::onCouldNotBeMade);
+
+        // **The shapes, read from the headers on a thread of their own**
+        // (9.2.1), and the rows laid out again as they come, a few at a time
+        // rather than at every one.
+        m_shapes = new PixelSizes(this);
+        connect(m_shapes, &PixelSizes::found, m_layOutSoon, qOverload<>(&QTimer::start));
     }
+    m_layOutSoon->setSingleShot(true);
+    m_layOutSoon->setInterval(kAskAfterMilliseconds);
+    connect(m_layOutSoon, &QTimer::timeout, this, [this] {
+        m_grid->layOutAgain();
+        askSoon();
+    });
 
     measureTheSizes();
     showTheRightView();
@@ -538,8 +576,7 @@ void FolderView::measureTheSizes()
     // lay out at once (9.2).
     const int room = atTheProgramsScale(kRoomAround);
     const int line = m_namesUnder ? fontMetrics().height() + room : 0;
-    m_grid->setGridSize(QSize(m_edgeOnTheScreen + 2 * room, m_edgeOnTheScreen + 2 * room + line));
-    m_grid->doItemsLayout();
+    m_grid->setTheSizes(m_edgeOnTheScreen, room, line);
     m_details->doItemsLayout();
 }
 
@@ -692,8 +729,13 @@ void FolderView::takeTheKeyboard()
 void FolderView::stopAsking()
 {
     m_askSoon->stop();
+    m_layOutSoon->stop();
     if (m_maker != nullptr)
         m_maker->wantNothing();
+
+    // Nor is any header read for it any more; the shapes found stay known.
+    if (m_shapes != nullptr)
+        m_shapes->stop();
 }
 
 QAbstractItemView *FolderView::theViewShown() const
@@ -744,19 +786,8 @@ QPair<int, int> FolderView::theRowsOnTheScreen() const
         return {first, qMax(first, last)};
     }
 
-    // The grid's cells are all one size, so what can be seen is worked out
-    // rather than searched for.
-    const QSize cell = m_grid->gridSize();
-    const QRect seen = m_grid->viewport()->rect();
-    if (cell.width() <= 0 || cell.height() <= 0)
-        return {0, rows - 1};
-    const int across = qMax(1, seen.width() / cell.width());
-    const int scrolled = m_grid->verticalScrollBar()->value();
-    const int firstLine = scrolled / cell.height();
-    const int lastLine = (scrolled + seen.height()) / cell.height();
-    const int first = qBound(0, firstLine * across, rows - 1);
-    const int last = qBound(first, (lastLine + 1) * across - 1, rows - 1);
-    return {first, last};
+    // The grid works out what can be seen from its own rows.
+    return m_grid->theItemsOnTheScreen();
 }
 
 void FolderView::askForTheThumbnails()
@@ -800,11 +831,45 @@ void FolderView::askForTheThumbnails()
         if (onTheScreen.first - away >= 0)
             ask(onTheScreen.first - away);
     }
+
+    // **The shapes first** (9.2.1): every picture's width and height from
+    // its header, in the same order, what is on the screen first, so that
+    // each row has its height before its thumbnails arrive and nothing moves
+    // when they do. Details needs no shapes.
+    if (m_shapes != nullptr && m_shape != FolderShape::Details) {
+        QList<FolderEntry> shapesWanted;
+        const auto shapeOfRow = [&](int row) {
+            if (!m_shapes->isKnown(entries.at(row)))
+                shapesWanted.append(entries.at(row));
+        };
+        for (int row = onTheScreen.first; row <= onTheScreen.second; ++row)
+            shapeOfRow(row);
+        for (int away = 1; onTheScreen.second + away < rows || onTheScreen.first - away >= 0; ++away) {
+            if (onTheScreen.second + away < rows)
+                shapeOfRow(onTheScreen.second + away);
+            if (onTheScreen.first - away >= 0)
+                shapeOfRow(onTheScreen.first - away);
+        }
+        if (!shapesWanted.isEmpty())
+            m_shapes->want(shapesWanted);
+    }
     m_maker->want(wanted);
 }
 
 void FolderView::onMade(const QString &path, int realEdge, const QImage &thumbnail)
 {
+    // **A shape the header did not give is taken from the thumbnail**, which
+    // has the picture's shape (9.2.1). It is kept for the file as it was, by
+    // path, size and last change, so a picture replaced by one of another
+    // shape gets its new one.
+    if (const int at = m_model->rowOf(path); at >= 0 && !thumbnail.isNull()) {
+        const QString file = theFileAsItIs(m_model->entries().at(at));
+        if (m_shapesFromThumbnails.value(file) != thumbnail.size()) {
+            m_shapesFromThumbnails.insert(file, thumbnail.size());
+            if (!theShapeFromTheHeader(at).isValid())
+                m_layOutSoon->start();
+        }
+    }
     if (realEdge != m_realEdge)
         return; // made for a size no longer shown
     const int row = m_model->rowOf(path);
@@ -832,4 +897,32 @@ void FolderView::openTheSelected()
     const QString path = selected();
     if (!path.isEmpty())
         emit openThis(path);
+}
+
+QSize FolderView::theShapeFromTheHeader(int row) const
+{
+    if (m_shapes == nullptr || row < 0 || row >= m_model->rowCount())
+        return {};
+    const FolderEntry &entry = m_model->entries().at(row);
+    if (!m_shapes->isKnown(entry))
+        return {};
+    const QSize size = m_shapes->sizeOf(entry);
+    return size.isEmpty() ? QSize() : size;
+}
+
+QSize FolderView::theShapeOf(int row) const
+{
+    // The header first; where it said nothing, the thumbnail; and nothing
+    // while neither is known, which counts as square (9.2.1).
+    const QSize fromTheHeader = theShapeFromTheHeader(row);
+    if (fromTheHeader.isValid())
+        return fromTheHeader;
+    if (row < 0 || row >= m_model->rowCount())
+        return {};
+    return m_shapesFromThumbnails.value(theFileAsItIs(m_model->entries().at(row)));
+}
+
+const ThumbnailRows *FolderView::theGrid() const
+{
+    return m_grid;
 }

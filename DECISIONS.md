@@ -3,7 +3,7 @@
 Every design decision of Chrono Viewer, one short file each in `decisions/`. A decision is written down only after
 the owner approved it with a Proceed (OR-13).
 
-Twenty-nine decisions have been taken: how the Linux release is built, before any code; how the skeleton is put
+Thirty decisions have been taken: how the Linux release is built, before any code; how the skeleton is put
 together; how the program's words reach a translator; how the program speaks to the person; how the folder is held
 and pictures read ahead; how the view holds what it is showing; how the window's actions, menus and theme are held;
 that the program handles no odd situations at all; how the program knows a settings write worked; what came
@@ -16,8 +16,8 @@ every radio button of the Videos page having its own command line; the size the 
 at; how the Linux release is built; Save the rotation, the languages, Preferences and the push script; Open
 picture and Open folder each with its own first size and record; a sheet storing the full network path; the folder
 view with its cache and Thumbnails page; the strip under the picture; Play video on Ctrl+Enter with Enter
-opening a picture in Thumbnails view; Plus and Minus stepping through the four views there; and the Windows setup bringing Microsoft's C++
-runtime. The numbering starts at D-002 because D-001 is the private
+opening a picture in Thumbnails view; Plus and Minus stepping through the four views there; the Windows setup bringing Microsoft's C++
+runtime; and Thumbnails rows as tall as their pictures. The numbering starts at D-002 because D-001 is the private
 description of the data behind a sheet, named below.
 
 | Decision | What it settles |
@@ -51,6 +51,7 @@ description of the data behind a sheet, named below.
 | [D-028](decisions/D-028.md) | **Play video on Ctrl+Enter, Enter opens in Thumbnails, Thumbnails in the menu, Details first**: Ctrl+Enter plays the video in the picture and in Thumbnails view alike, Enter opens the selected picture there, the View menu says Thumbnails, a first run starts in Details, and the Dimensions box says it reads every file |
 | [D-029](decisions/D-029.md) | **Plus and Minus step through the four views in Thumbnails**: the keys of Zoom in and Zoom out, Plus towards Large icons and Minus towards Details, no further than either end, a held key once; Up and Down keep moving the selection |
 | [D-030](decisions/D-030.md) | **The Windows setup brings Microsoft's C++ runtime**: the compiler's own runtime installer goes into the setup, which installs it silently where the machine's runtime is missing or older than the one the program was built with, and says so if it is still missing afterwards |
+| [D-031](decisions/D-031.md) | **Thumbnails rows as tall as their pictures, on black or white blocks**: our own grid with each row as tall as its tallest picture, between 21:9 and the square; the thumbnail at the bottom of a borderless block right on its name; the shapes read from the headers first so nothing moves |
 
 One description stands outside this table, in the project's private folder: **D-001**, the complete shape of the data
 a thumbnail sheet carries behind its picture. It is **private and never in this repository** (OR-7), because it names
