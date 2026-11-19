@@ -2001,7 +2001,9 @@ remembered for that player, and **Reset to what we know** beside the field puts 
 words it is known by — the same words as its menu entry, so the two can never drift apart.
 
 13.5.5.1 A key is changed by pressing the new one, not by typing its name. A **[ + ]** at the end of a row adds
-another key to that action, and each key has a way to take it off again.
+another key to that action, and each key has a way to take it off again. **An action with several keys has them one
+under the other**, each with its cross after it, every cross on the page in one column, and the [ + ] once, on the
+action's first line, by the owner's word of 19 November 2026.
 
 13.5.5.2 A key already taken is answered as 11.1.2 says, and an action may be left with no keys at all (11.1.3).
 

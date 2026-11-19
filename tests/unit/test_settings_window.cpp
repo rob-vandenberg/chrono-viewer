@@ -45,13 +45,15 @@
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QToolButton>
 #include <QDoubleSpinBox>
 #include <QImage>
 
 // --- Version ------------------------------------------------------------
-// test_settings_window.cpp 1.0.18
+// test_settings_window.cpp 1.0.19
 
 // --- Version history ----------------------------------------------------
+// v1.0.19: Several keys of one action stand one under the other
 // v1.0.18: Opacity for the three texts and the pause mark; the fit fields inside a border
 // v1.0.17: The slideshow's background color and its four fit modes
 // v1.0.16: The slideshow: Space starts, pauses and resumes it, its page, transitions, texts and details
@@ -607,6 +609,42 @@ private slots:
         QVERIFY(!ticks.isEmpty());
         const int rows = (ticks.size() + 3) / 4;
         QCOMPARE(grid->rowCount(), rows);
+    }
+
+    void an_action_with_two_keys_has_them_one_under_the_other()
+    {
+        // **One key to a line, one under the other; every cross in one
+        // column; the + once, on the action's first line** (13.5.5), by the
+        // owner's word of 19 November 2026. Play video has two keys.
+        Settings settings;
+        SettingsWindow window(settings, someWords());
+        window.showThisPage(window.thePages().indexOf(QStringLiteral("Keyboard shortcuts")));
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+
+        const QString playVideo = QString(kActionPlayVideo);
+        QWidget *keys = window.findChild<QWidget *>(QStringLiteral("the_keys_of_") + playVideo);
+        QVERIFY(keys);
+        const QList<QLabel *> written = keys->findChildren<QLabel *>(Qt::FindDirectChildrenOnly);
+        const QList<QToolButton *> crosses = keys->findChildren<QToolButton *>(Qt::FindDirectChildrenOnly);
+        QCOMPARE(written.size(), 2);
+        QCOMPARE(crosses.size(), 2);
+        QTRY_VERIFY(written.at(1)->geometry().top() > written.at(0)->geometry().bottom());
+        QCOMPARE(written.at(0)->geometry().left(), written.at(1)->geometry().left());
+        QCOMPARE(crosses.at(0)->geometry().left(), crosses.at(1)->geometry().left());
+
+        // Every cross on the page stands in that same column.
+        QWidget *page = window.findChild<QWidget *>(QStringLiteral("the_keyboard_shortcuts_page"));
+        QWidget *oneKey = window.findChild<QWidget *>(QStringLiteral("the_keys_of_") + QString(kActionOpenPicture));
+        QToolButton *itsCross = oneKey->findChildren<QToolButton *>(Qt::FindDirectChildrenOnly).value(0);
+        QVERIFY(itsCross);
+        QCOMPARE(itsCross->mapTo(page, QPoint()).x(), crosses.at(0)->mapTo(page, QPoint()).x());
+
+        // The + stands once, beside the first key, above the second.
+        auto *plus = window.findChild<QToolButton *>(QStringLiteral("add_a_key_to_") + playVideo);
+        QVERIFY(plus);
+        QVERIFY(plus->mapTo(page, QPoint(0, plus->height() / 2)).y()
+                < written.at(1)->mapTo(page, QPoint()).y());
     }
 
     void the_register_button_says_what_the_owner_asked_for()

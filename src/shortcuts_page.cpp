@@ -28,9 +28,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// shortcuts_page.cpp 1.0.5
+// shortcuts_page.cpp 1.0.6
 
 // --- Version history ----------------------------------------------------
+// v1.0.6: Several keys of one action stand one under the other
 // v1.0.5: The rows are said again in the language just chosen
 // v1.0.4: The words of the page as the owner asked for them
 // v1.0.3: Nothing in the box that catches a key takes the keyboard, so every key reaches it
@@ -180,16 +181,19 @@ void ShortcutsPage::buildTheRows()
 
         auto *says = new QLabel(words, this);
         says->setTextFormat(Qt::PlainText);
-        m_rows->addWidget(says, row, 0);
+        m_rows->addWidget(says, row, 0, Qt::AlignTop);
 
         // The keys of this action stand together in one place, so that the
         // row can be built again on its own when a key is added or taken
-        // off.
+        // off. **One key to a line, one under the other**, each with its
+        // cross at the right edge of the column, so that every cross on the
+        // page stands in one line (13.5.5), by the owner's word.
         auto *keys = new QWidget(this);
         keys->setObjectName(QStringLiteral("the_keys_of_") + one.action);
-        auto *sideBySide = new QHBoxLayout(keys);
-        sideBySide->setContentsMargins(0, 0, 0, 0);
-        m_rows->addWidget(keys, row, 1);
+        auto *oneUnderTheOther = new QGridLayout(keys);
+        oneUnderTheOther->setContentsMargins(0, 0, 0, 0);
+        oneUnderTheOther->setColumnStretch(0, 1);
+        m_rows->addWidget(keys, row, 1, Qt::AlignTop);
         m_keysOf.insert(one.action, keys);
 
         // **[ + ] adds another key to that action** (13.5.5.1).
@@ -199,7 +203,7 @@ void ShortcutsPage::buildTheRows()
         another->setToolTip(tr("Add another key for “%1”").arg(words));
         const QString action = one.action;
         connect(another, &QToolButton::clicked, this, [this, action] { addAKeyTo(action); });
-        m_rows->addWidget(another, row, 2);
+        m_rows->addWidget(another, row, 2, Qt::AlignTop);
 
         showTheKeysOf(one.action);
         ++row;
@@ -212,11 +216,11 @@ void ShortcutsPage::showTheKeysOf(const QString &action)
     if (holds == nullptr)
         return;
 
-    auto *sideBySide = qobject_cast<QHBoxLayout *>(holds->layout());
-    if (sideBySide == nullptr)
+    auto *oneUnderTheOther = qobject_cast<QGridLayout *>(holds->layout());
+    if (oneUnderTheOther == nullptr)
         return;
 
-    while (QLayoutItem *old = sideBySide->takeAt(0)) {
+    while (QLayoutItem *old = oneUnderTheOther->takeAt(0)) {
         if (QWidget *widget = old->widget())
             widget->deleteLater();
         delete old;
@@ -231,21 +235,23 @@ void ShortcutsPage::showTheKeysOf(const QString &action)
         auto *none = new QLabel(tr("no key"), holds);
         none->setTextFormat(Qt::PlainText);
         none->setEnabled(false);
-        sideBySide->addWidget(none);
+        oneUnderTheOther->addWidget(none, 0, 0);
         return;
     }
 
+    int line = 0;
     for (const QKeySequence &key : keys) {
         auto *says = new QLabel(key.toString(QKeySequence::NativeText), holds);
         says->setTextFormat(Qt::PlainText);
-        sideBySide->addWidget(says);
+        oneUnderTheOther->addWidget(says, line, 0);
 
         // **Each key has a way to take it off again** (13.5.5.1).
         auto *off = new QToolButton(holds);
         off->setText(QStringLiteral("×")); // a cross
         off->setToolTip(tr("Remove this key"));
         connect(off, &QToolButton::clicked, this, [this, action, key] { takeThisKeyOff(action, key); });
-        sideBySide->addWidget(off);
+        oneUnderTheOther->addWidget(off, line, 1);
+        ++line;
     }
 }
 

@@ -2,6 +2,9 @@
 
 ## Now
 
+**Version 1.1.56** (`decisions/D-034.md`): on the Keyboard shortcuts page, **an action with several keys has them
+one under the other**, every cross in one column and the [ + ] on the first line. `REQUIREMENTS.md` 13.5.5.1.
+
 **Version 1.1.55** (`decisions/D-033.md` 14): **Escape stops the slideshow again after a menu or the picker has been
 used.** The menu bar held the keyboard focus and kept Escape for itself; the picture view now holds the focus.
 
