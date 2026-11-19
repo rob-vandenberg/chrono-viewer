@@ -1313,6 +1313,27 @@ harms the viewer.
 10.7.8.4 **Texts that share a place stand one under the other**: the file name above the picture details, and the
 countdown below them both.
 
+10.7.9 **How the picture fills the screen, and the color around it**, by the owner's word of 19 November 2026: the
+four fit modes of his own slideshow card, one for one, on a background color of their own (black to begin with),
+in a window and in full screen alike. Each picture opens in the mode chosen; a zoom, a pan or a turn by hand leaves
+it, and Reset and the next picture return to it.
+
+10.7.9.1 **Cover**: the whole screen, the picture enlarged until nothing is left uncovered, centred, the overflow cut
+off.
+
+10.7.9.2 **Contain**: the whole picture, as large as the screen allows, centred, with bars of the background color.
+
+10.7.9.3 **Fill**: the whole screen, the picture pulled to it in both directions.
+
+10.7.9.4 **Intelligent**: Contain, with the bars closed by a little zoom and a little stretch. How far apart the
+picture's shape and the screen's are is one number of at least 1; where it rounds to 1 the picture is contained.
+Otherwise the zoom and the stretch are the square root of it each, which distorts least, as long as that stays
+within the largest stretch; where it does not, the stretch is the largest stretch and the zoom makes up only what is
+still missing, never past the largest zoom. If the bar still left is more than the largest gap, the picture is
+contained after all. The stretch widens only the picture's short side. The result stands centred across, and
+anchored down: the point that far down the picture stands that far down the screen. The two decisions are made to
+the nearest tenth of a percent.
+
 ---
 
 ## 11. Every key and every mouse action
@@ -1904,6 +1925,12 @@ environment the program is started in. Nothing else uses it, and a person never 
 | Transition time: 0.1 to 3 seconds | 0.5 seconds |
 | Start in full screen | on |
 | Keep the screen awake | on |
+| Background color (10.7.9) | black |
+| Fit mode: Cover, Contain, Fill, Intelligent (10.7.9) | Contain |
+| Largest zoom, 0 to 100%, live only while Intelligent is chosen | 40% |
+| Largest stretch, 0 to 100%, live only while Intelligent is chosen | 20% |
+| Largest gap left, 0 to 50%, live only while Intelligent is chosen | 0% |
+| Crop anchor from the top, 0 to 100%, live only while Intelligent is chosen | 33% |
 | Show the countdown, its place, typeface, colour, size, weight, shadow and outline | off; top right |
 | Show the file name, the same seven | off; bottom left |
 | Show the picture details, the same seven | off; bottom right |

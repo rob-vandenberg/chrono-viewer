@@ -49,9 +49,10 @@
 #include <QImage>
 
 // --- Version ------------------------------------------------------------
-// test_settings_window.cpp 1.0.16
+// test_settings_window.cpp 1.0.17
 
 // --- Version history ----------------------------------------------------
+// v1.0.17: The slideshow's background color and its four fit modes
 // v1.0.16: The slideshow: Space starts, pauses and resumes it, its page, transitions, texts and details
 // v1.0.15: Large icons first again; the pickers open in Details, then as left; the settings row says Thumbnails
 // v1.0.14: Play video on Ctrl+Enter, Enter opens in Thumbnails, Thumbnails in the menu, Details first
@@ -175,6 +176,20 @@ private slots:
         theOne<QSpinBox>(&window, "the_countdown_size")->setValue(40);
         theOne<QCheckBox>(&window, "the_countdown_outline")->setChecked(true);
         theOne<TextLookBox>(&window, "the_countdown")->setTheColour(QColor(Qt::yellow));
+
+        // **The four numbers of Intelligent are live only while it is
+        // chosen** (10.7.9), by the owner's word.
+        auto *fit = theOne<QComboBox>(&window, "the_fit_mode");
+        QCOMPARE(fit->count(), 4);
+        QCOMPARE(FitMode(fit->currentData().toInt()), FitMode::Contain);
+        for (const char *name : {"the_largest_zoom", "the_largest_stretch", "the_largest_gap", "the_crop_anchor"})
+            QVERIFY(!theOne<QSpinBox>(&window, name)->isEnabled());
+        fit->setCurrentIndex(fit->findData(int(FitMode::Intelligent)));
+        for (const char *name : {"the_largest_zoom", "the_largest_stretch", "the_largest_gap", "the_crop_anchor"})
+            QVERIFY(theOne<QSpinBox>(&window, name)->isEnabled());
+        theOne<QSpinBox>(&window, "the_largest_zoom")->setValue(60);
+        theOne<QSpinBox>(&window, "the_crop_anchor")->setValue(50);
+        theOne<SlideshowPage>(&window, "the_slideshow_page")->setTheBackground(QColor(Qt::darkBlue));
         window.accept();
 
         const SlideshowSettings written = settings.slideshow();
@@ -189,6 +204,10 @@ private slots:
         QVERIFY(written.countdown.outline);
         QCOMPARE(written.countdown.colour, QColor(Qt::yellow));
         QCOMPARE(written.fileName.corner, Corner::TopCenter);
+        QCOMPARE(written.fit.mode, FitMode::Intelligent);
+        QCOMPARE(written.fit.maxZoom, 60);
+        QCOMPARE(written.fit.anchor, 50);
+        QCOMPARE(written.fit.background, QColor(Qt::darkBlue));
 
         SettingsWindow again(settings, someWords());
         again.showThisPage(again.thePages().indexOf(QStringLiteral("Slideshow")));

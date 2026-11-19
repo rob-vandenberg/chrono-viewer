@@ -28,9 +28,10 @@
 #include <QWheelEvent>
 
 // --- Version ------------------------------------------------------------
-// image_view.cpp 1.0.11
+// image_view.cpp 1.0.12
 
 // --- Version history ----------------------------------------------------
+// v1.0.12: The slideshow's background color and its four fit modes
 // v1.0.11: The bands stop above what lies over the bottom of the picture: the strip in full screen
 // v1.0.10: The fade is measured by the clock, not counted in steps
 // v1.0.9: The fade is a third of a second, and the pointer can be told it moved from outside
@@ -156,6 +157,16 @@ QPointF ImageView::pointInThePicture(const QPointF &inTheView) const
     if (m_image.isNull())
         return QPointF();
 
+    // **Under the slideshow's fit** the picture stands in one rectangle,
+    // stretched or not, and the way back is the same rectangle.
+    if (m_slideFitHolds) {
+        const QRectF there = whereThePictureStandsNow();
+        if (there.isEmpty())
+            return QPointF();
+        return QPointF((inTheView.x() - there.left()) * m_image.width() / there.width(),
+                       (inTheView.y() - there.top()) * m_image.height() / there.height());
+    }
+
     // The picture is drawn from the middle of the room outwards, turned and
     // then scaled (see `paintEvent`), so the way back is the same three
     // steps in the other order.
@@ -227,6 +238,13 @@ double ImageView::zoom() const
 
 int ImageView::zoomAsAPercentage() const
 {
+    // **Under the slideshow's fit the status bar says the size the picture
+    // is shown at** (6.3.4, 10.7.9): across, where Fill or Intelligent
+    // stretches one way more than the other.
+    if (m_slideFitHolds && !m_image.isNull()) {
+        const QRectF there = whereThePictureStandsNow();
+        return qRound(there.width() / m_image.width() * devicePixelRatioF() * 100.0);
+    }
     return qRound(m_zoom * 100.0);
 }
 
@@ -272,7 +290,64 @@ void ImageView::showImage(const QImage &image)
     m_image = image;
     m_quarterTurns = 0;
     m_pan = QPointF();
+    m_slideFitHolds = m_slideFitIsSet;
     putItAtWhatTheSettingSays();
+}
+
+void ImageView::setTheSlideFit(const SlideFit &fit)
+{
+    m_slideFit = fit;
+    m_slideFitIsSet = true;
+    m_slideFitHolds = true;
+    m_quarterTurns = 0;
+    m_pan = QPointF();
+    putItAtWhatTheSettingSays(false);
+    update();
+}
+
+void ImageView::clearTheSlideFit()
+{
+    if (!m_slideFitIsSet)
+        return;
+    m_slideFitIsSet = false;
+    m_slideFitHolds = false;
+    m_pan = QPointF();
+    putItAtWhatTheSettingSays(false);
+    update();
+}
+
+bool ImageView::theSlideFitHolds() const
+{
+    return m_slideFitHolds;
+}
+
+QRectF ImageView::whereThePictureStandsNow() const
+{
+    if (m_image.isNull())
+        return QRectF();
+    if (m_slideFitHolds)
+        return whereTheSlideStands(QSizeF(m_image.size()), QSizeF(size()), m_slideFit);
+    const QSizeF shown = QSizeF(pictureAsTurned()) * (m_zoom / devicePixelRatioF());
+    return QRectF(QPointF(width() / 2.0 + m_pan.x() - shown.width() / 2.0,
+                          height() / 2.0 + m_pan.y() - shown.height() / 2.0),
+                  shown);
+}
+
+void ImageView::leaveTheSlideFit()
+{
+    // **A zoom, a pan or a turn by hand starts from where the picture
+    // stands**, at the size it is shown, not from where it would have stood
+    // without the slideshow.
+    if (!m_slideFitHolds)
+        return;
+    const QRectF there = whereThePictureStandsNow();
+    m_slideFitHolds = false;
+    if (there.isEmpty())
+        return;
+    m_zoom = there.width() / m_image.width() * devicePixelRatioF();
+    m_standingAt = StandingAt::AZoomOfItsOwn;
+    m_pan = there.center() - QPointF(width() / 2.0, height() / 2.0);
+    holdThePanInside();
 }
 
 void ImageView::clear()
@@ -333,6 +408,7 @@ void ImageView::aStep(bool inwards, bool aSmallerStep, const QPointF &aboutThisP
 {
     if (m_image.isNull())
         return;
+    leaveTheSlideFit();
 
     const double step = aSmallerStep ? kASmallerStep : kAStep;
     const double now = zoomAStepFrom(m_zoom, inwards, step, fittingScale());
@@ -358,6 +434,7 @@ void ImageView::actualSize()
 {
     if (m_image.isNull())
         return;
+    m_slideFitHolds = false;
     m_pan = QPointF();
     setZoom(1.0, StandingAt::AZoomOfItsOwn);
 }
@@ -366,6 +443,7 @@ void ImageView::fitToWindow()
 {
     if (m_image.isNull())
         return;
+    m_slideFitHolds = false;
     m_pan = QPointF();
     setZoom(theFillingScale(pictureAsTurned(), roomInRealPixels()), StandingAt::TheFillingScale);
 }
@@ -376,8 +454,10 @@ void ImageView::reset()
         return;
 
     // Reset puts the picture back to what the setting of 7.1 says a picture
-    // opens at, and undoes any turn (7.1.1.1, 7.10.3).
+    // opens at, and undoes any turn (7.1.1.1, 7.10.3). In a slideshow that is
+    // its fit (10.7.9).
     m_quarterTurns = 0;
+    m_slideFitHolds = m_slideFitIsSet;
     putItAtWhatTheSettingSays(false);
 }
 
@@ -388,6 +468,7 @@ void ImageView::afterTurning()
     // of its own keeps that zoom and is re-centred: a person looking closely
     // at something does not want the magnification changed under them
     // (7.10.4).
+    m_slideFitHolds = false;
     m_pan = QPointF();
     switch (m_standingAt) {
     case StandingAt::TheFittingScale:
@@ -455,6 +536,7 @@ void ImageView::holdThePanInside()
 
 void ImageView::panBy(double across, double down)
 {
+    leaveTheSlideFit();
     if (!canBePanned())
         return;
     m_pan += QPointF(across, down);
@@ -915,7 +997,11 @@ void ImageView::paintEvent(QPaintEvent *event)
     // The area around the picture is the window's own background colour,
     // following the theme (7.6) — and in full screen it is black, whatever
     // the theme (10.2).
-    if (m_fullScreen)
+    // **A slideshow has a background color of its own** (10.7.9), in a
+    // window and in full screen alike.
+    if (m_slideFitIsSet)
+        painter.fillRect(event->rect(), m_slideFit.background);
+    else if (m_fullScreen)
         painter.fillRect(event->rect(), Qt::black);
     else
         painter.fillRect(event->rect(), palette().window());
@@ -926,6 +1012,9 @@ void ImageView::paintEvent(QPaintEvent *event)
                                         : palette().color(QPalette::WindowText));
             painter.drawText(rect(), Qt::AlignCenter, m_lineWhenEmpty);
         }
+    } else if (m_slideFitHolds) {
+        painter.setRenderHint(QPainter::SmoothPixmapTransform);
+        painter.drawImage(whereThePictureStandsNow(), m_image);
     } else {
         const qreal ratio = devicePixelRatioF();
 

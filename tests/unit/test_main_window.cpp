@@ -24,6 +24,8 @@
 #include "main_window.h"
 #include "slideshow.h"
 #include "slideshow_layers.h"
+#include "slide_fit.h"
+#include "image_view.h"
 #include "folder_model.h"
 #include "folder_view.h"
 #include "thumbnail_strip.h"
@@ -78,9 +80,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// test_main_window.cpp 1.0.26
+// test_main_window.cpp 1.0.27
 
 // --- Version history ----------------------------------------------------
+// v1.0.27: The slideshow's background color and its four fit modes
 // v1.0.26: Paused, a pause mark stands over the picture, and no words are said
 // v1.0.25: Space in Thumbnails with nothing selected starts at the first picture
 // v1.0.24: The slideshow: Space starts, pauses and resumes it, its page, transitions, texts and details
@@ -231,6 +234,7 @@ private slots:
     void space_in_thumbnails_starts_the_slideshow_from_the_selected_picture();
     void the_slideshow_change_gets_its_transition();
     void opening_thumbnails_stops_the_slideshow();
+    void the_slideshow_fills_the_screen_as_the_page_says_on_its_background();
     void space_in_thumbnails_with_nothing_selected_starts_at_the_first_picture();
     void the_folder_view_opens_and_closes_and_escape_closes_it_before_full_screen();
     void choosing_a_shape_from_the_view_menu_opens_the_folder_view();
@@ -826,6 +830,47 @@ void TestMainWindow::space_in_thumbnails_with_nothing_selected_starts_at_the_fir
     QVERIFY(!window.theFolderViewIsOpen());
     QVERIFY(window.theSlideshowIsOn());
     QTRY_COMPARE(whatIsShown(window), QStringLiteral("a.png \u2014 1 of 3"));
+}
+
+void TestMainWindow::the_slideshow_fills_the_screen_as_the_page_says_on_its_background()
+{
+    // **The fit mode and the background color** (10.7.9): a wide picture,
+    // contained, has bars of the slideshow's color above and below it; a
+    // zoom by hand leaves the fit; stopping puts the window's own back.
+    const QString path = writePicture(QStringLiteral("wide.png"), 400, 50);
+    QVERIFY(!path.isEmpty());
+    Settings settings;
+    SlideshowSettings chosen = aQuietSlideshow();
+    chosen.fit.mode = FitMode::Contain;
+    chosen.fit.background = QColor(Qt::red);
+    settings.setSlideshow(chosen);
+    MainWindow window(settings);
+    window.resize(800, 600);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    window.openFromStart(requestFromPaths({path}));
+    QTRY_VERIFY(!window.view()->pictureSize().isEmpty());
+    window.startOrPauseTheSlideshow();
+
+    const ImageView *view = window.view();
+    QVERIFY(view->theSlideFitHolds());
+    const QRectF expected = whereTheSlideStands(QSizeF(400, 50), QSizeF(view->size()), chosen.fit);
+    QCOMPARE(view->whereThePictureStandsNow(), expected);
+    QCOMPARE(expected.width(), qreal(view->width()));
+    const QImage drawn = const_cast<ImageView *>(view)->grab().toImage();
+    QCOMPARE(QColor(drawn.pixel(drawn.width() / 2, 1)), QColor(Qt::red));
+    QCOMPARE(QColor(drawn.pixel(drawn.width() / 2, drawn.height() / 2)), QColor(Qt::green));
+
+    // The zoom the status bar says is the size the slide is shown at.
+    QCOMPARE(view->zoomAsAPercentage(), qRound(expected.width() / 400.0 * view->devicePixelRatioF() * 100.0));
+
+    QTest::keyClick(&window, Qt::Key_Plus);
+    QVERIFY(!view->theSlideFitHolds());
+
+    window.stopTheSlideshow();
+    QVERIFY(!view->theSlideFitHolds());
+    const QImage after = const_cast<ImageView *>(view)->grab().toImage();
+    QVERIFY(QColor(after.pixel(after.width() / 2, 1)) != QColor(Qt::red));
 }
 
 void TestMainWindow::opening_thumbnails_stops_the_slideshow()

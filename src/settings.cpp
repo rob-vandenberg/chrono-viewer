@@ -28,9 +28,10 @@
 #include <QTemporaryFile>
 
 // --- Version ------------------------------------------------------------
-// settings.cpp 1.0.18
+// settings.cpp 1.0.19
 
 // --- Version history ----------------------------------------------------
+// v1.0.19: The slideshow's background color and its four fit modes
 // v1.0.18: The slideshow: Space starts, pauses and resumes it, its page, transitions, texts and details
 // v1.0.17: Whether the strip under the picture shows
 // v1.0.16: The folder view's shape and columns, and the Thumbnails page
@@ -900,6 +901,17 @@ SlideshowSettings Settings::slideshow() const
                                                 read.transitionMilliseconds);
     read.startInFullScreen = aYesOrNo(value(aSlideshowKey("start_in_full_screen")), read.startInFullScreen);
     read.keepTheScreenAwake = aYesOrNo(value(aSlideshowKey("keep_the_screen_awake")), read.keepTheScreenAwake);
+    FitMode mode = read.fit.mode;
+    if (fitModeFromName(value(aSlideshowKey("fit_mode")).toString(), &mode))
+        read.fit.mode = mode;
+    read.fit.maxZoom = aNumberWithin(value(aSlideshowKey("max_zoom")), 0, SlideFit::kMostZoom, read.fit.maxZoom);
+    read.fit.maxStretch =
+        aNumberWithin(value(aSlideshowKey("max_stretch")), 0, SlideFit::kMostStretch, read.fit.maxStretch);
+    read.fit.maxGap = aNumberWithin(value(aSlideshowKey("max_gap")), 0, SlideFit::kMostGap, read.fit.maxGap);
+    read.fit.anchor = aNumberWithin(value(aSlideshowKey("anchor")), 0, 100, read.fit.anchor);
+    const QColor background = QColor::fromString(value(aSlideshowKey("background")).toString());
+    if (background.isValid())
+        read.fit.background = background;
 
     TextLook *const looks[] = {&read.countdown, &read.fileName, &read.details};
     for (int which = 0; which < 3; ++which) {
@@ -937,6 +949,12 @@ void Settings::setSlideshow(const SlideshowSettings &slideshow)
                  SlideshowSettings::kLongestTransition));
     write(aSlideshowKey("start_in_full_screen"), slideshow.startInFullScreen);
     write(aSlideshowKey("keep_the_screen_awake"), slideshow.keepTheScreenAwake);
+    write(aSlideshowKey("fit_mode"), nameOfFitMode(slideshow.fit.mode));
+    write(aSlideshowKey("max_zoom"), qBound(0, slideshow.fit.maxZoom, int(SlideFit::kMostZoom)));
+    write(aSlideshowKey("max_stretch"), qBound(0, slideshow.fit.maxStretch, int(SlideFit::kMostStretch)));
+    write(aSlideshowKey("max_gap"), qBound(0, slideshow.fit.maxGap, int(SlideFit::kMostGap)));
+    write(aSlideshowKey("anchor"), qBound(0, slideshow.fit.anchor, 100));
+    write(aSlideshowKey("background"), slideshow.fit.background.name(QColor::HexRgb));
 
     const TextLook *const looks[] = {&slideshow.countdown, &slideshow.fileName, &slideshow.details};
     for (int which = 0; which < 3; ++which) {

@@ -17,12 +17,13 @@
 
 cmake_minimum_required(VERSION 3.21)
 
-project(chrono-viewer VERSION 1.1.51 LANGUAGES CXX)
+project(chrono-viewer VERSION 1.1.52 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 1.1.51
+# CMakeLists.txt 1.1.52
 
 # --- Version history ----------------------------------------------------
+# v1.1.52: The slideshow's background color and its four fit modes
 # v1.1.51: The largest font size is 144 points
 # v1.1.50: Paused, a pause mark stands over the picture, and no words are said
 # v1.1.49: Space in Thumbnails with nothing selected starts at the first picture
@@ -219,6 +220,7 @@ set(CHRONO_VIEWER_SOURCES
     src/image_limits.cpp
     src/image_loader.cpp
     src/image_view.cpp
+    src/slide_fit.cpp
     src/jpeg_turn.cpp
     src/languages.cpp
     src/main_window.cpp

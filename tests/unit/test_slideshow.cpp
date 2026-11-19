@@ -18,6 +18,9 @@
 #include "slideshow.h"
 #include "slideshow_layers.h"
 #include "slideshow_settings.h"
+#include "slide_fit.h"
+
+#include <cmath>
 
 #include <QImage>
 #include <QPainter>
@@ -25,9 +28,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_slideshow.cpp 1.0.1
+// test_slideshow.cpp 1.0.2
 
 // --- Version history ----------------------------------------------------
+// v1.0.2: The slideshow's background color and its four fit modes
 // v1.0.1: Paused, a pause mark stands over the picture, and no words are said
 // v1.0.0: Initial release
 
@@ -70,6 +74,9 @@ private slots:
     void the_texts_stand_above_the_strip();
     void the_screen_is_held_awake_and_let_go();
     void the_pause_mark_stands_centred_at_two_thirds_while_paused();
+    void cover_contain_and_fill_stand_as_the_card_has_them();
+    void intelligent_splits_zoom_and_stretch_evenly_where_it_can();
+    void intelligent_falls_back_to_contain_where_a_bar_would_stay();
 };
 
 void TestSlideshow::initTestCase()
@@ -313,6 +320,83 @@ void TestSlideshow::the_pause_mark_stands_centred_at_two_thirds_while_paused()
 
     texts.setPaused(false);
     QVERIFY(texts.whereThePauseMarkStands().isNull());
+}
+
+namespace {
+
+bool near(const QRectF &got, const QRectF &expected)
+{
+    return qAbs(got.left() - expected.left()) < 0.01 && qAbs(got.top() - expected.top()) < 0.01
+           && qAbs(got.width() - expected.width()) < 0.01 && qAbs(got.height() - expected.height()) < 0.01;
+}
+
+SlideFit aFit(FitMode mode)
+{
+    SlideFit fit;
+    fit.mode = mode;
+    return fit;
+}
+
+} // namespace
+
+void TestSlideshow::cover_contain_and_fill_stand_as_the_card_has_them()
+{
+    // A square picture on a screen of 1600 by 900 (10.7.9).
+    const QSizeF screen(1600, 900);
+    const QSizeF square(1000, 1000);
+    QVERIFY(near(whereTheSlideStands(square, screen, aFit(FitMode::Contain)), QRectF(350, 0, 900, 900)));
+    QVERIFY(near(whereTheSlideStands(square, screen, aFit(FitMode::Cover)), QRectF(0, -350, 1600, 1600)));
+    QVERIFY(near(whereTheSlideStands(square, screen, aFit(FitMode::Fill)), QRectF(0, 0, 1600, 900)));
+    QVERIFY(whereTheSlideStands(QSizeF(), screen, aFit(FitMode::Contain)).isNull());
+    QVERIFY(whereTheSlideStands(square, QSizeF(), aFit(FitMode::Cover)).isNull());
+}
+
+void TestSlideshow::intelligent_splits_zoom_and_stretch_evenly_where_it_can()
+{
+    const QSizeF screen(1600, 900);
+    const SlideFit intelligent = aFit(FitMode::Intelligent);
+
+    // 4:3 on 16:9: the shapes are 4/3 apart, and the even split, 1.1547 for
+    // each, is within the 20% stretch. Contained, it is 1200 by 900; zoomed,
+    // 1385.6 by 1039.2; the width, its short side, stretched to 1600. The
+    // anchor at 33% puts the crop 0.33 × (900 − 1039.23) from the top.
+    const double even = std::sqrt(4.0 / 3.0);
+    QVERIFY(near(whereTheSlideStands(QSizeF(1200, 900), screen, intelligent),
+                 QRectF(0, 0.33 * (900 - 900 * even), 1600, 900 * even)));
+
+    // Shapes that already match are simply contained.
+    QVERIFY(near(whereTheSlideStands(QSizeF(1920, 1080), screen, intelligent), QRectF(0, 0, 1600, 900)));
+
+    // Anchored in the middle, the crop is shared evenly.
+    SlideFit middle = intelligent;
+    middle.anchor = 50;
+    const QRectF centred = whereTheSlideStands(QSizeF(1200, 900), screen, middle);
+    QVERIFY(qAbs(centred.center().y() - 450) < 0.01);
+}
+
+void TestSlideshow::intelligent_falls_back_to_contain_where_a_bar_would_stay()
+{
+    // A portrait picture on a landscape screen is 3.16 apart: stretched to
+    // its 20% and zoomed to its 40%, it is still 47% short, and with no gap
+    // allowed it is contained.
+    const QSizeF screen(1600, 900);
+    const QSizeF portrait(900, 1600);
+    QVERIFY(near(whereTheSlideStands(portrait, screen, aFit(FitMode::Intelligent)),
+                 QRectF((1600 - 506.25) / 2, 0, 506.25, 900)));
+
+    // With half of it allowed to stay a bar, it is zoomed by 1.4 and its
+    // width stretched by 1.2: 850.5 by 1260, anchored at 33%.
+    SlideFit allowing = aFit(FitMode::Intelligent);
+    allowing.maxGap = 50;
+    QVERIFY(near(whereTheSlideStands(portrait, screen, allowing),
+                 QRectF((1600 - 850.5) / 2, 0.33 * (900 - 1260), 850.5, 1260)));
+
+    // With no stretch allowed at all, the zoom does it alone where it can.
+    SlideFit zoomAlone = aFit(FitMode::Intelligent);
+    zoomAlone.maxStretch = 0;
+    const QRectF zoomed = whereTheSlideStands(QSizeF(1200, 900), screen, zoomAlone);
+    QVERIFY(qAbs(zoomed.width() / zoomed.height() - 1200.0 / 900.0) < 0.001);
+    QVERIFY(qAbs(zoomed.width() - 1600) < 0.01);
 }
 
 QTEST_MAIN(TestSlideshow)

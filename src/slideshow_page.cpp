@@ -33,9 +33,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// slideshow_page.cpp 1.0.0
+// slideshow_page.cpp 1.0.1
 
 // --- Version history ----------------------------------------------------
+// v1.0.1: The slideshow's background color and its four fit modes
 // v1.0.0: Initial release
 
 namespace {
@@ -238,7 +239,41 @@ SlideshowPage::SlideshowPage(QWidget *parent)
                                SlideshowSettings::kLongestTransition / 1000.0);
     m_transitionTime->setSuffix(QStringLiteral(" s"));
     rows->addRow(aRowCalled(this, QT_TR_NOOP("Transition time")), onItsOwn(m_transitionTime));
+
+    // **The color around the picture, and how the picture fills the screen**
+    // (10.7.9): the four modes of the owner's slideshow card, and the four
+    // numbers of Intelligent, live only while Intelligent is chosen.
+    m_background = new QPushButton(this);
+    m_background->setObjectName(QStringLiteral("the_background"));
+    connect(m_background, &QPushButton::clicked, this, &SlideshowPage::pickTheBackground);
+    rows->addRow(aRowCalled(this, QT_TR_NOOP("Background color")), onItsOwn(m_background));
+
+    m_fitMode = new QComboBox(this);
+    m_fitMode->setObjectName(QStringLiteral("the_fit_mode"));
+    anItem(m_fitMode, QT_TR_NOOP("Cover"), int(FitMode::Cover));
+    anItem(m_fitMode, QT_TR_NOOP("Contain"), int(FitMode::Contain));
+    anItem(m_fitMode, QT_TR_NOOP("Fill"), int(FitMode::Fill));
+    anItem(m_fitMode, QT_TR_NOOP("Intelligent"), int(FitMode::Intelligent));
+    connect(m_fitMode, &QComboBox::currentIndexChanged, this, &SlideshowPage::greyWhatIntelligentAloneUses);
+    rows->addRow(aRowCalled(this, QT_TR_NOOP("Fit mode")), onItsOwn(m_fitMode));
+
+    const auto aPercentage = [this](const char *name, int most) {
+        auto *field = new QSpinBox(this);
+        field->setObjectName(QLatin1String(name));
+        field->setRange(0, most);
+        field->setSuffix(QStringLiteral(" %"));
+        return field;
+    };
+    m_maxZoom = aPercentage("the_largest_zoom", SlideFit::kMostZoom);
+    m_maxStretch = aPercentage("the_largest_stretch", SlideFit::kMostStretch);
+    m_maxGap = aPercentage("the_largest_gap", SlideFit::kMostGap);
+    m_anchor = aPercentage("the_crop_anchor", 100);
+    rows->addRow(aRowCalled(this, QT_TR_NOOP("Largest zoom")), onItsOwn(m_maxZoom));
+    rows->addRow(aRowCalled(this, QT_TR_NOOP("Largest stretch")), onItsOwn(m_maxStretch));
+    rows->addRow(aRowCalled(this, QT_TR_NOOP("Largest gap left")), onItsOwn(m_maxGap));
+    rows->addRow(aRowCalled(this, QT_TR_NOOP("Crop anchor from the top")), onItsOwn(m_anchor));
     oneUnderTheOther->addLayout(rows);
+    showTheBackground();
 
     m_loop = new QCheckBox(this);
     m_loop->setObjectName(QStringLiteral("loop_the_slideshow"));
@@ -270,6 +305,13 @@ void SlideshowPage::showTheSettings(const SlideshowSettings &settings)
     m_transitionTime->setValue(settings.transitionMilliseconds / 1000.0);
     m_fullScreen->setChecked(settings.startInFullScreen);
     m_keepAwake->setChecked(settings.keepTheScreenAwake);
+    setTheBackground(settings.fit.background);
+    choose(m_fitMode, int(settings.fit.mode));
+    m_maxZoom->setValue(settings.fit.maxZoom);
+    m_maxStretch->setValue(settings.fit.maxStretch);
+    m_maxGap->setValue(settings.fit.maxGap);
+    m_anchor->setValue(settings.fit.anchor);
+    greyWhatIntelligentAloneUses();
     m_countdown->showTheLook(settings.countdown);
     m_fileName->showTheLook(settings.fileName);
     m_details->showTheLook(settings.details);
@@ -284,6 +326,12 @@ SlideshowSettings SlideshowPage::theSettingsNow() const
     now.transitionMilliseconds = qRound(m_transitionTime->value() * 1000.0);
     now.startInFullScreen = m_fullScreen->isChecked();
     now.keepTheScreenAwake = m_keepAwake->isChecked();
+    now.fit.background = m_backgroundChosen;
+    now.fit.mode = FitMode(m_fitMode->currentData().toInt());
+    now.fit.maxZoom = m_maxZoom->value();
+    now.fit.maxStretch = m_maxStretch->value();
+    now.fit.maxGap = m_maxGap->value();
+    now.fit.anchor = m_anchor->value();
     now.countdown = m_countdown->theLookNow();
     now.fileName = m_fileName->theLookNow();
     now.details = m_details->theLookNow();
@@ -293,4 +341,34 @@ SlideshowSettings SlideshowPage::theSettingsNow() const
 void SlideshowPage::putEverythingBack()
 {
     showTheSettings(SlideshowSettings());
+}
+
+void SlideshowPage::setTheBackground(const QColor &colour)
+{
+    if (!colour.isValid())
+        return;
+    m_backgroundChosen = colour;
+    showTheBackground();
+}
+
+void SlideshowPage::pickTheBackground()
+{
+    setTheBackground(QColorDialog::getColor(m_backgroundChosen, this, QString(), QColorDialog::DontUseNativeDialog));
+}
+
+void SlideshowPage::showTheBackground()
+{
+    const int high = fontMetrics().height();
+    QPixmap swatch(high * 3, high);
+    swatch.fill(m_backgroundChosen);
+    m_background->setIconSize(swatch.size());
+    m_background->setIcon(QIcon(swatch));
+}
+
+void SlideshowPage::greyWhatIntelligentAloneUses()
+{
+    // **Live only while Intelligent is chosen**, by the owner's word.
+    const bool intelligent = FitMode(m_fitMode->currentData().toInt()) == FitMode::Intelligent;
+    for (QSpinBox *field : {m_maxZoom, m_maxStretch, m_maxGap, m_anchor})
+        field->setEnabled(intelligent);
 }

@@ -2,6 +2,10 @@
 
 ## Now
 
+**Version 1.1.52** (`decisions/D-033.md` 12): **the slideshow's background color, and how the picture fills the
+screen** — Cover, Contain, Fill and Intelligent, the four modes of the owner's slideshow card, with Intelligent's
+four numbers on the page, live only while it is chosen. `REQUIREMENTS.md` 10.7.9 and 13.4.1.
+
 **Version 1.1.51**: the texts of the slideshow go up to **144 points**, by the owner's word (was 96).
 
 **Version 1.1.50** (`decisions/D-033.md` 10): **a paused slideshow shows a pause mark** — a see-through white circle

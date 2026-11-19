@@ -23,9 +23,10 @@
 #include <utility>
 
 // --- Version ------------------------------------------------------------
-// slideshow_settings.cpp 1.0.0
+// slideshow_settings.cpp 1.0.1
 
 // --- Version history ----------------------------------------------------
+// v1.0.1: The slideshow's background color and its four fit modes
 // v1.0.0: Initial release
 
 namespace {
@@ -54,7 +55,34 @@ constexpr std::array<std::pair<Transition, const char *>, 12> kTransitions{{
     {Transition::Blinds, "blinds"},
 }};
 
+constexpr std::array<std::pair<FitMode, const char *>, 4> kFitModes{{
+    {FitMode::Cover, "cover"},
+    {FitMode::Contain, "contain"},
+    {FitMode::Fill, "fill"},
+    {FitMode::Intelligent, "intelligent"},
+}};
+
 } // namespace
+
+QString nameOfFitMode(FitMode mode)
+{
+    for (const auto &one : kFitModes) {
+        if (one.first == mode)
+            return QLatin1String(one.second);
+    }
+    return QString();
+}
+
+bool fitModeFromName(const QString &name, FitMode *mode)
+{
+    for (const auto &one : kFitModes) {
+        if (name == QLatin1String(one.second)) {
+            *mode = one.first;
+            return true;
+        }
+    }
+    return false;
+}
 
 const QList<Transition> &everyTransition()
 {

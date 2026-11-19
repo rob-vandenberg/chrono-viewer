@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# tests/unit/CMakeLists.txt 1.0.19
+# tests/unit/CMakeLists.txt 1.0.20
 
 # --- Version history ----------------------------------------------------
+# v1.0.20: The slideshow's background color and its four fit modes
 # v1.0.19: The slideshow: Space starts, pauses and resumes it, its page, transitions, texts and details
 # v1.0.18: The grid of the three icon views, rows of their own height
 # v1.0.17: The strip under the picture (9.10)
@@ -188,6 +189,7 @@ chrono_viewer_test(test_edge_bands ${CMAKE_SOURCE_DIR}/src/edge_bands.cpp)
 
 chrono_viewer_test(test_image_view
     ${CMAKE_SOURCE_DIR}/src/image_view.cpp
+    ${CMAKE_SOURCE_DIR}/src/slide_fit.cpp
     ${CMAKE_SOURCE_DIR}/src/edge_bands.cpp
     ${CMAKE_SOURCE_DIR}/src/view_scale.cpp
 )
@@ -289,6 +291,7 @@ chrono_viewer_test(test_main_window
     ${CMAKE_SOURCE_DIR}/src/folder_order.cpp
     ${CMAKE_SOURCE_DIR}/src/picture_store.cpp
     ${CMAKE_SOURCE_DIR}/src/image_view.cpp
+    ${CMAKE_SOURCE_DIR}/src/slide_fit.cpp
     ${CMAKE_SOURCE_DIR}/src/image_loader.cpp
     ${CMAKE_SOURCE_DIR}/src/image_limits.cpp
     ${CMAKE_SOURCE_DIR}/src/display_text.cpp
@@ -364,6 +367,7 @@ chrono_viewer_test(test_every_string_translatable
     ${CMAKE_SOURCE_DIR}/src/folder_order.cpp
     ${CMAKE_SOURCE_DIR}/src/picture_store.cpp
     ${CMAKE_SOURCE_DIR}/src/image_view.cpp
+    ${CMAKE_SOURCE_DIR}/src/slide_fit.cpp
     ${CMAKE_SOURCE_DIR}/src/image_loader.cpp
     ${CMAKE_SOURCE_DIR}/src/image_limits.cpp
     ${CMAKE_SOURCE_DIR}/src/display_text.cpp
@@ -410,6 +414,7 @@ chrono_viewer_test(test_picture_details ${CMAKE_SOURCE_DIR}/src/picture_details.
 
 chrono_viewer_test(test_slideshow
     ${CMAKE_SOURCE_DIR}/src/slideshow.cpp
+    ${CMAKE_SOURCE_DIR}/src/slide_fit.cpp
     ${CMAKE_SOURCE_DIR}/src/slideshow_layers.cpp
     ${CMAKE_SOURCE_DIR}/src/slideshow_settings.cpp
 )

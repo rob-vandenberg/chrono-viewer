@@ -94,9 +94,10 @@
 #include <QWindow>
 
 // --- Version ------------------------------------------------------------
-// main_window.cpp 1.0.37
+// main_window.cpp 1.0.38
 
 // --- Version history ----------------------------------------------------
+// v1.0.38: The slideshow's background color and its four fit modes
 // v1.0.37: Paused, a pause mark stands over the picture, and no words are said
 // v1.0.36: Space in Thumbnails with nothing selected starts at the first picture
 // v1.0.35: The slideshow: Space starts, pauses and resumes it, its page, transitions, texts and details
@@ -3787,6 +3788,7 @@ void MainWindow::applyTheSettingsAgain()
     if (theSlideshowIsOn()) {
         m_slideshowSettings = m_settings.slideshow();
         m_slideshow->setMillisecondsPerSlide(m_slideshowSettings.seconds * 1000);
+        m_view->setTheSlideFit(m_slideshowSettings.fit);
         m_slideshowTexts->setTheLooks(m_slideshowSettings);
         showTheSlideshowTexts();
         if (m_slideshowSettings.keepTheScreenAwake)
@@ -4514,6 +4516,10 @@ void MainWindow::startTheSlideshowHere()
     if (m_slideshowSettings.keepTheScreenAwake)
         m_keepAwake->hold();
 
+    // **The picture fills the screen as the page says, on its background
+    // color** (10.7.9).
+    m_view->setTheSlideFit(m_slideshowSettings.fit);
+
     m_slideshow->start(m_slideshowSettings.seconds * 1000);
 
     // A picture still on its way has its time from when it arrives.
@@ -4536,6 +4542,7 @@ void MainWindow::stopTheSlideshow()
     m_slideshow->stop();
     m_keepAwake->letGo();
     m_transition->stop();
+    m_view->clearTheSlideFit();
     m_slideshowTexts->setPaused(false);
     m_slideshowTexts->hide();
     m_theSlideshowAskedForIt = false;

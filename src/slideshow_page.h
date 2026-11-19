@@ -23,9 +23,10 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// slideshow_page.h 1.0.0
+// slideshow_page.h 1.0.1
 
 // --- Version history ----------------------------------------------------
+// v1.0.1: The slideshow's background color and its four fit modes
 // v1.0.0: Initial release
 
 class QCheckBox;
@@ -79,13 +80,28 @@ public:
     // What 13.4.1 says each one starts as.
     void putEverythingBack();
 
+    // The background color chosen, as the picker would give it: a test sets
+    // it here without opening the picker.
+    void setTheBackground(const QColor &colour);
+
 private:
+    void pickTheBackground();
+    void showTheBackground();
+    void greyWhatIntelligentAloneUses();
+
     QSpinBox *m_seconds = nullptr;
     QCheckBox *m_loop = nullptr;
     QComboBox *m_transition = nullptr;
     QDoubleSpinBox *m_transitionTime = nullptr;
     QCheckBox *m_fullScreen = nullptr;
     QCheckBox *m_keepAwake = nullptr;
+    QPushButton *m_background = nullptr;
+    QColor m_backgroundChosen = Qt::black;
+    QComboBox *m_fitMode = nullptr;
+    QSpinBox *m_maxZoom = nullptr;
+    QSpinBox *m_maxStretch = nullptr;
+    QSpinBox *m_maxGap = nullptr;
+    QSpinBox *m_anchor = nullptr;
     TextLookBox *m_countdown = nullptr;
     TextLookBox *m_fileName = nullptr;
     TextLookBox *m_details = nullptr;

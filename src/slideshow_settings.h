@@ -17,14 +17,17 @@
 
 #pragma once
 
+#include "slide_fit.h"
+
 #include <QColor>
 #include <QList>
 #include <QString>
 
 // --- Version ------------------------------------------------------------
-// slideshow_settings.h 1.0.1
+// slideshow_settings.h 1.0.2
 
 // --- Version history ----------------------------------------------------
+// v1.0.2: The slideshow's background color and its four fit modes
 // v1.0.1: The largest font size is 144 points
 // v1.0.0: Initial release
 
@@ -95,6 +98,10 @@ struct SlideshowSettings
     bool startInFullScreen = true;
     bool keepTheScreenAwake = true;
 
+    // **How the picture fills the screen, and the color around it**
+    // (10.7.9), by the owner's word of 19 November 2026.
+    SlideFit fit;
+
     TextLook countdown = theLookToBeginWith(Corner::TopRight);
     TextLook fileName = theLookToBeginWith(Corner::BottomLeft);
     TextLook details = theLookToBeginWith(Corner::BottomRight);
@@ -119,3 +126,5 @@ QString nameOfCorner(Corner corner);
 bool cornerFromName(const QString &name, Corner *corner);
 QString nameOfTransition(Transition transition);
 bool transitionFromName(const QString &name, Transition *transition);
+QString nameOfFitMode(FitMode mode);
+bool fitModeFromName(const QString &name, FitMode *mode);

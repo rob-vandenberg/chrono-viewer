@@ -29,9 +29,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_settings.cpp 1.0.18
+// test_settings.cpp 1.0.19
 
 // --- Version history ----------------------------------------------------
+// v1.0.19: The slideshow's background color and its four fit modes
 // v1.0.18: The slideshow: Space starts, pauses and resumes it, its page, transitions, texts and details
 // v1.0.17: Large icons first again; the pickers open in Details, then as left; the settings row says Thumbnails
 // v1.0.16: Play video on Ctrl+Enter, Enter opens in Thumbnails, Thumbnails in the menu, Details first
@@ -1361,6 +1362,12 @@ void TestSettings::the_slideshow_page_starts_as_13_4_1_says_and_is_remembered()
     QCOMPARE(first.fileName.colour, QColor(Qt::white));
     QCOMPARE(first.fileName.pointSize, 16);
     QVERIFY(first.fileName.shadow && !first.fileName.outline);
+    QCOMPARE(first.fit.mode, FitMode::Contain);
+    QCOMPARE(first.fit.background, QColor(Qt::black));
+    QCOMPARE(first.fit.maxZoom, 40);
+    QCOMPARE(first.fit.maxStretch, 20);
+    QCOMPARE(first.fit.maxGap, 0);
+    QCOMPARE(first.fit.anchor, 33);
 
     SlideshowSettings chosen;
     chosen.seconds = 42;
@@ -1377,6 +1384,12 @@ void TestSettings::the_slideshow_page_starts_as_13_4_1_says_and_is_remembered()
     chosen.details.weight = QFont::Bold;
     chosen.details.shadow = false;
     chosen.details.outline = true;
+    chosen.fit.mode = FitMode::Intelligent;
+    chosen.fit.maxZoom = 75;
+    chosen.fit.maxStretch = 5;
+    chosen.fit.maxGap = 12;
+    chosen.fit.anchor = 50;
+    chosen.fit.background = QColor(0x20, 0x30, 0x40);
     settings.setSlideshow(chosen);
     Settings again;
     QVERIFY(again.slideshow() == chosen);
@@ -1396,6 +1409,11 @@ void TestSettings::a_slideshow_setting_no_page_offers_falls_back()
         file.setValue(QStringLiteral("slideshow/countdown/size"), 500);
         file.setValue(QStringLiteral("slideshow/countdown/weight"), 123);
         file.setValue(QStringLiteral("slideshow/loop"), QStringLiteral("perhaps"));
+        file.setValue(QStringLiteral("slideshow/fit_mode"), QStringLiteral("stretchy"));
+        file.setValue(QStringLiteral("slideshow/max_zoom"), 500);
+        file.setValue(QStringLiteral("slideshow/max_gap"), 51);
+        file.setValue(QStringLiteral("slideshow/anchor"), -1);
+        file.setValue(QStringLiteral("slideshow/background"), QStringLiteral("nope"));
     }
     Settings settings;
     const SlideshowSettings read = settings.slideshow();

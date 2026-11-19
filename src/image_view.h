@@ -18,6 +18,7 @@
 #pragma once
 
 #include "edge_bands.h"
+#include "slide_fit.h"
 #include "view_scale.h"
 
 #include <QImage>
@@ -28,9 +29,10 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// image_view.h 1.0.10
+// image_view.h 1.0.11
 
 // --- Version history ----------------------------------------------------
+// v1.0.11: The slideshow's background color and its four fit modes
 // v1.0.10: The bands stop above what lies over the bottom of the picture: the strip in full screen
 // v1.0.9: The fade is measured by the clock, not counted in steps
 // v1.0.8: The fade is a third of a second, and the pointer can be told it moved from outside
@@ -166,6 +168,15 @@ public:
     // goes with the pointer and comes back with it.
     void setFullScreen(bool on);
     bool fullScreenNow() const;
+
+    // **The slideshow's own way of filling the screen** (10.7.9): while it is
+    // set, the picture stands as the fit mode says, on its background color,
+    // until the person zooms, pans or turns it by hand; Reset and the next
+    // picture put it back to the fit.
+    void setTheSlideFit(const SlideFit &fit);
+    void clearTheSlideFit();
+    bool theSlideFitHolds() const;
+    QRectF whereThePictureStandsNow() const;
     bool thePointerIsHidden() const;
 
     // The point of the picture under a point of this widget, in the pixels
@@ -276,6 +287,13 @@ private:
     bool m_panning = false;
     Side m_waitingClick = Side::None;
     QTimer *m_waiting = nullptr;
+
+    // The slideshow's fit: whether it is set, and whether it still holds for
+    // the picture on the screen.
+    void leaveTheSlideFit();
+    bool m_slideFitIsSet = false;
+    bool m_slideFitHolds = false;
+    SlideFit m_slideFit;
 
     // Full screen, and the pointer that hides itself there (10.2, 10.4).
     bool m_fullScreen = false;
