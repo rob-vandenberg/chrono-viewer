@@ -17,12 +17,13 @@
 
 cmake_minimum_required(VERSION 3.21)
 
-project(chrono-viewer VERSION 1.1.58 LANGUAGES CXX)
+project(chrono-viewer VERSION 1.1.59 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 1.1.58
+# CMakeLists.txt 1.1.59
 
 # --- Version history ----------------------------------------------------
+# v1.1.59: Escape on the first line, greyed, in the owner's words
 # v1.1.58: Full screen toggle, Thumbnails, Thumbnail strip, Slideshow start/pause, Slideshow stop, in that order
 # v1.1.57: Escape is fixed and backs out; Full screen toggle, Slideshow start/pause and Slideshow stop
 # v1.1.56: Several keys of one action stand one under the other

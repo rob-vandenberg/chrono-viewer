@@ -2,6 +2,9 @@
 
 ## Now
 
+**Version 1.1.59**: on the Keyboard shortcuts page, Escape stands on the first line, greyed: "Back, stop slideshow,
+close thumbnails, exit full screen", by the owner's word.
+
 **Version 1.1.58**: on the Keyboard shortcuts page the order is Full screen toggle, Thumbnails, Thumbnail strip,
 Slideshow start/pause, Slideshow stop, by the owner's word.
 

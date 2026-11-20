@@ -28,9 +28,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// shortcuts_page.cpp 1.0.7
+// shortcuts_page.cpp 1.0.8
 
 // --- Version history ----------------------------------------------------
+// v1.0.8: Escape on the first line, greyed, in the owner's words
 // v1.0.7: Escape is fixed and backs out; Full screen toggle, Slideshow start/pause and Slideshow stop
 // v1.0.6: Several keys of one action stand one under the other
 // v1.0.5: The rows are said again in the language just chosen
@@ -179,8 +180,22 @@ void ShortcutsPage::takeTheWordsOfActions(const QHash<QString, QString> &theWord
 
 void ShortcutsPage::buildTheRows()
 {
+    // **Escape stands on the first line, greyed, fixed** (10.1.1), by the
+    // owner's word of 20 November 2026: what it does, and no way to change
+    // it or take it off.
+    auto *escapeSays = new QLabel(tr("Back, stop slideshow, close thumbnails, exit full screen"), this);
+    escapeSays->setObjectName(QStringLiteral("what_escape_does"));
+    escapeSays->setTextFormat(Qt::PlainText);
+    escapeSays->setWordWrap(true);
+    escapeSays->setEnabled(false);
+    m_rows->addWidget(escapeSays, 0, 0, Qt::AlignTop);
+    auto *escapeKey = new QLabel(QKeySequence(Qt::Key_Escape).toString(QKeySequence::NativeText), this);
+    escapeKey->setObjectName(QStringLiteral("the_escape_key"));
+    escapeKey->setTextFormat(Qt::PlainText);
+    escapeKey->setEnabled(false);
+    m_rows->addWidget(escapeKey, 0, 1, Qt::AlignTop);
 
-    int row = 0;
+    int row = 1;
     for (const KeysOfAnAction &one : m_keys) {
         const QString words = m_words.value(one.action);
         if (words.isEmpty())
@@ -215,18 +230,6 @@ void ShortcutsPage::buildTheRows()
         showTheKeysOf(one.action);
         ++row;
     }
-
-    // **Escape stands on a line of its own, fixed** (10.1.1): what it does,
-    // and no way to change it or take it off.
-    auto *escapeSays = new QLabel(tr("Back out: stop the slideshow, close Thumbnails, leave full screen"), this);
-    escapeSays->setObjectName(QStringLiteral("what_escape_does"));
-    escapeSays->setTextFormat(Qt::PlainText);
-    escapeSays->setWordWrap(true);
-    m_rows->addWidget(escapeSays, row, 0, Qt::AlignTop);
-    auto *escapeKey = new QLabel(QKeySequence(Qt::Key_Escape).toString(QKeySequence::NativeText), this);
-    escapeKey->setObjectName(QStringLiteral("the_escape_key"));
-    escapeKey->setTextFormat(Qt::PlainText);
-    m_rows->addWidget(escapeKey, row, 1, Qt::AlignTop);
 }
 
 void ShortcutsPage::showTheKeysOf(const QString &action)

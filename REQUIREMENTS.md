@@ -2014,8 +2014,8 @@ action's first line, by the owner's word of 19 November 2026.
 
 13.5.5.2 A key already taken is answered as 11.1.2 says, and an action may be left with no keys at all (11.1.3).
 
-13.5.5.2.1 **Escape stands on a line of its own**, after every action: what it does, and the key, with no cross
-and no [ + ]. It cannot be set (10.1.1); pressed in the box that waits for a new key, it cancels the box.
+13.5.5.2.1 **Escape stands on the first line, greyed**, before every action: "Back, stop slideshow, close
+thumbnails, exit full screen" and the key, with no cross and no [ + ]. It cannot be set (10.1.1); pressed in the box that waits for a new key, it cancels the box.
 
 13.5.5.3 **Restore defaults on this page puts every key back** to what chapter 11 lists, and says that it did
 (13.7).
