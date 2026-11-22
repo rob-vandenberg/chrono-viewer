@@ -2,6 +2,12 @@
 
 ## Now
 
+**Version 1.1.66**: **UI scaling works like a photocopier**, live, without a restart: every control is sized,
+placed, hit-tested and drawn by Fusion at its 100% size into a painter laid exactly over it, so it keeps its shape —
+buttons, dropdowns and their arrows, number boxes, sliders and scroll bars; the words in it are drawn in its own
+font; tick boxes, round buttons, group boxes, list rows and menus are drawn at their scaled size directly.
+`REQUIREMENTS.md` 6.9.2.
+
 **Version 1.1.65**: **the settings window fits at 50%**, checked on the real screen. A row of the page list is no
 longer scaled twice; every control is told the style's sizes changed after a change of scale; Qt's 14-pixel least
 line height in dropdowns and fields scales; only the height of the room around a control's contents scales; the

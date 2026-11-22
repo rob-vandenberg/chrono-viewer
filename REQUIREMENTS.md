@@ -634,7 +634,10 @@ thumbnails, **the thumbnails in the strip and in the folder view**, and the rows
 dialogs the system itself draws — Open picture, Open folder, Browse — are the system's and are drawn at its size,
 not ours. **Everything scales, not only the words**, by the owner's word of 22 November 2026: the circles and boxes
 of radio buttons and tick boxes, the padding of buttons, dropdowns and number boxes, the slider, the scroll bars,
-and the spacing and margins between controls, so that **whatever fits at 100% fits at every scale**. The title bar
+and the spacing and margins between controls, so that **whatever fits at 100% fits at every scale**. **It scales
+like a photocopier set to that percentage**, by the owner's word of 22 November 2026: every control keeps its shape,
+as wide as it is tall in the same measure, the arrow of a dropdown and the buttons of a number box included, and it
+takes effect at once, without a restart. The title bar
 and border of a window are the desktop's and do not scale; the first size of the settings window (13.1.4) scales
 the inside of the window alone.
 

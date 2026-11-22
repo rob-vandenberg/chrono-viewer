@@ -19,9 +19,10 @@
 #pragma once
 
 // --- Version ------------------------------------------------------------
-// scaled_style.h 1.0.0
+// scaled_style.h 1.0.1
 
 // --- Version history ----------------------------------------------------
+// v1.0.1: Drawn like a copier: parts, hit tests and drawing at 100% into a scaled painter
 // v1.0.0: Initial release
 
 #include <QProxyStyle>
@@ -46,6 +47,20 @@ public:
                       const QWidget *widget = nullptr) const override;
     QSize sizeFromContents(ContentsType type, const QStyleOption *option, const QSize &contents,
                            const QWidget *widget) const override;
+    QRect subControlRect(ComplexControl control, const QStyleOptionComplex *option, SubControl part,
+                         const QWidget *widget = nullptr) const override;
+    QRect subElementRect(SubElement element, const QStyleOption *option,
+                         const QWidget *widget = nullptr) const override;
+    SubControl hitTestComplexControl(ComplexControl control, const QStyleOptionComplex *option,
+                                     const QPoint &position, const QWidget *widget = nullptr) const override;
+    void drawPrimitive(PrimitiveElement element, const QStyleOption *option, QPainter *painter,
+                       const QWidget *widget = nullptr) const override;
+    void drawControl(ControlElement element, const QStyleOption *option, QPainter *painter,
+                     const QWidget *widget = nullptr) const override;
+    void drawComplexControl(ComplexControl control, const QStyleOptionComplex *option, QPainter *painter,
+                            const QWidget *widget = nullptr) const override;
+    void drawItemText(QPainter *painter, const QRect &rect, int alignment, const QPalette &palette, bool enabled,
+                      const QString &text, QPalette::ColorRole textRole = QPalette::NoRole) const override;
 };
 
 // A size of the style at 100%, as large as the scale in use draws it: never

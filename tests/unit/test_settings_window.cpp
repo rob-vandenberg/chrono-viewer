@@ -31,7 +31,9 @@
 #include <QCheckBox>
 #include <QGridLayout>
 #include <QGroupBox>
+#include <QDialogButtonBox>
 #include <QHBoxLayout>
+#include <QStyleOption>
 #include <QStyleFactory>
 #include <QVBoxLayout>
 #include <QComboBox>
@@ -1567,6 +1569,8 @@ private slots:
             int words = -1;
             int listWidth = -1;
             int widestName = -1;
+            QSize ok;
+            int arrow = -1;
         };
         auto measure = [] {
             Settings settings;
@@ -1577,8 +1581,17 @@ private slots:
             Measured m;
             if (auto *page = window.findChild<QWidget *>(QStringLiteral("the_general_page")))
                 m.page = page->sizeHint().height();
-            if (auto *box = window.findChild<QComboBox *>(QStringLiteral("the_language")))
+            if (auto *box = window.findChild<QComboBox *>(QStringLiteral("the_language"))) {
                 m.dropdown = box->minimumSizeHint().height();
+                QStyleOptionComboBox option;
+                option.initFrom(box);
+                option.rect = QRect(QPoint(0, 0), box->minimumSizeHint());
+                m.arrow = box->style()
+                              ->subControlRect(QStyle::CC_ComboBox, &option, QStyle::SC_ComboBoxArrow, box)
+                              .width();
+            }
+            if (auto *buttons = window.findChild<QDialogButtonBox *>(QStringLiteral("the_buttons")))
+                m.ok = buttons->button(QDialogButtonBox::Ok)->sizeHint();
             if (auto *pages = window.findChild<QListWidget *>(QStringLiteral("the_pages"))) {
                 m.row = pages->sizeHintForRow(0);
                 m.words = pages->fontMetrics().height();
@@ -1607,6 +1620,20 @@ private slots:
                  qPrintable(QStringLiteral("a dropdown is %1 high at 100% and %2 at 50%")
                                 .arg(hundred.dropdown)
                                 .arg(fifty.dropdown)));
+        // **Like a copier: a button keeps its shape**, half as wide and half
+        // as tall, give or take the rounding of its words.
+        QVERIFY(hundred.ok.isValid() && fifty.ok.isValid());
+        QVERIFY2(fifty.ok.width() <= hundred.ok.width() * 6 / 10 + 2
+                     && fifty.ok.height() <= hundred.ok.height() * 6 / 10 + 2,
+                 qPrintable(QStringLiteral("OK is %1 by %2 at 100% and %3 by %4 at 50%")
+                                .arg(hundred.ok.width())
+                                .arg(hundred.ok.height())
+                                .arg(fifty.ok.width())
+                                .arg(fifty.ok.height())));
+        QVERIFY2(fifty.arrow > 0 && fifty.arrow <= hundred.arrow * 6 / 10 + 1,
+                 qPrintable(QStringLiteral("the arrow of a dropdown is %1 wide at 100% and %2 at 50%")
+                                .arg(hundred.arrow)
+                                .arg(fifty.arrow)));
         QVERIFY2(fifty.row >= fifty.words,
                  qPrintable(QStringLiteral("a page name is %1 high in a row of %2").arg(fifty.words).arg(fifty.row)));
         QVERIFY2(fifty.listWidth >= fifty.widestName,
