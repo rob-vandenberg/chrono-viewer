@@ -425,10 +425,23 @@ void SettingsWindow::scaleWithTheProgram()
     const int percent = theProgramScaleInUse();
     if (percent == m_scaleDrawnAt || m_scaleDrawnAt <= 0)
         return;
-    if (m_theirSizeAtAHundred.isEmpty())
-        m_theirSizeAtAHundred = QSizeF(size()) * 100.0 / m_scaleDrawnAt;
+    // **The person's size is the last one they gave the window** — a drag,
+    // a size put back, a page that grew — kept as it would be at 100%. A
+    // size the window gave itself for a scale is never theirs: not one the
+    // monitor held in, not the extra width a page needed at that scale, not
+    // one Qt gave it between two scales. The next step works from theirs.
+    if (m_theirSizeAtAHundred.isEmpty() || m_sizeAtTheScaleDrawn.isValid()) {
+        const QSize theirs = m_sizeAtTheScaleDrawn.isValid() ? m_sizeAtTheScaleDrawn : size();
+        m_theirSizeAtAHundred = QSizeF(theirs) * 100.0 / m_scaleDrawnAt;
+    }
     m_scaleDrawnAt = percent;
-    m_sizeAskedFor = heldInsideTheMonitor((m_theirSizeAtAHundred * percent / 100.0).toSize());
+    m_sizeAtTheScaleDrawn = QSize();
+
+    // A page wider than that at the new scale makes the window wider, as it
+    // does at the first size (13.1.4), rather than scroll across.
+    const QSize scaled = (m_theirSizeAtAHundred * percent / 100.0).toSize();
+    const int thePagesWant = theRoomItWants(false).width();
+    m_sizeAskedFor = heldInsideTheMonitor(QSize(qMax(scaled.width(), thePagesWant), scaled.height()));
     giveItTheSizeAskedFor();
 }
 
@@ -467,14 +480,15 @@ void SettingsWindow::resizeEvent(QResizeEvent *event)
     QDialog::resizeEvent(event);
 
     // **Every other size is the person's own** — dragged by them, put back
-    // where they left it, or grown for a page — and is kept as it would be
-    // at 100%, for the next change of scale. Not a size the window gives
+    // where they left it, or grown for a page — so a size a change of scale
+    // asked for and did not reach is given up: the size the window has at
+    // the next change of scale is theirs. Not a size the window gives
     // itself, and not one Qt gives it between two scales, while the window
     // still stands at the size of the old one.
     if (m_itIsSizingItself || m_scaleDrawnAt <= 0 || theProgramScaleInUse() != m_scaleDrawnAt)
         return;
     m_sizeAskedFor = QSize();
-    m_theirSizeAtAHundred = QSizeF(event->size()) * 100.0 / m_scaleDrawnAt;
+    m_sizeAtTheScaleDrawn = event->size();
 }
 
 void SettingsWindow::fitTheNewWords()
@@ -508,7 +522,12 @@ void SettingsWindow::putItBackWhereItWas()
 void SettingsWindow::done(int result)
 {
     // Remembered however it is closed — OK, Cancel, or the window's own
-    // cross — and before the window goes.
+    // cross — and before the window goes. **At the size of the scale in use
+    // by then**: Cancel puts the scale the window opened with back, and the
+    // window would otherwise be remembered at the size of the scale it is
+    // leaving, and open that small the next time.
+    if (theProgramScaleInUse() != m_scaleDrawnAt)
+        scaleWithTheProgram();
     RememberedWindow::rememberIt(this, m_settings, QLatin1String(RememberedWindow::kTheSettings));
     QDialog::done(result);
 }

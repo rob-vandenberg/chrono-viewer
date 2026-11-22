@@ -2,6 +2,12 @@
 
 ## Now
 
+**Version 1.1.65**: **the settings window fits at 50%**, checked on the real screen. A row of the page list is no
+longer scaled twice; every control is told the style's sizes changed after a change of scale; Qt's 14-pixel least
+line height in dropdowns and fields scales; only the height of the room around a control's contents scales; the
+window's size is the last one the person gave it; a page wider at the new scale widens the window; Cancel remembers
+the size of the scale it goes back to.
+
 **Version 1.1.64**: **UI scaling scales everything, not only the words** — a layer of our own over Fusion
 (`src/scaled_style.{h,cpp}`) scales every size of the style, the room around a control's contents and the spacing,
 so whatever fits at 100% fits at every scale; the settings window's first size scales its inside alone, the desktop's

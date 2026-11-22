@@ -346,5 +346,9 @@ private:
     QSizeF m_theirSizeAtAHundred;
     bool m_itIsSizingItself = false;
     QSize m_sizeAskedFor;
+    // **A size the person gave the window at the scale it is drawn at**,
+    // not yet taken into their size; never one the window gave itself, nor
+    // one Qt gave it between two scales.
+    QSize m_sizeAtTheScaleDrawn;
     QString m_languageWhenOpened;
 };

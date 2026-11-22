@@ -20,10 +20,13 @@
 
 #include "program_scale.h"
 
+#include <QWidget>
+
 // --- Version ------------------------------------------------------------
-// scaled_style.cpp 1.0.0
+// scaled_style.cpp 1.0.1
 
 // --- Version history ----------------------------------------------------
+// v1.0.1: A row of a list is not scaled twice; Qt's least line height scales; only heights of the room scale
 // v1.0.0: Initial release
 
 namespace {
@@ -31,6 +34,9 @@ namespace {
 // True while the room a style puts around a control's contents is measured
 // at 100%, to be scaled once as a whole afterwards.
 thread_local bool measuringAtAHundred = false;
+
+// The least height Qt gives the line of words in a dropdown or a field.
+constexpr int kQtsLeastLineHeight = 14;
 
 } // namespace
 
@@ -69,18 +75,38 @@ QSize ScaledStyle::sizeFromContents(ContentsType type, const QStyleOption *optio
     // program draws them — plus the room the style puts around them, part of
     // it fixed in the style itself. That room is measured at 100% and scaled
     // as a whole, so every part of it is scaled exactly once.
-    if (theProgramScaleInUse() == 100 || measuringAtAHundred)
+    //
+    // **A row of a list is the one exception**: Qt works out its whole size
+    // itself, text included, from the words and the sizes of this style,
+    // which are both already as large as the program draws them. Scaled
+    // here once more, it came out half the height of its own words at 50%.
+    if (theProgramScaleInUse() == 100 || measuringAtAHundred || type == CT_ItemViewItem)
         return QProxyStyle::sizeFromContents(type, option, contents, widget);
 
+    // **Qt holds the line of words in a dropdown or a field at least 14
+    // pixels high**, a height made for 100%. At 50% the words are half that,
+    // so the least height is scaled with them; otherwise those controls stood
+    // nearly as tall at 50% as at 100%. A number box is a field inside, and
+    // its field has already been measured this way.
+    QSize inside = contents;
+    if (widget != nullptr && (type == CT_ComboBox || type == CT_LineEdit)) {
+        const int words = widget->fontMetrics().height();
+        if (words < kQtsLeastLineHeight)
+            inside.rheight() -= kQtsLeastLineHeight - qMax(words, scaledByTheProgram(kQtsLeastLineHeight));
+    }
+
     measuringAtAHundred = true;
-    const QSize atAHundred = QProxyStyle::sizeFromContents(type, option, contents, widget);
+    const QSize atAHundred = QProxyStyle::sizeFromContents(type, option, inside, widget);
     measuringAtAHundred = false;
     if (!atAHundred.isValid())
         return atAHundred;
 
-    // A side the style makes smaller than its contents is the style's own
-    // business and is left as it says.
-    const QSize around = atAHundred - contents;
-    return QSize(around.width() > 0 ? contents.width() + scaledByTheProgram(around.width()) : atAHundred.width(),
-                 around.height() > 0 ? contents.height() + scaledByTheProgram(around.height()) : atAHundred.height());
+    // **Only the height of that room is scaled.** Across, the style draws
+    // parts of its own at a fixed width — the arrow of a dropdown, the
+    // buttons of a number box — and room taken away there cut off the words
+    // beside them. A side the style makes smaller than its contents is the
+    // style's own business and is left as it says.
+    const QSize around = atAHundred - inside;
+    return QSize(atAHundred.width(),
+                 around.height() > 0 ? inside.height() + scaledByTheProgram(around.height()) : atAHundred.height());
 }

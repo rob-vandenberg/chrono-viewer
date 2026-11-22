@@ -1477,7 +1477,7 @@ private slots:
         window.show();
         QVERIFY(QTest::qWaitForWindowExposed(&window));
 
-        const QSize theirs(450, 660);
+        const QSize theirs(650, 660);
         window.resize(theirs);
         QTRY_COMPARE(window.size(), theirs);
 
@@ -1485,8 +1485,9 @@ private slots:
         // the least height, which grows with the scale too.
         const QSize room = window.screen()->availableGeometry().size() * 0.9;
         putTheProgramScaleInUse(application, 150);
-        QTRY_COMPARE(window.size(), QSize(qMin(675, room.width()), qMin(990, room.height()))
-                                        .expandedTo(window.minimumSize()));
+        // Wider where the page needs more room across at that scale (13.1.4).
+        QTRY_COMPARE(window.height(), qMax(qMin(990, room.height()), window.minimumHeight()));
+        QVERIFY(window.width() >= qMin(975, room.width()));
 
         putTheProgramScaleInUse(application, 100);
         QTRY_COMPARE(window.size(), theirs);
@@ -1495,8 +1496,7 @@ private slots:
         // comes back**: the steps are worked out from it, never from the
         // size of the step before, and small steps do not drift.
         putTheProgramScaleInUse(application, 300);
-        QTRY_COMPARE(window.size(), QSize(qMin(1350, room.width()), qMin(1980, room.height()))
-                                        .expandedTo(window.minimumSize()));
+        QTRY_COMPARE(window.height(), qMax(qMin(1980, room.height()), window.minimumHeight()));
         for (int percent = 299; percent >= 290; --percent) {
             putTheProgramScaleInUse(application, percent);
             QCoreApplication::processEvents();
@@ -1545,40 +1545,103 @@ private slots:
         QCOMPARE(row->contentsMargins().bottom(), half);
     }
 
-    void at_half_the_scale_the_general_page_still_fits_its_window()
+    void at_half_the_scale_everything_on_the_general_page_is_half_as_large()
     {
         // **Everything scales, so what fits at 100% fits at 50%** (6.9.2):
-        // the General page is half as tall at 50% as at 100%, and the window
-        // first opens with room for it.
+        // the General page is about half as tall; a dropdown is about half as
+        // tall, Qt's own least height for its line of words scaling too; and
+        // the page names are neither squeezed nor cut off.
         auto *application = qobject_cast<QApplication *>(QCoreApplication::instance());
         QVERIFY(application != nullptr);
         QCOMPARE(theProgramScaleInUse(), 100);
 
-        auto heightOfTheGeneralPage = [] {
-            Settings settings;
-            settings.setProgramScale(theProgramScaleInUse());
-            SettingsWindow window(settings, someWords());
-            window.show();
-            auto *page = window.findChild<QWidget *>(QStringLiteral("the_general_page"));
-            return page != nullptr ? page->sizeHint().height() : -1;
-        };
         // The program draws with Fusion under the layer that scales it; at
         // 100% that layer changes nothing for the tests after this one.
         if (qobject_cast<ScaledStyle *>(application->style()) == nullptr)
             application->setStyle(new ScaledStyle(QStyleFactory::create(QStringLiteral("Fusion"))));
 
-        const int atAHundred = heightOfTheGeneralPage();
-        QVERIFY(atAHundred > 0);
+        struct Measured {
+            int page = -1;
+            int dropdown = -1;
+            int row = -1;
+            int words = -1;
+            int listWidth = -1;
+            int widestName = -1;
+        };
+        auto measure = [] {
+            Settings settings;
+            settings.setProgramScale(theProgramScaleInUse());
+            SettingsWindow window(settings, someWords());
+            window.show();
+            QCoreApplication::processEvents();
+            Measured m;
+            if (auto *page = window.findChild<QWidget *>(QStringLiteral("the_general_page")))
+                m.page = page->sizeHint().height();
+            if (auto *box = window.findChild<QComboBox *>(QStringLiteral("the_language")))
+                m.dropdown = box->minimumSizeHint().height();
+            if (auto *pages = window.findChild<QListWidget *>(QStringLiteral("the_pages"))) {
+                m.row = pages->sizeHintForRow(0);
+                m.words = pages->fontMetrics().height();
+                m.listWidth = pages->width();
+                for (int row = 0; row < pages->count(); ++row)
+                    m.widestName = qMax(m.widestName,
+                                        pages->fontMetrics().horizontalAdvance(pages->item(row)->text()));
+            }
+            return m;
+        };
 
+        const Measured hundred = measure();
+        QVERIFY(hundred.page > 0);
         putTheProgramScaleInUse(application, 50);
-        const int atFifty = heightOfTheGeneralPage();
+        QCoreApplication::processEvents();
+        const Measured fifty = measure();
         putTheProgramScaleInUse(application, 100);
+        QCoreApplication::processEvents();
         Settings().setProgramScale(100);
 
-        QVERIFY2(atFifty <= atAHundred / 2 + atAHundred / 10,
+        QVERIFY2(fifty.page <= hundred.page / 2 + hundred.page / 10,
                  qPrintable(QStringLiteral("the General page is %1 high at 100% and %2 at 50%")
-                                .arg(atAHundred)
-                                .arg(atFifty)));
+                                .arg(hundred.page)
+                                .arg(fifty.page)));
+        QVERIFY2(fifty.dropdown <= hundred.dropdown * 6 / 10 + 2,
+                 qPrintable(QStringLiteral("a dropdown is %1 high at 100% and %2 at 50%")
+                                .arg(hundred.dropdown)
+                                .arg(fifty.dropdown)));
+        QVERIFY2(fifty.row >= fifty.words,
+                 qPrintable(QStringLiteral("a page name is %1 high in a row of %2").arg(fifty.words).arg(fifty.row)));
+        QVERIFY2(fifty.listWidth >= fifty.widestName,
+                 qPrintable(QStringLiteral("the widest page name is %1 wide in a list of %2")
+                                .arg(fifty.widestName)
+                                .arg(fifty.listWidth)));
+    }
+
+    void cancel_at_another_scale_remembers_the_size_of_the_scale_it_goes_back_to()
+    {
+        // **Cancel puts the scale the window opened with back, and the window
+        // is remembered at the size of that scale** — not at the size of the
+        // scale it is leaving, or it opened that small the next time.
+        QCOMPARE(theProgramScaleInUse(), 100);
+
+        QSize atAHundred;
+        {
+            Settings settings;
+            SettingsWindow window(settings, someWords());
+            window.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&window));
+            QTest::qWait(50);
+            atAHundred = window.size();
+
+            theOne<QSlider>(&window, "the_scale")->setValue(50);
+            QTRY_VERIFY(window.height() < atAHundred.height());
+            window.reject();
+        }
+        QCOMPARE(theProgramScaleInUse(), 100);
+
+        Settings settings;
+        SettingsWindow again(settings, someWords());
+        again.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&again));
+        QCOMPARE(again.size(), atAHundred);
     }
 
     void a_new_language_keeps_the_persons_size()
