@@ -19,9 +19,10 @@
 #pragma once
 
 // --- Version ------------------------------------------------------------
-// program_scale.h 1.0.0
+// program_scale.h 1.0.1
 
 // --- Version history ----------------------------------------------------
+// v1.0.1: Steps of 5%, marks every 25%, and a click on the groove still 50%
 // v1.0.0: Initial release
 
 class QApplication;
@@ -33,15 +34,17 @@ class QApplication;
 constexpr int kSmallestProgramScale = 50;
 constexpr int kLargestProgramScale = 400;
 
-// The marks the slider shows, every 50% (6.9.1); any value between them is
-// allowed.
-constexpr int kProgramScaleMarkEvery = 50;
+// **The slider goes in steps of 5%**, and shows a mark every 25% (6.9.1),
+// by the owner's word of 22 November 2026. A click on the groove goes 50%.
+constexpr int kProgramScaleStep = 5;
+constexpr int kProgramScaleMarkEvery = 25;
+constexpr int kProgramScalePageStep = 50;
 
 // What a machine that has never run this program starts with.
 constexpr int kProgramScaleToBeginWith = 100;
 
-// Nothing beyond the two ends of 6.9.1. A value that is no number at all is
-// the one to begin with.
+// Nothing beyond the two ends of 6.9.1, and always a step of 5%: a value
+// between two steps goes to the nearer one (133% is 135%).
 int programScaleHeldToItsLimits(int percent);
 
 // Puts a scale in use, at once, on every window of the program (6.9.4).

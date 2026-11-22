@@ -64,9 +64,10 @@
 #include <QtConcurrent>
 
 // --- Version ------------------------------------------------------------
-// settings_window.cpp 1.0.17
+// settings_window.cpp 1.0.18
 
 // --- Version history ----------------------------------------------------
+// v1.0.18: The UI scaling slider in steps of 5%, marks every 25% above it, half a line of space around it
 // v1.0.17: A change of UI scaling scales the window's own size (D-036); a new language keeps it and only widens
 // v1.0.16: Escape is fixed and backs out; Full screen toggle, Slideshow start/pause and Slideshow stop
 // v1.0.15: The slideshow: Space starts, pauses and resumes it, its page, transitions, texts and details
@@ -509,6 +510,7 @@ void SettingsWindow::changeEvent(QEvent *event)
     // held inside the monitor (13.1.4).
     if (event->type() == QEvent::FontChange) {
         widestPercentage();
+        spaceAroundTheScale();
 
         // **The mark beside a player is drawn by us**, so it does not grow
         // with the words of itself: it is drawn again at the size they are
@@ -579,6 +581,17 @@ QStringList SettingsWindow::thePages() const
 }
 
 // --- The General page ---------------------------------------------------
+
+void SettingsWindow::spaceAroundTheScale()
+{
+    // **Half a line of empty space above the slider and half a line below
+    // it** (6.9.1), by the owner's word of 22 November 2026: a line of the
+    // words as large as the program draws them now, so it grows with them.
+    if (m_scaleRow == nullptr)
+        return;
+    const int half = fontMetrics().height() / 2;
+    m_scaleRow->setContentsMargins(0, half, 0, half);
+}
 
 void SettingsWindow::widestPercentage()
 {
@@ -670,9 +683,9 @@ QWidget *SettingsWindow::theGeneralPage()
     m_scale->setObjectName(QStringLiteral("the_scale"));
     m_scale->setRange(kSmallestProgramScale, kLargestProgramScale);
     m_scale->setTickInterval(kProgramScaleMarkEvery);
-    m_scale->setTickPosition(QSlider::TicksBelow);
-    m_scale->setSingleStep(1);
-    m_scale->setPageStep(kProgramScaleMarkEvery);
+    m_scale->setTickPosition(QSlider::TicksAbove);
+    m_scale->setSingleStep(kProgramScaleStep);
+    m_scale->setPageStep(kProgramScalePageStep);
     m_scaleSays = new QLabel(page);
     m_scaleSays->setObjectName(QStringLiteral("the_scale_says"));
     m_scaleSays->setTextFormat(Qt::PlainText);
@@ -686,6 +699,12 @@ QWidget *SettingsWindow::theGeneralPage()
     // the arrow keys, Page up, a click on the groove — is not a drag and
     // takes effect at once.
     connect(m_scale, &QSlider::valueChanged, this, [this](int value) {
+        // **Steps of 5%** (6.9.1): a drag lands on the nearer step.
+        const int step = programScaleHeldToItsLimits(value);
+        if (step != value) {
+            m_scale->setValue(step);
+            return;
+        }
         m_scaleSays->setText(tr("%1%").arg(value));
         if (!m_scale->isSliderDown())
             scaleAsChosen();
@@ -695,6 +714,8 @@ QWidget *SettingsWindow::theGeneralPage()
     auto *scaleSideBySide = new QHBoxLayout;
     scaleSideBySide->addWidget(m_scale, 1);
     scaleSideBySide->addWidget(m_scaleSays);
+    m_scaleRow = scaleSideBySide;
+    spaceAroundTheScale();
     theRest->addRow(aRowCalled(page, QT_TR_NOOP("UI scaling")), scaleSideBySide);
 
     // What a picture opens at (7.1), in the order the brief lists them.

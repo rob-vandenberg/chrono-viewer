@@ -623,7 +623,9 @@ half-size window.
 ### 6.9 The size of the program's own words and controls
 
 6.9.1 **The person sets how large the program draws itself**, with a slider on the General page (13.3): from **50%
-to 400%**, with marks every 50% and any value in between allowed. **100% means the size the desktop itself uses**,
+to 400%**, **in steps of 5%, with a mark every 25% shown above the slider and half a line of empty space above and
+below it**, by the owner's word of 22 November 2026; a value between two steps goes to the nearer one. **100% means
+the size the desktop itself uses**,
 so a machine already scaling everything by 150% is followed at 100% here and nothing is doubled.
 
 6.9.2 **What scales**: the menus, the status bar, the line of text over the picture, the settings window, every
@@ -1908,7 +1910,7 @@ environment the program is started in. Nothing else uses it, and a person never 
 |---|---|
 | **Language**, the very first field of the page: every language built into the program, each by its own name — the two Englishes as English (United Kingdom) and English (United States) — in the alphabetical order of those names, so the two stand side by side. **A choice takes effect at once**, in every window that is open, without a restart and without waiting for OK; Cancel puts the one before back (13.7.2) | The system's own language when it ships, US English otherwise; a settings file that says plain English is read as US English |
 | **Theme: Light, Dark, or Follow the system** (6.7), taking effect at once | Follow the system |
-| **UI scaling**: the words, then a slider from 50% to 400% with marks every 50% and any value between, then the percentage (6.9). **It takes effect when the slider is let go**, not while it is dragged: everything in the window is drawn larger or smaller as it changes, the slider under the hand with it, so a scale that followed the drag could not be aimed. Set any other way — the arrow keys, a click on the groove — it takes effect at once | 100%, which is what the desktop itself uses |
+| **UI scaling**: the words, then a slider from 50% to 400% in steps of 5%, with a mark every 25% above it and half a line of space above and below it, then the percentage (6.9). **It takes effect when the slider is let go**, not while it is dragged: everything in the window is drawn larger or smaller as it changes, the slider under the hand with it, so a scale that followed the drag could not be aimed. Set any other way — the arrow keys, a click on the groove — it takes effect at once | 100%, which is what the desktop itself uses |
 | **Check for updates**: Daily, Weekly, Monthly or Never (16.8) | Daily |
 | **A picture opens at**: fit to window never enlarging; fit to window; actual size; a percentage you type; or what the last picture was at (7.1) | fit to window, never enlarging |
 | **Show the navigation arrows** (7.11) | on |

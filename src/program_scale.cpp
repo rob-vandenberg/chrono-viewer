@@ -22,9 +22,10 @@
 #include <QFont>
 
 // --- Version ------------------------------------------------------------
-// program_scale.cpp 1.0.0
+// program_scale.cpp 1.0.1
 
 // --- Version history ----------------------------------------------------
+// v1.0.1: A scale is always a step of 5%
 // v1.0.0: Initial release
 
 namespace {
@@ -58,7 +59,7 @@ int programScaleHeldToItsLimits(int percent)
         return kSmallestProgramScale;
     if (percent > kLargestProgramScale)
         return kLargestProgramScale;
-    return percent;
+    return (percent + kProgramScaleStep / 2) / kProgramScaleStep * kProgramScaleStep;
 }
 
 void putTheProgramScaleInUse(QApplication *application, int percent)

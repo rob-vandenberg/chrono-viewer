@@ -1500,6 +1500,46 @@ private slots:
         QTRY_COMPARE(window.size(), theirs);
     }
 
+    void the_scale_slider_goes_in_steps_of_five_with_marks_every_25_above_it()
+    {
+        // **Steps of 5%, a mark every 25% above the slider, and half a line
+        // of empty space above and below it** (6.9.1), by the owner's word
+        // of 22 November 2026.
+        QCOMPARE(theProgramScaleInUse(), 100);
+        Settings settings;
+        SettingsWindow window(settings, someWords());
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+
+        auto *slider = theOne<QSlider>(&window, "the_scale");
+        QVERIFY(slider != nullptr);
+        QCOMPARE(slider->singleStep(), 5);
+        QCOMPARE(slider->tickInterval(), 25);
+        QCOMPARE(slider->tickPosition(), QSlider::TicksAbove);
+
+        // A value between two steps lands on the nearer one.
+        slider->setValue(103);
+        QCOMPARE(slider->value(), 105);
+        QTRY_COMPARE(theProgramScaleInUse(), 105);
+
+        // The arrow key moves one step.
+        slider->setFocus();
+        QTest::keyClick(slider, Qt::Key_Left);
+        QCOMPARE(slider->value(), 100);
+        QTRY_COMPARE(theProgramScaleInUse(), 100);
+
+        // Half a line above and below the row of the slider.
+        QHBoxLayout *row = nullptr;
+        for (QHBoxLayout *one : slider->parentWidget()->findChildren<QHBoxLayout *>()) {
+            if (one->indexOf(slider) >= 0)
+                row = one;
+        }
+        QVERIFY(row != nullptr);
+        const int half = window.fontMetrics().height() / 2;
+        QCOMPARE(row->contentsMargins().top(), half);
+        QCOMPARE(row->contentsMargins().bottom(), half);
+    }
+
     void a_new_language_keeps_the_persons_size()
     {
         // **A new language keeps the person's size** and only makes the

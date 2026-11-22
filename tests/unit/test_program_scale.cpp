@@ -42,10 +42,13 @@ private slots:
 
 void TestProgramScale::it_runs_from_fifty_to_four_hundred()
 {
-    // From 50% to 400%, with marks every 50% (6.9.1).
+    // From 50% to 400%, in steps of 5%, with marks every 25% and a click on
+    // the groove going 50% (6.9.1).
     QCOMPARE(kSmallestProgramScale, 50);
     QCOMPARE(kLargestProgramScale, 400);
-    QCOMPARE(kProgramScaleMarkEvery, 50);
+    QCOMPARE(kProgramScaleStep, 5);
+    QCOMPARE(kProgramScaleMarkEvery, 25);
+    QCOMPARE(kProgramScalePageStep, 50);
     QCOMPARE(kProgramScaleToBeginWith, 100);
 }
 
@@ -56,8 +59,12 @@ void TestProgramScale::a_scale_beyond_the_ends_is_held_to_them()
     QCOMPARE(programScaleHeldToItsLimits(-300), 50);
     QCOMPARE(programScaleHeldToItsLimits(100000), 400);
 
-    // Anything between the marks is allowed (6.9.1).
-    QCOMPARE(programScaleHeldToItsLimits(137), 137);
+    // Always a step of 5%: a value between two steps goes to the nearer one
+    // (6.9.1), so a scale saved before the steps is read as a step.
+    QCOMPARE(programScaleHeldToItsLimits(133), 135);
+    QCOMPARE(programScaleHeldToItsLimits(137), 135);
+    QCOMPARE(programScaleHeldToItsLimits(138), 140);
+    QCOMPARE(programScaleHeldToItsLimits(175), 175);
 }
 
 void TestProgramScale::a_hundred_percent_is_the_size_the_desktop_itself_uses()

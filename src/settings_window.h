@@ -34,9 +34,10 @@
 #include <QVector>
 
 // --- Version ------------------------------------------------------------
-// settings_window.h 1.0.11
+// settings_window.h 1.0.12
 
 // --- Version history ----------------------------------------------------
+// v1.0.12: Half a line of space around the UI scaling slider
 // v1.0.11: A change of UI scaling scales the window's own size; a new language keeps it and only widens
 // v1.0.10: Escape is fixed and backs out; Full screen toggle, Slideshow start/pause and Slideshow stop
 // v1.0.9: The slideshow: Space starts, pauses and resumes it, its page, transitions, texts and details
@@ -53,6 +54,7 @@
 class QEvent;
 class QCheckBox;
 class QComboBox;
+class QHBoxLayout;
 class QLabel;
 class QLineEdit;
 class QListWidget;
@@ -177,6 +179,7 @@ private:
     void fitTheNewWords();
     void putItBackWhereItWas();
     void widestPercentage();
+    void spaceAroundTheScale();
     static void asWideAsItsWidestLine(QComboBox *box);
     QString theStatusBarSaysItsKey() const;
     QPixmap theMarkForAPlayerWeCannotDrive() const;
@@ -253,6 +256,8 @@ private:
     QRadioButton *m_followTheSystem = nullptr;
     QSlider *m_scale = nullptr;
     QLabel *m_scaleSays = nullptr;
+    // The row of the slider, for the half line of space around it (6.9.1).
+    QHBoxLayout *m_scaleRow = nullptr;
     QComboBox *m_language = nullptr;
     QComboBox *m_howOften = nullptr;
     QComboBox *m_picturesOpenAt = nullptr;

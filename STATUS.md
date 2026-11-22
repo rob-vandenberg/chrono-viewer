@@ -2,6 +2,10 @@
 
 ## Now
 
+**Version 1.1.61**: the UI scaling slider on Settings > General goes **in steps of 5%**, shows **a mark every 25%
+above it**, and has **half a line of empty space above and below it**, by the owner's word. A saved scale between two
+steps is read as the nearer one. `REQUIREMENTS.md` 6.9.1 and the General page table.
+
 **Version 1.1.60** (`decisions/D-036.md`): **a change of UI scaling scales the settings window's own size**, from the
 person's size kept at 100%, inside the monitor; it no longer jumps to nearly the monitor's height. **A new language
 keeps the size** and only widens where the pages need it. `REQUIREMENTS.md` 13.1.4.3.
