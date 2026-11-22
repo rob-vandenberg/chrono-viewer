@@ -1448,13 +1448,79 @@ private slots:
         putTheProgramScaleInUse(application, 300);
         QCoreApplication::processEvents();
 
-        QVERIFY2(pages->width() > atAHundred,
-                 "the list of page names kept the width it was measured at");
+        QTRY_VERIFY2(pages->width() > atAHundred,
+                     "the list of page names kept the width it was measured at");
         QVERIFY2(pages->width() >= pages->sizeHintForColumn(0),
                  "the widest page name does not fit in the list that holds it");
 
         putTheProgramScaleInUse(application, 100);
         QCoreApplication::processEvents();
+    }
+
+    void a_change_of_scale_scales_the_windows_own_size()
+    {
+        // **A change of UI scaling scales the window's own size, by the
+        // owner's word of 22 November 2026** (13.1.4): one and a half times
+        // the scale is one and a half times the size the person has, and
+        // back again is that size again. It is never worked out again from
+        // the tallest page, which opened the window nearly as tall as the
+        // monitor.
+        auto *application = qobject_cast<QApplication *>(QCoreApplication::instance());
+        QVERIFY(application != nullptr);
+        QCOMPARE(theProgramScaleInUse(), 100);
+
+        Settings settings;
+        SettingsWindow window(settings, someWords());
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+
+        const QSize theirs(450, 300);
+        const QSize room = window.screen()->availableGeometry().size() * 0.9;
+        if (room.width() < 675 || room.height() < 450)
+            QSKIP("the screen is too small to show one and a half times the size");
+        window.resize(theirs);
+        QTRY_COMPARE(window.size(), theirs);
+
+        putTheProgramScaleInUse(application, 150);
+        QTRY_COMPARE(window.size(), QSize(675, 450));
+
+        putTheProgramScaleInUse(application, 100);
+        QTRY_COMPARE(window.size(), theirs);
+
+        // **Held in by the monitor at a large scale, the person's size still
+        // comes back**: the steps are worked out from it, never from the
+        // size of the step before, and small steps do not drift.
+        putTheProgramScaleInUse(application, 300);
+        QTRY_COMPARE(window.size(), QSize(qMin(1350, room.width()), qMin(900, room.height())));
+        for (int percent = 299; percent >= 290; --percent) {
+            putTheProgramScaleInUse(application, percent);
+            QCoreApplication::processEvents();
+        }
+        putTheProgramScaleInUse(application, 100);
+        QTRY_COMPARE(window.size(), theirs);
+    }
+
+    void a_new_language_keeps_the_persons_size()
+    {
+        // **A new language keeps the person's size** and only makes the
+        // window wider where the words no longer fit (13.3, 13.1.4); its
+        // height is never taken from the tallest page.
+        Settings settings;
+        SettingsWindow window(settings, someWords());
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+
+        // Narrower than the first size of 730, which the words still fit in:
+        // a new language leaves it as it is.
+        const QSize theirs(650, 300);
+        window.resize(theirs);
+        QTRY_COMPARE(window.size(), theirs);
+
+        QEvent languageChange(QEvent::LanguageChange);
+        QCoreApplication::sendEvent(&window, &languageChange);
+        QCoreApplication::processEvents();
+
+        QCOMPARE(window.size(), theirs);
     }
 
     void a_line_is_remembered_only_when_the_person_writes_one()

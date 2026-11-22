@@ -28,14 +28,16 @@
 #include <QDialog>
 #include <QFuture>
 #include <QPixmap>
+#include <QSize>
 #include <QHash>
 #include <QString>
 #include <QVector>
 
 // --- Version ------------------------------------------------------------
-// settings_window.h 1.0.10
+// settings_window.h 1.0.11
 
 // --- Version history ----------------------------------------------------
+// v1.0.11: A change of UI scaling scales the window's own size; a new language keeps it and only widens
 // v1.0.10: Escape is fixed and backs out; Full screen toggle, Slideshow start/pause and Slideshow stop
 // v1.0.9: The slideshow: Space starts, pauses and resumes it, its page, transitions, texts and details
 // v1.0.8: The Thumbnails page (13.4)
@@ -145,6 +147,8 @@ signals:
 protected:
     void done(int result) override;
     void changeEvent(QEvent *event) override;
+    void resizeEvent(QResizeEvent *event) override;
+    bool event(QEvent *event) override;
 
 public slots:
     void accept() override;
@@ -159,10 +163,18 @@ private:
     // **Room for the pages themselves, inside the monitor** (13.1.4),
     // worked out again whenever the program's own size changes or a page
     // grows.
-    // `itMayShrink` is false while the person is using the window and a
-    // page merely grows under it, and true when the program's own size
-    // changes — then the window follows the scale both ways (G-2).
-    void makeItFit(bool itMayShrink = false);
+    // It only ever grows, and never touches a size the person left.
+    void makeItFit();
+    // The room the pages want at the scale in use, at least the first size;
+    // the list down the left is given its width on the way.
+    QSize theRoomItWants(bool withTheFirstSize = true);
+    QSize heldInsideTheMonitor(QSize wanted) const;
+    // A change of UI scaling: the window's own size times new over old.
+    void scaleWithTheProgram();
+    // The size the last change of scale asked for, until it is reached.
+    void giveItTheSizeAskedFor();
+    // A new language: the person's size kept, wider only where needed.
+    void fitTheNewWords();
     void putItBackWhereItWas();
     void widestPercentage();
     static void asWideAsItsWidestLine(QComboBox *box);
@@ -320,5 +332,14 @@ private:
     // that Cancel puts them back (13.7.2).
     Theme m_themeWhenOpened = Theme::FollowTheSystem;
     int m_scaleWhenOpened = 100;
+    // **The scale the window's present size was drawn at**, so that a
+    // change of scale multiplies that size by new over old (13.1.4).
+    int m_scaleDrawnAt = 100;
+    // **The person's own size, as it would be at 100%**, which every change
+    // of scale is worked out from; and whether the window is giving itself
+    // a size this moment, which is therefore not theirs.
+    QSizeF m_theirSizeAtAHundred;
+    bool m_itIsSizingItself = false;
+    QSize m_sizeAskedFor;
     QString m_languageWhenOpened;
 };

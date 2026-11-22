@@ -56,6 +56,7 @@ description of the data behind a sheet, named below.
 | [D-033](decisions/D-033.md) | **The slideshow**: Space starts, pauses and resumes it, Escape stops it; its own page with twelve transitions and three texts over the picture, and the picture details read by a reader of our own |
 | [D-034](decisions/D-034.md) | **Several keys of one action, one under the other**, every cross in one column and the [ + ] on the first line |
 | [D-035](decisions/D-035.md) | **Escape is fixed**: it backs out one level at a time and exits only if the person ticks it; Full screen toggle, Slideshow start/pause and Slideshow stop are actions of their own |
+| [D-036](decisions/D-036.md) | **A change of UI scaling scales the settings window's own size**, from the person's size kept at 100%; a new language keeps it and only widens |
 
 One description stands outside this table, in the project's private folder: **D-001**, the complete shape of the data
 a thumbnail sheet carries behind its picture. It is **private and never in this repository** (OR-7), because it names

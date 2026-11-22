@@ -58,14 +58,16 @@
 #include <QVBoxLayout>
 #include <QWindow>
 #include <QLocale>
+#include <QResizeEvent>
 #include <QMetaObject>
 #include <QPointer>
 #include <QtConcurrent>
 
 // --- Version ------------------------------------------------------------
-// settings_window.cpp 1.0.16
+// settings_window.cpp 1.0.17
 
 // --- Version history ----------------------------------------------------
+// v1.0.17: A change of UI scaling scales the window's own size (D-036); a new language keeps it and only widens
 // v1.0.16: Escape is fixed and backs out; Full screen toggle, Slideshow start/pause and Slideshow stop
 // v1.0.15: The slideshow: Space starts, pauses and resumes it, its page, transitions, texts and details
 // v1.0.14: Large icons first again; the pickers open in Details, then as left; the settings row says Thumbnails
@@ -169,6 +171,7 @@ SettingsWindow::SettingsWindow(Settings &settings,
     , m_settings(settings)
     , m_themeWhenOpened(settings.theme())
     , m_scaleWhenOpened(settings.programScale())
+    , m_scaleDrawnAt(theProgramScaleInUse())
     , m_languageWhenOpened(theLanguageInUse())
 {
     setObjectName(QStringLiteral("the_settings_window"));
@@ -203,7 +206,7 @@ SettingsWindow::SettingsWindow(Settings &settings,
 
     // The list is as wide as its widest page name and no wider: the
     // settings themselves are what the room is for. The width itself is
-    // measured in `makeItFit`, which is asked again whenever the program's
+    // measured in `theRoomItWants`, which is asked again whenever the program's
     // own size changes.
     m_pages->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Expanding);
 
@@ -261,7 +264,7 @@ void SettingsWindow::addThePage(const char *words, QWidget *page)
     m_pageShown->addWidget(inSomethingThatScrolls(page));
 }
 
-void SettingsWindow::makeItFit(bool itMayShrink)
+QSize SettingsWindow::theRoomItWants(bool withTheFirstSize)
 {
     // **Big enough that no page needs scrolling at a scale of 100% on an
     // ordinary monitor, and kept inside the monitor where it would not fit**
@@ -324,6 +327,12 @@ void SettingsWindow::makeItFit(bool itMayShrink)
     QSize wanted(theBiggestPage.width() + besideThePage, theTopRowWants + underTheTopRow);
     wanted = wanted.expandedTo(theWindowWants);
 
+    // What the pages themselves need, without the first size: a new
+    // language asks only that, so a window the person made narrower than
+    // the first size is not made wider while the words still fit.
+    if (!withTheFirstSize)
+        return wanted;
+
     // **The first size is at least the owner's 730 by 760 for the whole
     // window**, grown with the program's own size (6.9). What is set here is
     // the window inside its frame, so the title bar and border the desktop
@@ -341,31 +350,131 @@ void SettingsWindow::makeItFit(bool itMayShrink)
         theFrame = theFrameOf(parentWidget()->window());
     const int percent = theProgramScaleInUse();
     const QSize theFirstSize(kTheFirstWidth * percent / 100, kTheFirstHeight * percent / 100);
-    wanted = wanted.expandedTo(theFirstSize - theFrame);
+    return wanted.expandedTo(theFirstSize - theFrame);
+}
 
-    // **The window does not shrink under the person while they are using
-    // it** (G-2): the pages grow as the players on this machine arrive, and
-    // that is only ever given more room.
-    //
-    // **A change of scale is the other thing.** The person is dragging the
-    // slider and watching the window follow, so it follows both ways: left
-    // at the size the largest scale needed, the settings would sit lost in
-    // empty space the moment they turned it back down.
-    if (m_itHasBeenFittedOnce && !itMayShrink)
-        wanted = wanted.expandedTo(size());
-
-    // A window the person has sized themselves is theirs: nothing here
-    // takes room away from it or gives it more, except a change of scale,
-    // where they are watching the window follow the slider.
-    if (m_itWasPutBack && !itMayShrink)
-        return;
-
+QSize SettingsWindow::heldInsideTheMonitor(QSize wanted) const
+{
     if (const QScreen *screen = this->screen()) {
         const QSize room = screen->availableGeometry().size() * kAtMostOfTheMonitor;
         wanted = QSize(qMin(wanted.width(), room.width()), qMin(wanted.height(), room.height()));
     }
+    return wanted;
+}
 
+void SettingsWindow::makeItFit()
+{
+    QSize wanted = theRoomItWants();
+
+    // **The window does not shrink under the person while they are using
+    // it** (G-2): the pages grow as the players on this machine arrive, and
+    // that is only ever given more room.
+    if (m_itHasBeenFittedOnce)
+        wanted = wanted.expandedTo(size());
+
+    // A window the person has sized themselves is theirs: nothing here
+    // takes room away from it or gives it more.
+    if (m_itWasPutBack)
+        return;
+
+    wanted = heldInsideTheMonitor(wanted);
     m_itHasBeenFittedOnce = true;
+    if (wanted != size())
+        resize(wanted);
+}
+
+void SettingsWindow::scaleWithTheProgram()
+{
+    // **A change of UI scaling scales the window's own size, by the owner's
+    // word of 22 November 2026** (13.1.4): from 100% to 150% the window the
+    // person has is one and a half times as large, and back again at 100%.
+    // Nothing is worked out again from the pages or from the first size —
+    // doing that threw the person's size away and opened the window nearly
+    // as tall as the monitor. A page that no longer fits scrolls.
+    //
+    // **It is done once every part of the window has its new font.** Qt
+    // tells each widget of the change separately, in no set order, so the
+    // window can hear of it before its own list and buttons; its smallest
+    // size is then still the one of the old scale, and a window made
+    // smaller was held at that and stayed there. This is therefore asked
+    // for after the changes already waiting for every widget, and the
+    // layout is worked out again before the window is sized.
+    //
+    // **It is worked out from the person's own size, kept as it would be at
+    // 100%**, never from the size of the step before: where the monitor
+    // held the window in at a large scale, or a step was rounded, the next
+    // step would otherwise start from that, and back at 100% the person
+    // would not get their own size again.
+    theRoomItWants();  // the list down the left, measured at the new size
+    if (layout() != nullptr)
+        layout()->activate();
+    const int percent = theProgramScaleInUse();
+    if (percent == m_scaleDrawnAt || m_scaleDrawnAt <= 0)
+        return;
+    if (m_theirSizeAtAHundred.isEmpty())
+        m_theirSizeAtAHundred = QSizeF(size()) * 100.0 / m_scaleDrawnAt;
+    m_scaleDrawnAt = percent;
+    m_sizeAskedFor = heldInsideTheMonitor((m_theirSizeAtAHundred * percent / 100.0).toSize());
+    giveItTheSizeAskedFor();
+}
+
+void SettingsWindow::giveItTheSizeAskedFor()
+{
+    if (!m_sizeAskedFor.isValid() || m_scaleDrawnAt != theProgramScaleInUse())
+        return;
+    if (m_sizeAskedFor != size()) {
+        m_itIsSizingItself = true;
+        resize(m_sizeAskedFor);
+        m_itIsSizingItself = false;
+    }
+    // Reached: from here on the size is the person's again.
+    if (m_sizeAskedFor == size())
+        m_sizeAskedFor = QSize();
+}
+
+bool SettingsWindow::event(QEvent *event)
+{
+    const bool handled = QDialog::event(event);
+
+    // **The size a change of scale asked for is given again once the
+    // layout is worked out anew, until it is reached.** Qt tells the parts
+    // of this window of a new font one by one, in no set order, so when the
+    // window is sized for a new scale some parts can still be drawn at the
+    // old one, and the window cannot then be made smaller than they are.
+    // When the last of them has its new font the layout is worked out
+    // again, and the window takes the size it should have.
+    if (event->type() == QEvent::LayoutRequest)
+        giveItTheSizeAskedFor();
+    return handled;
+}
+
+void SettingsWindow::resizeEvent(QResizeEvent *event)
+{
+    QDialog::resizeEvent(event);
+
+    // **Every other size is the person's own** — dragged by them, put back
+    // where they left it, or grown for a page — and is kept as it would be
+    // at 100%, for the next change of scale. Not a size the window gives
+    // itself, and not one Qt gives it between two scales, while the window
+    // still stands at the size of the old one.
+    if (m_itIsSizingItself || m_scaleDrawnAt <= 0 || theProgramScaleInUse() != m_scaleDrawnAt)
+        return;
+    m_sizeAskedFor = QSize();
+    m_theirSizeAtAHundred = QSizeF(event->size()) * 100.0 / m_scaleDrawnAt;
+}
+
+void SettingsWindow::fitTheNewWords()
+{
+    // **A new language keeps the person's size** and only makes the window
+    // wider where the words of the widest page no longer fit beside the
+    // list (13.3, 13.1.4). The height stays: a language changes how long
+    // words are, not how many rows a page has, and asking the tallest page
+    // for its height is what opened the window nearly as tall as the
+    // monitor.
+    const QSize wants = theRoomItWants(false);
+    if (layout() != nullptr)
+        layout()->activate();
+    const QSize wanted = heldInsideTheMonitor(QSize(qMax(size().width(), wants.width()), size().height()));
     if (wanted != size())
         resize(wanted);
 }
@@ -409,7 +518,7 @@ void SettingsWindow::changeEvent(QEvent *event)
                 mark->setPixmap(theMarkForAPlayerWeCannotDrive());
         }
 
-        makeItFit(true);
+        QMetaObject::invokeMethod(this, &SettingsWindow::scaleWithTheProgram, Qt::QueuedConnection);
     }
 
     // **A language has been chosen** (13.3), here or anywhere: every word
@@ -442,7 +551,7 @@ void SettingsWindow::sayEverythingAgainInTheNewLanguage()
         if (box != nullptr)
             asWideAsItsWidestLine(box);
     }
-    makeItFit(true);
+    fitTheNewWords();
 }
 
 void SettingsWindow::takeTheWordsOfActions(const QHash<QString, QString> &theWordsOfActions)

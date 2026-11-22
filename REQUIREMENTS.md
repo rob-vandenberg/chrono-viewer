@@ -1883,6 +1883,11 @@ it opened as tall as the screen, with every other page sitting in empty space.
 remembered size larger than the monitor in front of the person now is held to that monitor, and a window that would
 hang off the edge is pulled inside it (6.6.1.1).
 
+13.1.4.3 **A change of UI scaling scales the window's own size**, by the owner's word of 22 November 2026: from 100%
+to 150% the size the window has becomes one and a half times as large, and back at 100% it is that size again. It is
+never worked out again from the pages or from the first size, and it stays inside the monitor (13.1.4). **A new
+language keeps the window's size**, and makes it only wider where the words no longer fit, never taller.
+
 13.1.5 This chapter fixes which settings exist, what they mean and what they start as. **How they are arranged
 within a page** — the order, the grouping, the wording beside each — is the builder's to lay out sensibly, in that
 shape.
