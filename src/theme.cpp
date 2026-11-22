@@ -22,12 +22,15 @@
 #include <QGuiApplication>
 #include <QStyle>
 #include <QStyleFactory>
+
+#include "scaled_style.h"
 #include <QStyleHints>
 
 // --- Version ------------------------------------------------------------
-// theme.cpp 1.0.1
+// theme.cpp 1.0.2
 
 // --- Version history ----------------------------------------------------
+// v1.0.2: The style stands under a layer that scales its sizes with the program
 // v1.0.1: The style is recognised whatever letters Qt gives its name in
 // v1.0.0: Initial release
 
@@ -222,10 +225,12 @@ void putTheThemeInUse(QApplication *application, Theme chosen)
     // asked for by, so the two are compared without regard to case: asking
     // "is it Fusion?" of the answer "fusion" was answering no, and the style
     // was being thrown away and built again on every call.
-    if (!application->style()
-        || application->style()->name().compare(kTheStyleWeColour, Qt::CaseInsensitive) != 0) {
+    //
+    // **It stands under a layer of our own that scales its sizes with the
+    // program** (6.9.2), so the program is known by that layer.
+    if (qobject_cast<ScaledStyle *>(application->style()) == nullptr) {
         if (QStyle *ours = QStyleFactory::create(kTheStyleWeColour))
-            application->setStyle(ours);
+            application->setStyle(new ScaledStyle(ours));
     }
 
     application->setPalette(theLookIsDark(chosen) ? theDarkPalette() : theLightPalette());

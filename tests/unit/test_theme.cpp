@@ -16,6 +16,8 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "theme.h"
+#include "scaled_style.h"
+#include "program_scale.h"
 
 #include <QApplication>
 #include <QStyle>
@@ -47,6 +49,7 @@ private slots:
     void following_the_system_is_a_palette_of_ours_either_way();
     void a_theme_asked_of_nothing_does_nothing();
     void putting_a_theme_in_use_twice_keeps_the_one_style_object();
+    void the_sizes_of_the_style_scale_with_the_program();
 };
 
 void TestTheme::every_name_is_written_and_read_back()
@@ -179,7 +182,11 @@ void TestTheme::putting_a_theme_in_use_colours_the_program_and_sets_the_style()
 
     putTheThemeInUse(application, Theme::Dark);
     QVERIFY(application->style());
-    QCOMPARE(application->style()->name(), QStringLiteral("fusion"));
+    // Fusion, under the layer that scales its sizes with the program (6.9.2).
+    auto *scaled = qobject_cast<ScaledStyle *>(application->style());
+    QVERIFY(scaled != nullptr);
+    QCOMPARE(scaled->baseStyle()->name(), QStringLiteral("fusion"));
+
     QCOMPARE(application->palette().color(QPalette::Window),
              theDarkPalette().color(QPalette::Window));
 
@@ -231,6 +238,33 @@ void TestTheme::putting_a_theme_in_use_twice_keeps_the_one_style_object()
     // Setting the style again would throw away every widget's own state for
     // nothing, so it is set once.
     QCOMPARE(application->style(), first);
+}
+
+void TestTheme::the_sizes_of_the_style_scale_with_the_program()
+{
+    // **UI scaling scales everything, not only the words** (6.9.2): the
+    // circle of a radio button, the room between controls and the margins
+    // are half as large at 50% as at 100%.
+    auto *application = qobject_cast<QApplication *>(QCoreApplication::instance());
+    QVERIFY(application);
+    putTheThemeInUse(application, Theme::Dark);
+    putTheProgramScaleInUse(application, 100);
+    QStyle *style = application->style();
+
+    const int circle = style->pixelMetric(QStyle::PM_ExclusiveIndicatorWidth);
+    const int margin = style->pixelMetric(QStyle::PM_LayoutLeftMargin);
+    QVERIFY(circle > 1);
+    QVERIFY(margin > 1);
+
+    putTheProgramScaleInUse(application, 50);
+    QCOMPARE(style->pixelMetric(QStyle::PM_ExclusiveIndicatorWidth), (circle * 50 + 50) / 100);
+    QCOMPARE(style->pixelMetric(QStyle::PM_LayoutLeftMargin), (margin * 50 + 50) / 100);
+
+    putTheProgramScaleInUse(application, 200);
+    QCOMPARE(style->pixelMetric(QStyle::PM_ExclusiveIndicatorWidth), circle * 2);
+
+    putTheProgramScaleInUse(application, 100);
+    QCOMPARE(style->pixelMetric(QStyle::PM_ExclusiveIndicatorWidth), circle);
 }
 
 QTEST_MAIN(TestTheme)

@@ -2,6 +2,11 @@
 
 ## Now
 
+**Version 1.1.64**: **UI scaling scales everything, not only the words** — a layer of our own over Fusion
+(`src/scaled_style.{h,cpp}`) scales every size of the style, the room around a control's contents and the spacing,
+so whatever fits at 100% fits at every scale; the settings window's first size scales its inside alone, the desktop's
+title bar staying as it is. `REQUIREMENTS.md` 6.9.2.
+
 **Version 1.1.63**: **the settings window first opens at 730 by 650** for the whole window at 100%, and **650 is
 also the least height**, by the owner's word; a taller page scrolls instead of making the window taller. (1.1.62
 changed only the number, and the tallest page still made the window about 850 tall.) `REQUIREMENTS.md` 13.1.4.

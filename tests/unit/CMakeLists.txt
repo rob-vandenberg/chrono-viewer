@@ -92,6 +92,7 @@ chrono_viewer_test(test_settings
     ${CMAKE_SOURCE_DIR}/src/folder_order.cpp
     ${CMAKE_SOURCE_DIR}/src/view_scale.cpp
     ${CMAKE_SOURCE_DIR}/src/theme.cpp
+    ${CMAKE_SOURCE_DIR}/src/scaled_style.cpp
     ${CMAKE_SOURCE_DIR}/src/program_scale.cpp
     ${CMAKE_SOURCE_DIR}/src/player_line.cpp
     ${CMAKE_SOURCE_DIR}/src/video_player.cpp
@@ -114,7 +115,7 @@ chrono_viewer_test(test_player_line
 # Checking whether there is a newer version (16.8).
 chrono_viewer_test(test_update_check ${CMAKE_SOURCE_DIR}/src/update_check.cpp)
 
-chrono_viewer_test(test_theme ${CMAKE_SOURCE_DIR}/src/theme.cpp)
+chrono_viewer_test(test_theme ${CMAKE_SOURCE_DIR}/src/theme.cpp ${CMAKE_SOURCE_DIR}/src/scaled_style.cpp ${CMAKE_SOURCE_DIR}/src/program_scale.cpp)
 
 chrono_viewer_test(test_window_geometry ${CMAKE_SOURCE_DIR}/src/window_geometry.cpp)
 
@@ -243,6 +244,7 @@ chrono_viewer_test(test_settings_window
     ${CMAKE_SOURCE_DIR}/src/player_line.cpp
     ${CMAKE_SOURCE_DIR}/src/program_scale.cpp
     ${CMAKE_SOURCE_DIR}/src/theme.cpp
+    ${CMAKE_SOURCE_DIR}/src/scaled_style.cpp
     ${CMAKE_SOURCE_DIR}/src/update_check.cpp
     ${CMAKE_SOURCE_DIR}/src/view_scale.cpp
 )
@@ -302,6 +304,7 @@ chrono_viewer_test(test_main_window
     ${CMAKE_SOURCE_DIR}/src/window_geometry.cpp
     ${CMAKE_SOURCE_DIR}/src/view_scale.cpp
     ${CMAKE_SOURCE_DIR}/src/theme.cpp
+    ${CMAKE_SOURCE_DIR}/src/scaled_style.cpp
 )
 # The window now reads the block behind a sheet, which is packed (3.2.1).
 target_link_libraries(test_main_window PRIVATE ZLIB::ZLIB)
@@ -324,6 +327,7 @@ chrono_viewer_test(test_remembered_window
     ${CMAKE_SOURCE_DIR}/src/folder_order.cpp
     ${CMAKE_SOURCE_DIR}/src/view_scale.cpp
     ${CMAKE_SOURCE_DIR}/src/theme.cpp
+    ${CMAKE_SOURCE_DIR}/src/scaled_style.cpp
     ${CMAKE_SOURCE_DIR}/src/program_scale.cpp
     ${CMAKE_SOURCE_DIR}/src/player_line.cpp
     ${CMAKE_SOURCE_DIR}/src/video_player.cpp
@@ -378,6 +382,7 @@ chrono_viewer_test(test_every_string_translatable
     ${CMAKE_SOURCE_DIR}/src/window_geometry.cpp
     ${CMAKE_SOURCE_DIR}/src/view_scale.cpp
     ${CMAKE_SOURCE_DIR}/src/theme.cpp
+    ${CMAKE_SOURCE_DIR}/src/scaled_style.cpp
 )
 target_link_libraries(test_every_string_translatable PRIVATE ZLIB::ZLIB)
 # The words gathered for the translator, which the test holds the pickers to.

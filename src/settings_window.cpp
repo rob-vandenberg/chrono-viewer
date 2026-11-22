@@ -64,9 +64,10 @@
 #include <QtConcurrent>
 
 // --- Version ------------------------------------------------------------
-// settings_window.cpp 1.0.19
+// settings_window.cpp 1.0.20
 
 // --- Version history ----------------------------------------------------
+// v1.0.20: Only the inside of the first size scales; the desktop's title bar does not
 // v1.0.19: The window first opens at 730 by 650, and 650 is the least height; taller pages scroll
 // v1.0.18: The UI scaling slider in steps of 5%, marks every 25% above it, half a line of space around it
 // v1.0.17: A change of UI scaling scales the window's own size (D-036); a new language keeps it and only widens
@@ -348,8 +349,11 @@ QSize SettingsWindow::theRoomItWants(bool withTheFirstSize)
     if (theFrame.isNull() && parentWidget() != nullptr)
         theFrame = theFrameOf(parentWidget()->window());
     const int percent = theProgramScaleInUse();
-    const QSize theFirstSize(kTheFirstWidth * percent / 100, kTheFirstHeight * percent / 100);
-    const QSize inside = theFirstSize - theFrame;
+    // **Only the inside scales**: the title bar and the border are the
+    // desktop's, drawn at the desktop's own size whatever this program's
+    // scale, so what is left for the pages at 50% is half of what is left
+    // at 100%, and everything that fits at 100% fits at 50% (6.9.2).
+    const QSize inside = (QSize(kTheFirstWidth, kTheFirstHeight) - theFrame) * percent / 100;
     setMinimumHeight(inside.height());
 
     // What the pages themselves need, without the first size: a new

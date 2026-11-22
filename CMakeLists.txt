@@ -17,7 +17,7 @@
 
 cmake_minimum_required(VERSION 3.21)
 
-project(chrono-viewer VERSION 1.1.63 LANGUAGES CXX)
+project(chrono-viewer VERSION 1.1.64 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
 # CMakeLists.txt 1.1.59
@@ -246,6 +246,7 @@ set(CHRONO_VIEWER_SOURCES
     src/single_instance.cpp
     src/start_request.cpp
     src/theme.cpp
+    src/scaled_style.cpp
     src/thumbnail_cache.cpp
     src/thumbnail_maker.cpp
     src/thumbnail_rows.cpp

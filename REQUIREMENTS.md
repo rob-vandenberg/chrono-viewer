@@ -632,7 +632,11 @@ so a machine already scaling everything by 150% is followed at 100% here and not
 message box, the About box, every button and every word of the program, the names under
 thumbnails, **the thumbnails in the strip and in the folder view**, and the rows and columns of Details. The
 dialogs the system itself draws — Open picture, Open folder, Browse — are the system's and are drawn at its size,
-not ours.
+not ours. **Everything scales, not only the words**, by the owner's word of 22 November 2026: the circles and boxes
+of radio buttons and tick boxes, the padding of buttons, dropdowns and number boxes, the slider, the scroll bars,
+and the spacing and margins between controls, so that **whatever fits at 100% fits at every scale**. The title bar
+and border of a window are the desktop's and do not scale; the first size of the settings window (13.1.4) scales
+the inside of the window alone.
 
 6.9.3 **What never scales: the picture.** Nor what 100% zoom means (7.2.1), nor where a thumbnail of a sheet
 stands (12.4.1). If the picture scaled, "actual size" would stop being true and a double-click would land somewhere

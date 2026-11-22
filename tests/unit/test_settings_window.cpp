@@ -23,6 +23,7 @@
 #include "file_types.h"
 #include "languages.h"
 #include "program_scale.h"
+#include "scaled_style.h"
 #include "settings.h"
 #include "shortcuts.h"
 #include "shortcuts_page.h"
@@ -31,6 +32,7 @@
 #include <QGridLayout>
 #include <QGroupBox>
 #include <QHBoxLayout>
+#include <QStyleFactory>
 #include <QVBoxLayout>
 #include <QComboBox>
 #include <QFile>
@@ -1541,6 +1543,42 @@ private slots:
         const int half = window.fontMetrics().height() / 2;
         QCOMPARE(row->contentsMargins().top(), half);
         QCOMPARE(row->contentsMargins().bottom(), half);
+    }
+
+    void at_half_the_scale_the_general_page_still_fits_its_window()
+    {
+        // **Everything scales, so what fits at 100% fits at 50%** (6.9.2):
+        // the General page is half as tall at 50% as at 100%, and the window
+        // first opens with room for it.
+        auto *application = qobject_cast<QApplication *>(QCoreApplication::instance());
+        QVERIFY(application != nullptr);
+        QCOMPARE(theProgramScaleInUse(), 100);
+
+        auto heightOfTheGeneralPage = [] {
+            Settings settings;
+            settings.setProgramScale(theProgramScaleInUse());
+            SettingsWindow window(settings, someWords());
+            window.show();
+            auto *page = window.findChild<QWidget *>(QStringLiteral("the_general_page"));
+            return page != nullptr ? page->sizeHint().height() : -1;
+        };
+        // The program draws with Fusion under the layer that scales it; at
+        // 100% that layer changes nothing for the tests after this one.
+        if (qobject_cast<ScaledStyle *>(application->style()) == nullptr)
+            application->setStyle(new ScaledStyle(QStyleFactory::create(QStringLiteral("Fusion"))));
+
+        const int atAHundred = heightOfTheGeneralPage();
+        QVERIFY(atAHundred > 0);
+
+        putTheProgramScaleInUse(application, 50);
+        const int atFifty = heightOfTheGeneralPage();
+        putTheProgramScaleInUse(application, 100);
+        Settings().setProgramScale(100);
+
+        QVERIFY2(atFifty <= atAHundred / 2 + atAHundred / 10,
+                 qPrintable(QStringLiteral("the General page is %1 high at 100% and %2 at 50%")
+                                .arg(atAHundred)
+                                .arg(atFifty)));
     }
 
     void a_new_language_keeps_the_persons_size()
