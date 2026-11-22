@@ -2,6 +2,10 @@
 
 ## Now
 
+**Version 1.1.63**: **the settings window first opens at 730 by 650** for the whole window at 100%, and **650 is
+also the least height**, by the owner's word; a taller page scrolls instead of making the window taller. (1.1.62
+changed only the number, and the tallest page still made the window about 850 tall.) `REQUIREMENTS.md` 13.1.4.
+
 **Version 1.1.61**: the UI scaling slider on Settings > General goes **in steps of 5%**, shows **a mark every 25%
 above it**, and has **half a line of empty space above and below it**, by the owner's word. A saved scale between two
 steps is read as the nearer one. `REQUIREMENTS.md` 6.9.1 and the General page table.

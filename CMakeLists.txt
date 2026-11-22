@@ -17,7 +17,7 @@
 
 cmake_minimum_required(VERSION 3.21)
 
-project(chrono-viewer VERSION 1.1.61 LANGUAGES CXX)
+project(chrono-viewer VERSION 1.1.63 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
 # CMakeLists.txt 1.1.59

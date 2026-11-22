@@ -425,12 +425,13 @@ private slots:
         keepTheLanguagesThatShip({QStringLiteral("en_US")});
     }
 
-    void the_window_first_opens_at_730_by_760()
+    void the_window_first_opens_at_730_by_650()
     {
-        // **The owner's first size: 730 by 760 for the whole window at a
-        // scale of 100%** (13.1.4). A window that has never been left
-        // anywhere opens at it; a page that needs more room gets more, and a
-        // monitor too small for it holds it in, which 13.1.4 allows for.
+        // **The owner's first size: 730 by 650 for the whole window at a
+        // scale of 100%** (13.1.4), and 650 is also the least height. A
+        // window that has never been left anywhere opens at it; a page
+        // taller than that scrolls, and a monitor too small for the width
+        // holds it in, which 13.1.4 allows for.
         QCOMPARE(theProgramScaleInUse(), 100);
         Settings settings;
         SettingsWindow window(settings, someWords());
@@ -439,7 +440,7 @@ private slots:
 
         const QSize room = window.screen()->availableGeometry().size() * 0.9;
         const QSize whole = window.frameGeometry().size();
-        QVERIFY2(whole.width() >= qMin(730, room.width()) && whole.height() >= qMin(760, room.height()),
+        QVERIFY2(whole.width() >= qMin(730, room.width()) && whole.height() == 650,
                  qPrintable(QStringLiteral("the whole window is %1 by %2")
                                 .arg(whole.width())
                                 .arg(whole.height())));
@@ -447,7 +448,7 @@ private slots:
 
     void the_window_comes_back_where_it_was_left()
     {
-        const QRect where(120, 90, 760, 520);
+        const QRect where(120, 40, 760, 700);
         {
             Settings settings;
             SettingsWindow window(settings, someWords());
@@ -1474,15 +1475,16 @@ private slots:
         window.show();
         QVERIFY(QTest::qWaitForWindowExposed(&window));
 
-        const QSize theirs(450, 300);
-        const QSize room = window.screen()->availableGeometry().size() * 0.9;
-        if (room.width() < 675 || room.height() < 450)
-            QSKIP("the screen is too small to show one and a half times the size");
+        const QSize theirs(450, 660);
         window.resize(theirs);
         QTRY_COMPARE(window.size(), theirs);
 
+        // One and a half times, held inside the monitor, and never less than
+        // the least height, which grows with the scale too.
+        const QSize room = window.screen()->availableGeometry().size() * 0.9;
         putTheProgramScaleInUse(application, 150);
-        QTRY_COMPARE(window.size(), QSize(675, 450));
+        QTRY_COMPARE(window.size(), QSize(qMin(675, room.width()), qMin(990, room.height()))
+                                        .expandedTo(window.minimumSize()));
 
         putTheProgramScaleInUse(application, 100);
         QTRY_COMPARE(window.size(), theirs);
@@ -1491,7 +1493,8 @@ private slots:
         // comes back**: the steps are worked out from it, never from the
         // size of the step before, and small steps do not drift.
         putTheProgramScaleInUse(application, 300);
-        QTRY_COMPARE(window.size(), QSize(qMin(1350, room.width()), qMin(900, room.height())));
+        QTRY_COMPARE(window.size(), QSize(qMin(1350, room.width()), qMin(1980, room.height()))
+                                        .expandedTo(window.minimumSize()));
         for (int percent = 299; percent >= 290; --percent) {
             putTheProgramScaleInUse(application, percent);
             QCoreApplication::processEvents();
@@ -1552,7 +1555,7 @@ private slots:
 
         // Narrower than the first size of 730, which the words still fit in:
         // a new language leaves it as it is.
-        const QSize theirs(650, 300);
+        const QSize theirs(650, 660);
         window.resize(theirs);
         QTRY_COMPARE(window.size(), theirs);
 

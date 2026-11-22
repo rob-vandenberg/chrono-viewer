@@ -64,9 +64,10 @@
 #include <QtConcurrent>
 
 // --- Version ------------------------------------------------------------
-// settings_window.cpp 1.0.18
+// settings_window.cpp 1.0.19
 
 // --- Version history ----------------------------------------------------
+// v1.0.19: The window first opens at 730 by 650, and 650 is the least height; taller pages scroll
 // v1.0.18: The UI scaling slider in steps of 5%, marks every 25% above it, half a line of space around it
 // v1.0.17: A change of UI scaling scales the window's own size (D-036); a new language keeps it and only widens
 // v1.0.16: Escape is fixed and backs out; Full screen toggle, Slideshow start/pause and Slideshow stop
@@ -136,7 +137,7 @@ constexpr double kAtMostOfTheMonitor = 0.9;
 // never a fixed one: a page that needs more room gets it, it grows with the
 // program's own size, and a size the person left the window at wins.
 constexpr int kTheFirstWidth = 730;
-constexpr int kTheFirstHeight = 760;
+constexpr int kTheFirstHeight = 650;
 
 QScrollArea *inSomethingThatScrolls(QWidget *page)
 {
@@ -328,14 +329,11 @@ QSize SettingsWindow::theRoomItWants(bool withTheFirstSize)
     QSize wanted(theBiggestPage.width() + besideThePage, theTopRowWants + underTheTopRow);
     wanted = wanted.expandedTo(theWindowWants);
 
-    // What the pages themselves need, without the first size: a new
-    // language asks only that, so a window the person made narrower than
-    // the first size is not made wider while the words still fit.
-    if (!withTheFirstSize)
-        return wanted;
 
-    // **The first size is at least the owner's 730 by 760 for the whole
-    // window**, grown with the program's own size (6.9). What is set here is
+    // **The first size is the owner's 730 by 650 for the whole window, and
+    // 650 is also the least height it can be made**, grown with the
+    // program's own size (6.9), by his word of 22 November 2026. A page
+    // taller than that scrolls (13.1.4). What is set here is
     // the window inside its frame, so the title bar and border the desktop
     // draws around it are taken off. **Where the desktop says how large
     // they are only once the window is on screen** — Linux — the window it
@@ -351,7 +349,18 @@ QSize SettingsWindow::theRoomItWants(bool withTheFirstSize)
         theFrame = theFrameOf(parentWidget()->window());
     const int percent = theProgramScaleInUse();
     const QSize theFirstSize(kTheFirstWidth * percent / 100, kTheFirstHeight * percent / 100);
-    return wanted.expandedTo(theFirstSize - theFrame);
+    const QSize inside = theFirstSize - theFrame;
+    setMinimumHeight(inside.height());
+
+    // What the pages themselves need, without the first size: a new
+    // language asks only that, so a window the person made narrower than
+    // the first size is not made wider while the words still fit.
+    if (!withTheFirstSize)
+        return wanted;
+
+    // The height is the first height and never what the tallest page
+    // wants; the width is what the pages want, and at least the first.
+    return QSize(qMax(wanted.width(), inside.width()), inside.height());
 }
 
 QSize SettingsWindow::heldInsideTheMonitor(QSize wanted) const

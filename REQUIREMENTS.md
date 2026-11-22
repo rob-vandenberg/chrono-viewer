@@ -1871,11 +1871,11 @@ beside it; nothing of another page shows;
 Cancel throws them away and closes; Restore defaults is 13.7;
 
 13.1.4 the window is in the theme the person chose, like every other window of the program (6.7), and changes with
-it the moment they change it on the General page; it is big enough that no page needs scrolling at a scale of 100%
-on an ordinary monitor, and where it would not fit — a small screen, a large scale, or a page with more rows than a
-monitor holds — **it is kept inside the monitor and the page scrolls** rather than growing off the edge. **It
-first opens at 730 by 760 pixels for the whole window, title bar and border included, at a scale of 100%**: a first
-size and never a fixed one, so a page that needs more room gets it and the size grows with the program's own size.
+it the moment they change it on the General page. **It first opens at 730 by 650 pixels for the whole window, title
+bar and border included, at a scale of 100%, and 650 is also the least height it can be made**, by the owner's word
+of 22 November 2026; both grow with the program's own size. A page taller than that scrolls, and a page wider than
+730 makes the window wider. Where it would not fit — a small screen or a large scale — **it is kept inside the monitor
+and the page scrolls** rather than growing off the edge.
 
 13.1.4.1 **The Keyboard shortcuts page is the one that does not fit.** It is one row for every action of chapter 11,
 which no ordinary monitor holds, so the window is sized to the other pages and that page scrolls. A window sized to
