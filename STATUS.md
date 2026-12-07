@@ -2,6 +2,8 @@
 
 ## Now
 
+**Version 1.2.67**: the minor version goes to 1.2, by the owner's word; the program is otherwise the same as 1.1.66.
+
 **Version 1.1.66**: **UI scaling works like a photocopier**, live, without a restart: every control is sized,
 placed, hit-tested and drawn by Fusion at its 100% size into a painter laid exactly over it, so it keeps its shape —
 buttons, dropdowns and their arrows, number boxes, sliders and scroll bars; the words in it are drawn in its own
