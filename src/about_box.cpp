@@ -29,6 +29,7 @@
 #include <QFile>
 #include <QHBoxLayout>
 #include <QIcon>
+#include <QImage>
 #include <QLabel>
 #include <QPushButton>
 #include <QStringList>
@@ -37,11 +38,14 @@
 #include <QWindow>
 
 #include <algorithm>
+#include <cmath>
 
 // --- Version ------------------------------------------------------------
-// about_box.cpp 1.2.68
+// about_box.cpp 1.2.69
 
 // --- Version history ----------------------------------------------------
+// v1.2.69: Measured by what shows: the text 16 pixels beside the icon, the three lines exactly as tall as the
+//          icon, 16 pixels down to the licence; the licence field holds only the licence file
 // v1.2.68: Initial release: the About box of the owner's Chrono Vault, with the update of Chrono IP Scanner
 
 namespace {
@@ -50,50 +54,91 @@ namespace {
 constexpr int kFirstWidth = 555;
 constexpr int kFirstHeight = 440;
 
-// The icon, and the room between it and the three lines beside it, at 100%.
+// The icon, and the room between what shows of it and of the three lines
+// beside it, at 100%.
 constexpr int kIconSize = 64;
 constexpr int kBesideTheIcon = 16;
+
+// The room between the icon with its lines and the licence, at 100%.
+constexpr int kAboveTheLicence = 16;
 
 // The name and version stand this much larger than the words around them.
 constexpr double kNameLarger = 1.4;
 
-// The three lines beside the icon, together exactly as tall as the icon
-// (16.5): the name at its top, the link at its bottom, the copyright in the
-// middle between the middles of those two. Only when the lines need more
-// room than the icon do they keep their own height.
-class IconHighLines : public QWidget
+// The part of a widget that shows, in its own coordinates: the widget drawn
+// alone on a transparent picture at its size, and every pixel that is not
+// fully transparent. What a person sees is where the distances are measured
+// from, never the empty room a label or a picture keeps around itself.
+QRect visiblePart(QWidget *part)
+{
+    const qreal ratio = std::max<qreal>(1.0, part->devicePixelRatioF());
+    QImage image((QSizeF(part->size()) * ratio).toSize(), QImage::Format_ARGB32_Premultiplied);
+    if (image.isNull())
+        return QRect();
+    image.setDevicePixelRatio(ratio);
+    image.fill(Qt::transparent);
+    part->render(&image, QPoint(), QRegion(), QWidget::DrawChildren);
+    int left = image.width(), top = image.height(), right = -1, bottom = -1;
+    for (int y = 0; y < image.height(); ++y) {
+        const auto *row = reinterpret_cast<const QRgb *>(image.constScanLine(y));
+        for (int x = 0; x < image.width(); ++x) {
+            if (qAlpha(row[x]) == 0)
+                continue;
+            left = std::min(left, x);
+            right = std::max(right, x);
+            top = std::min(top, y);
+            bottom = std::max(bottom, y);
+        }
+    }
+    if (right < 0)
+        return QRect();
+    return QRect(QPoint(int(std::floor(left / ratio)), int(std::floor(top / ratio))),
+                 QPoint(int(std::ceil((right + 1) / ratio)) - 1, int(std::ceil((bottom + 1) / ratio)) - 1));
+}
+
+} // namespace
+
+// The icon with the three lines beside it (16.5), measured by what shows:
+// the text starts exactly the room beside the icon after the icon's last
+// column; the name's first row is level with the icon's first row and the
+// link's last row, its underline, with the icon's last; the copyright stands
+// in the middle between those two. This widget is exactly as tall as the
+// icon that shows, so the room below it is the room below the icon. Only
+// when the lines need more room than the icon do they keep their own height.
+class AboutBoxTop : public QWidget
 {
 public:
-    IconHighLines(QLabel *icon, QLabel *name, QLabel *copyright, QLabel *link)
+    AboutBoxTop(QLabel *icon, QLabel *name, QLabel *copyright, QLabel *link)
         : m_icon(icon)
         , m_name(name)
         , m_copyright(copyright)
         , m_link(link)
     {
-        for (QLabel *label : {name, copyright, link})
+        for (QLabel *label : {icon, name, copyright, link})
             label->setParent(this);
     }
 
-    QSize sizeHint() const override
+    void setRoomBeside(int room)
     {
-        const QSize name = m_name->sizeHint();
-        const QSize copyright = m_copyright->sizeHint();
-        const QSize link = m_link->sizeHint();
-        const int width = std::max({name.width(), copyright.width(), link.width()});
-        const int height = std::max(m_icon->minimumHeight(), name.height() + copyright.height() + link.height());
-        return QSize(width, height);
+        m_roomBeside = room;
+        measure();
+        updateGeometry();
+        placeEverything();
     }
 
+    QSize sizeHint() const override { return places().size; }
     QSize minimumSizeHint() const override { return sizeHint(); }
 
 protected:
     bool event(QEvent *event) override
     {
-        // A line that changed its size — a new scale, font or language —
-        // asks for the lines to be laid out again.
-        if (event->type() == QEvent::LayoutRequest) {
+        // A part that changed its size — a new scale, font or language —
+        // asks for everything to be measured and placed again.
+        // A line's font may be settled only when the box is shown: then too.
+        if (event->type() == QEvent::LayoutRequest || event->type() == QEvent::Show) {
+            measure();
             updateGeometry();
-            placeLines();
+            placeEverything();
         }
         return QWidget::event(event);
     }
@@ -101,27 +146,115 @@ protected:
     void resizeEvent(QResizeEvent *event) override
     {
         QWidget::resizeEvent(event);
-        placeLines();
+        measure();
+        placeEverything();
     }
 
 private:
-    void placeLines()
+    struct Places
     {
-        const int nameHeight = m_name->sizeHint().height();
-        const int copyrightHeight = m_copyright->sizeHint().height();
-        const int linkHeight = m_link->sizeHint().height();
-        const int linkTop = height() - linkHeight;
-        const double middle = (nameHeight / 2.0 + linkTop + linkHeight / 2.0) / 2.0;
-        m_name->setGeometry(0, 0, width(), nameHeight);
-        m_copyright->setGeometry(0, qRound(middle - copyrightHeight / 2.0), width(), copyrightHeight);
-        m_link->setGeometry(0, linkTop, width(), linkHeight);
+        QRect icon, name, copyright, link;
+        QSize size;
+    };
+
+    // What shows of each part, measured again only when a part changed:
+    // drawing a part to measure it may ask for the layout again, so a
+    // measurement under way is never started a second time.
+    void measure()
+    {
+        if (m_measuring)
+            return;
+        m_measuring = true;
+        for (QLabel *part : {m_icon, m_name, m_copyright, m_link}) {
+            if (part->width() < part->sizeHint().width() || part->height() != part->sizeHint().height())
+                part->resize(std::max(part->width(), part->sizeHint().width()), part->sizeHint().height());
+        }
+        m_iconShows = visiblePart(m_icon);
+        m_nameShows = visiblePart(m_name);
+        m_copyrightShows = visiblePart(m_copyright);
+        m_linkShows = visiblePart(m_link);
+        m_measuring = false;
+    }
+
+    Places places() const
+    {
+        QLabel *const lines[] = {m_name, m_copyright, m_link};
+        const QRect &icon = m_iconShows;
+        const QRect &name = m_nameShows;
+        const QRect &copyright = m_copyrightShows;
+        const QRect &link = m_linkShows;
+        const auto sizeOf = [](const QLabel *part) { return part->sizeHint().expandedTo(part->minimumSize()); };
+        Places places;
+        if (icon.isEmpty() || name.isEmpty() || copyright.isEmpty() || link.isEmpty()) {
+            // Nothing to measure yet: one under the other, as the labels ask.
+            places.icon = QRect(QPoint(0, 0), sizeOf(m_icon));
+            int y = 0;
+            const int x = places.icon.width() + m_roomBeside;
+            for (QLabel *line : lines) {
+                (line == m_name ? places.name : line == m_copyright ? places.copyright : places.link) =
+                    QRect(QPoint(x, y), sizeOf(line));
+                y += sizeOf(line).height();
+            }
+            places.size = QSize(x + std::max({sizeOf(m_name).width(), sizeOf(m_copyright).width(),
+                                              sizeOf(m_link).width()}),
+                                std::max(places.icon.height(), y));
+            return places;
+        }
+
+        // The widget's first row is the icon's first row that shows.
+        places.icon = QRect(QPoint(0, -icon.top()), sizeOf(m_icon));
+        const int textLeft = icon.right() + 1 + m_roomBeside;
+        const int x = textLeft - std::min({name.left(), copyright.left(), link.left()});
+        const int iconBottom = icon.height() - 1;
+        int nameTop = -name.top();
+        int linkTop = iconBottom - link.bottom();
+        int copyrightTop = qRound(((nameTop + (name.top() + name.bottom()) / 2.0)
+                                   + (linkTop + (link.top() + link.bottom()) / 2.0)) / 2.0
+                                  - (copyright.top() + copyright.bottom()) / 2.0);
+        int height = icon.height();
+        if (name.height() + copyright.height() + link.height() > icon.height()) {
+            // Too tall for the icon: one under the other, each by what shows.
+            copyrightTop = nameTop + name.bottom() + 1 - copyright.top();
+            linkTop = copyrightTop + copyright.bottom() + 1 - link.top();
+            height = linkTop + link.bottom() + 1;
+        }
+        places.name = QRect(QPoint(x, nameTop), sizeOf(m_name));
+        places.copyright = QRect(QPoint(x, copyrightTop), sizeOf(m_copyright));
+        places.link = QRect(QPoint(x, linkTop), sizeOf(m_link));
+        places.size = QSize(x + std::max({sizeOf(m_name).width(), sizeOf(m_copyright).width(),
+                                          sizeOf(m_link).width()}),
+                            height);
+        return places;
+    }
+
+    void placeEverything()
+    {
+        const Places where = places();
+        m_icon->setGeometry(where.icon);
+        // A line is as wide as there is room for, so a longer translation
+        // shows whole as far as the window goes.
+        const auto widened = [this](QRect place) {
+            place.setWidth(std::max(place.width(), width() - place.left()));
+            return place;
+        };
+        m_name->setGeometry(widened(where.name));
+        m_copyright->setGeometry(widened(where.copyright));
+        m_link->setGeometry(widened(where.link));
     }
 
     QLabel *m_icon;
     QLabel *m_name;
     QLabel *m_copyright;
     QLabel *m_link;
+    int m_roomBeside = 16;
+    QRect m_iconShows;
+    QRect m_nameShows;
+    QRect m_copyrightShows;
+    QRect m_linkShows;
+    bool m_measuring = false;
 };
+
+namespace {
 
 // The title bar and border the desktop draws around a window. **Where the
 // desktop says how large they are only once the window is on screen** —
@@ -146,7 +279,7 @@ AboutBox::AboutBox(Settings &settings, Updater &updater, QWidget *parent)
     : QDialog(parent)
     , m_settings(settings)
     , m_updater(updater)
-    , m_top(new QHBoxLayout)
+    , m_upper(new QVBoxLayout)
     , m_icon(new QLabel)
     , m_name(new QLabel)
     , m_copyright(new QLabel)
@@ -187,9 +320,7 @@ AboutBox::AboutBox(Settings &settings, Updater &updater, QWidget *parent)
         line->setContentsMargins(0, 0, 0, 0);
         line->setMargin(0);
     }
-    auto *lines = new IconHighLines(m_icon, m_name, m_copyright, m_link);
-    m_top->addWidget(m_icon, 0, Qt::AlignTop);
-    m_top->addWidget(lines, 1, Qt::AlignTop);
+    m_top = new AboutBoxTop(m_icon, m_name, m_copyright, m_link);
 
     m_licence->setReadOnly(true);
     m_licence->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);
@@ -212,8 +343,11 @@ AboutBox::AboutBox(Settings &settings, Updater &updater, QWidget *parent)
     buttons->addWidget(m_close);
 
     auto *layout = new QVBoxLayout(this);
-    layout->addLayout(m_top);
-    layout->addWidget(m_licence, 1);
+    // The icon with its lines, then the licence, the room between them their own.
+    m_upper->setContentsMargins(0, 0, 0, 0);
+    m_upper->addWidget(m_top);
+    m_upper->addWidget(m_licence, 1);
+    layout->addLayout(m_upper, 1);
     layout->addLayout(buttons);
 
     measureAgain();
@@ -265,9 +399,8 @@ QString AboutBox::licenceText() const
         lines.append(line.trimmed());
     }
     endTheParagraph();
-    const QString first = tr("Chrono Viewer %1: GNU Affero General Public License, version 3")
-                              .arg(QCoreApplication::applicationVersion());
-    return QStringLiteral("<p><b>%1</b></p>").arg(first.toHtmlEscaped()) + paragraphs.join(QString());
+    // Only the licence file itself, nothing of the program's own above it.
+    return paragraphs.join(QString());
 }
 
 void AboutBox::measureAgain()
@@ -277,7 +410,8 @@ void AboutBox::measureAgain()
     const int side = scaledByTheProgram(kIconSize);
     m_icon->setFixedSize(side, side);
     m_icon->setPixmap(QIcon(QStringLiteral(":/chrono-viewer.svg")).pixmap(QSize(side, side), devicePixelRatioF()));
-    m_top->setSpacing(scaledByTheProgram(kBesideTheIcon));
+    m_top->setRoomBeside(scaledByTheProgram(kBesideTheIcon));
+    m_upper->setSpacing(scaledByTheProgram(kAboveTheLicence));
 
     // The name and version in bold, larger than the words around them.
     QFont larger = font();

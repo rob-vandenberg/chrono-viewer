@@ -83,12 +83,15 @@
 #include <QTextBlock>
 #include <QTextEdit>
 
+#include <algorithm>
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// test_main_window.cpp 1.2.68
+// test_main_window.cpp 1.2.69
 
 // --- Version history ----------------------------------------------------
+// v1.2.69: The About box measured by what shows (16 beside the icon, as tall as the icon, 16 above the licence);
+//          the licence field holds only the licence file
 // v1.2.68: The About box of Chrono Vault: its three lines as tall as the icon, the licence, 555 by 440; a newer
 //          version offered in its own box, never in a line
 // v1.0.29: Escape is fixed and backs out; Full screen toggle, Slideshow start/pause and Slideshow stop
@@ -297,7 +300,7 @@ private slots:
     void the_menus_hold_only_entries_whose_actions_exist();
     void the_about_box_shows_what_the_brief_lists_and_nothing_else();
     void the_three_lines_beside_the_icon_are_exactly_as_tall_as_the_icon();
-    void the_about_box_holds_the_licence_with_its_first_line_in_bold();
+    void the_about_box_holds_only_the_licence_file();
     void the_about_box_first_opens_at_555_by_440_which_is_its_least_size();
     void check_for_update_answers_in_the_about_box_itself();
     void an_update_found_by_hand_closes_the_about_box_and_comes_forward();
@@ -2836,12 +2839,33 @@ void TestMainWindow::the_about_box_shows_what_the_brief_lists_and_nothing_else()
     QTRY_VERIFY(window.aboutBox() == nullptr);
 }
 
+// What shows of a part of the About box, in the box's coordinates: the part
+// drawn alone on a transparent picture, every pixel not fully transparent.
+QRect whatShowsOf(QWidget *part, QWidget *box)
+{
+    QImage image(part->size(), QImage::Format_ARGB32_Premultiplied);
+    image.fill(Qt::transparent);
+    part->render(&image, QPoint(), QRegion(), QWidget::DrawChildren);
+    QRect shows;
+    for (int y = 0; y < image.height(); ++y) {
+        for (int x = 0; x < image.width(); ++x) {
+            if (qAlpha(image.pixel(x, y)) != 0)
+                shows |= QRect(x, y, 1, 1);
+        }
+    }
+    // Clipped to where the part's parent lets it show.
+    const QRect inItsParent = QRect(part->pos(), part->size()).intersected(part->parentWidget()->rect());
+    shows = shows.translated(part->pos()).intersected(inItsParent);
+    return shows.translated(part->parentWidget()->mapTo(box, QPoint(0, 0)));
+}
+
 void TestMainWindow::the_three_lines_beside_the_icon_are_exactly_as_tall_as_the_icon()
 {
-    // **The name's top is level with the icon's top, the link's bottom with
-    // the icon's bottom, and the copyright stands in the middle between
-    // them** (16.5): the three lines together are exactly the icon's height,
-    // 64 pixels at 100%.
+    // **Measured by what shows** (16.5): the text starts 16 pixels after the
+    // icon's last column; the name's first row is level with the icon's first
+    // row and the link's underline with the icon's last row, the copyright in
+    // the middle between them; and the licence field starts 16 pixels below
+    // the icon's last row. The icon is 64 pixels at 100%.
     Settings settings;
     MainWindow window(settings);
     window.show();
@@ -2850,34 +2874,34 @@ void TestMainWindow::the_three_lines_beside_the_icon_are_exactly_as_tall_as_the_
     QVERIFY(box != nullptr);
     QVERIFY(QTest::qWaitForWindowExposed(box));
 
-    const auto inTheBox = [box](const QWidget *part) { return QRect(part->mapTo(box, QPoint(0, 0)), part->size()); };
-    const QRect icon = inTheBox(box->iconLine());
-    const QRect name = inTheBox(box->nameLine());
-    const QRect copyright = inTheBox(box->copyrightLine());
-    const QRect link = inTheBox(box->linkLine());
-    QCOMPARE(icon.size(), QSize(64, 64));
+    QCOMPARE(box->iconLine()->size(), QSize(64, 64));
     QVERIFY(!box->iconLine()->pixmap().isNull());
+    const QRect icon = whatShowsOf(box->iconLine(), box);
+    const QRect name = whatShowsOf(box->nameLine(), box);
+    const QRect copyright = whatShowsOf(box->copyrightLine(), box);
+    const QRect link = whatShowsOf(box->linkLine(), box);
+    QVERIFY(!icon.isEmpty() && !name.isEmpty() && !copyright.isEmpty() && !link.isEmpty());
 
-    // The lines fit the icon at this size, so they take exactly its height.
     QVERIFY2(name.height() + copyright.height() + link.height() <= icon.height(),
              "the lines are taller than the icon, and this test needs a font that fits");
+    QCOMPARE(std::min({name.left(), copyright.left(), link.left()}) - icon.right() - 1, 16);
     QCOMPARE(name.top(), icon.top());
     QCOMPARE(link.bottom(), icon.bottom());
     const double middle = (name.center().y() + link.center().y()) / 2.0;
     QVERIFY(qAbs(copyright.center().y() - middle) <= 1.0);
+    QCOMPARE(box->nameLine()->x(), box->copyrightLine()->x());
+    QCOMPARE(box->nameLine()->x(), box->linkLine()->x());
 
-    // Beside the icon, never over it.
-    QVERIFY(name.left() > icon.right());
-    QCOMPARE(name.left(), copyright.left());
-    QCOMPARE(name.left(), link.left());
+    const int licenceTop = box->licenceField()->mapTo(box, QPoint(0, 0)).y();
+    QCOMPARE(licenceTop - icon.bottom() - 1, 16);
 
     box->close();
 }
 
-void TestMainWindow::the_about_box_holds_the_licence_with_its_first_line_in_bold()
+void TestMainWindow::the_about_box_holds_only_the_licence_file()
 {
-    // **The whole licence, from the project's own LICENSE**, in a field that
-    // scrolls and cannot be changed, its first line in bold (16.5).
+    // **The whole licence, from the project's own LICENSE, and nothing
+    // else**, in a field that scrolls and cannot be changed (16.5).
     Settings settings;
     MainWindow window(settings);
     window.show();
@@ -2887,15 +2911,10 @@ void TestMainWindow::the_about_box_holds_the_licence_with_its_first_line_in_bold
 
     QTextEdit *licence = box->licenceField();
     QVERIFY(licence->isReadOnly());
-    const QTextBlock first = licence->document()->firstBlock();
-    QCOMPARE(first.text(), QStringLiteral("Chrono Viewer %1: GNU Affero General Public License, version 3")
-                               .arg(QCoreApplication::applicationVersion()));
-    QVERIFY(first.begin().fragment().charFormat().fontWeight() >= QFont::Bold);
-    QVERIFY(first.next().begin().fragment().charFormat().fontWeight() < QFont::Bold);
-
+    QCOMPARE(licence->document()->firstBlock().text(),
+             QStringLiteral("GNU AFFERO GENERAL PUBLIC LICENSE Version 3, 19 November 2007"));
     const QString text = licence->toPlainText();
-    QVERIFY(text.contains(QStringLiteral("GNU AFFERO GENERAL PUBLIC LICENSE")));
-    QVERIFY(text.contains(QStringLiteral("Version 3, 19 November 2007")));
+    QVERIFY(!text.contains(QStringLiteral("Chrono Viewer")));
     QVERIFY(text.contains(QStringLiteral("END OF TERMS AND CONDITIONS")));
 
     box->close();

@@ -2250,8 +2250,14 @@ is met honestly, and it is the only place a person can read those terms, so it i
 16.5 The About box is the one of the owner's Chrono Vault (his word of 7 December 2026), and F1 opens it:
 the program's icon, 64 pixels at 100%; beside it the name and version in bold, the copyright notice, and the link to
 `https://github.com/rob-vandenberg/chrono-viewer`, the three lines together exactly as tall as the icon; below them
-the licence text in a field that scrolls; **Check for update** (16.8.3) with its answer at the bottom left, and
+the licence text in a field that scrolls, **only the text of the `LICENSE` file**, nothing of the program's own above
+it; **Check for update** (16.8.3) with its answer at the bottom left, and
 **Close** at the bottom right. It first opens at 555 by 440 for the whole window at 100%, which is also its least size.
+The distances are measured by what shows, at 100%, and grow with UI scaling (the owner, 7 December 2026):
+16.5.1 the text starts **16 pixels** after the icon's last column;
+16.5.2 the three lines are **together exactly as tall as the icon**: the name's first row level with the icon's first
+row, the link's underline level with the icon's last row, the copyright in the middle between them;
+16.5.3 the licence field starts **16 pixels** below the icon's last row.
 
 16.6 Credit to the project that inspired this one goes on the owner's website, in his own words. It is not in the
 source and not in the About box (0.4).

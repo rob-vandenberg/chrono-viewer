@@ -17,12 +17,13 @@
 
 cmake_minimum_required(VERSION 3.21)
 
-project(chrono-viewer VERSION 1.2.68 LANGUAGES CXX)
+project(chrono-viewer VERSION 1.2.69 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 1.2.68
+# CMakeLists.txt 1.2.69
 
 # --- Version history ----------------------------------------------------
+# v1.2.69: The About box measured by what shows, and only the licence file in it
 # v1.2.68: The updater of chrono-ip-scanner and the About box of chrono-vault
 # v1.2.67: Version 1.2, by the owner's word
 # v1.1.59: Escape on the first line, greyed, in the owner's words

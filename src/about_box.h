@@ -20,12 +20,14 @@
 #include <QDialog>
 
 // --- Version ------------------------------------------------------------
-// about_box.h 1.2.68
+// about_box.h 1.2.69
 
 // --- Version history ----------------------------------------------------
+// v1.2.69: The icon with its lines measured by what shows; the licence field holds only the licence file
 // v1.2.68: Initial release: the About box of the owner's Chrono Vault, with the update of Chrono IP Scanner
 
-class QHBoxLayout;
+class AboutBoxTop;
+class QVBoxLayout;
 class QLabel;
 class QPushButton;
 class QTextEdit;
@@ -49,8 +51,8 @@ public:
     // and its least size (16.5).
     static QSize firstSizeAtAHundred();
 
-    // The licence as the field shows it: the first line in bold, then the
-    // whole of `LICENSE`, each paragraph flowing.
+    // The licence as the field shows it: the whole of `LICENSE` and nothing
+    // else, each paragraph flowing.
     QString licenceText() const;
 
     QLabel *iconLine() const { return m_icon; }
@@ -78,7 +80,8 @@ private:
 
     Settings &m_settings;
     Updater &m_updater;
-    QHBoxLayout *m_top;
+    QVBoxLayout *m_upper;
+    AboutBoxTop *m_top = nullptr;
     QLabel *m_icon;
     QLabel *m_name;
     QLabel *m_copyright;

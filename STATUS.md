@@ -2,6 +2,11 @@
 
 ## Now
 
+**Version 1.2.69**: the About box is laid out by what shows, as the owner measured it: the text starts 16 pixels after
+the icon, the three lines are together exactly as tall as the icon (the name level with its top, the link's underline
+with its bottom), and the licence field starts 16 pixels below it; the field holds only the text of `LICENSE`. The
+README's two About screenshots are taken again. `REQUIREMENTS.md` 16.5.
+
 **Version 1.2.68** (`decisions/D-037.md`): **the repository is public** at
 `https://github.com/rob-vandenberg/chrono-viewer`, with a README in the style of Chrono IP Scanner's and screenshots
 of made-up pictures in both themes. **The About box is the one of Chrono Vault** (F1): the icon with the name and
