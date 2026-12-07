@@ -39,7 +39,7 @@ Every changelist says how it keeps these. What they do not settle is asked, neve
 | `REQUIREMENTS.md` | What the program must do: the whole brief, 20 chapters | First, always |
 | `HANDOVER.md` | Why the project exists, and what is known about the data behind a sheet; private, not in git | First, with the requirements |
 | `AGENTS.md` | The technical rules (this file) | Loaded by itself |
-| `OWNER-RULES.md` | Every rule the owner set for this project, numbered (OR-nn); only the owner changes it; private, not in git | Loaded by itself |
+| `PROJECT-RULES.md` | Every rule the owner set for this project, numbered (OR-nn), and the project data; only the owner changes it; private, not in git | Loaded by itself |
 | `STATUS.md` | Where we are now, the next task, open questions | Every session, after the requirements |
 | `TODO.md` | The short-term to-do list; private, not in git | Every session, after `STATUS.md` |
 | `DECISIONS.md` | The entry point to every design decision: `decisions/D-nnn.md` is one short file per decision | Every session, in full |
@@ -105,12 +105,11 @@ renamed from one of their files (`REQUIREMENTS.md` 12.5.3.2).
    are details about the owner's computers and live only in the project's private folder (G-1, G-17); nothing about
    them is ever written into a file that can be pushed.
 
-6. **The project is pushed to that machine after every change to the code**, with `push-to-development.sh`, so the
-   twin is never behind. It goes as one compressed stream over ssh, unpacked by the `tar` Windows already has:
-   nothing is installed on either machine. The folders it copies are emptied first, so a file deleted here cannot
-   linger there and be built into the Windows program. `build-release.bat` is then run **on that machine** and makes
-   the setup with Inno Setup; it finds every tool it needs — the compiler, CMake, Qt, Inno Setup — and holds no
-   path of any machine.
+6. **The project reaches that machine through the delivery scripts** (`commit.sh`, `push.sh`, `build.sh`,
+   `release.sh`, as far as the owner's delivery level goes): `push.sh` sends it as one compressed stream over ssh,
+   unpacked by the `tar` Windows already has, and `build.sh` runs `build.bat` **on that machine**, which makes the
+   setup with Inno Setup; it finds every tool it needs — the compiler, CMake, Qt, Inno Setup — and holds no path of
+   any machine.
 5. AGPL-3.0-only, the owner's copyright alone, the same header in every file.
 
 ## 4. Golden rules
@@ -150,7 +149,7 @@ or decodes a picture runs on the thread that draws the window.
 
 ## 6. Workflow with AI agents
 
-The owner's rules apply in full: the general rules (G-nn), the C++ rules (CPP-nn) and `OWNER-RULES.md` (OR-nn).
+The owner's rules apply in full: the hard and soft rules (G-nn), the C++ rules (CPP-nn) and `PROJECT-RULES.md` (OR-nn).
 
 **On the OR numbers**: `OWNER-RULES.md` was written by the coder and **approved by the owner on 15 November 2026**,
 so OR-1 to OR-14 are in force and the numbers never change. Only the owner changes a rule; you may propose one.

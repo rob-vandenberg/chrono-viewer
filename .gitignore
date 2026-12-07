@@ -34,3 +34,11 @@ gitpush.sh
 # refers to this one. **The owner closed the question of it on 17 November
 # 2026: it is settled, it is not a loose end, and no chat raises it again.**
 packaging/icons/chrono-viewer-2.svg
+
+# The workflow scripts (private) and build.sh's work folder
+commit.sh
+push.sh
+build.sh
+release.sh
+build.bat
+release.bat
