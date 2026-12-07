@@ -20,9 +20,10 @@
 #include <QDialog>
 
 // --- Version ------------------------------------------------------------
-// about_box.h 1.2.70
+// about_box.h 1.2.71
 
 // --- Version history ----------------------------------------------------
+// v1.2.71: The answer placed by the box itself, centred on the row of buttons
 // v1.2.70: The parts and sizes of the application requirements 6; the licence field with its own scroll bar
 // v1.2.69: The icon with its lines measured by what shows; the licence field holds only the licence file
 // v1.2.68: Initial release: the About box of the owner's Chrono Vault, with the update of Chrono IP Scanner
@@ -78,10 +79,12 @@ protected:
     void done(int result) override;
     void showEvent(QShowEvent *event) override;
     void changeEvent(QEvent *event) override;
+    bool eventFilter(QObject *watched, QEvent *event) override;
 
 private:
     void showAnswer();
     void measureAgain();
+    void placeTheAnswer();
     void takeTheLookOfTheBox();
     void scaleWithTheProgram();
     QSize theLeastSize() const;

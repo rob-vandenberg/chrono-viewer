@@ -41,9 +41,11 @@
 #include <QtConcurrent/QtConcurrentRun>
 
 // --- Version ------------------------------------------------------------
-// updater.cpp 1.2.68
+// updater.cpp 1.2.71
 
 // --- Version history ----------------------------------------------------
+// v1.2.71: Whether this copy can update itself, and the words when it cannot, for the About box; the package
+//          records' answer is told when it comes
 // v1.2.68: Initial release: the update of the owner's Chrono IP Scanner
 
 namespace {
@@ -184,11 +186,7 @@ void Updater::check(bool byHand)
     if (m_kind == InstallKind::None) {
         // Never updated this way, and it says so when asked (16.8.4.2).
         if (byHand) {
-            setState(State::NotInstalled, [] {
-                return tr("This copy of Chrono Viewer was not installed from a package, so it cannot update itself. "
-                          "It is version %1.")
-                    .arg(theRunningVersion());
-            });
+            setState(State::NotInstalled, [] { return notInstalledText(); });
         }
         return;
     }
@@ -503,6 +501,13 @@ InstallKind Updater::installKindFrom(const QString &folder, bool debRecordExists
     return rpmRecordExists ? InstallKind::Rpm : InstallKind::None;
 }
 
+QString Updater::notInstalledText()
+{
+    return tr("This copy of Chrono Viewer was not installed from a package, so it cannot update itself. "
+              "It is version %1.")
+        .arg(theRunningVersion());
+}
+
 void Updater::findTheInstallKind()
 {
     const QString folder = QCoreApplication::applicationDirPath();
@@ -516,13 +521,24 @@ void Updater::findTheInstallKind()
     // **Asked of the system's package records without waiting for the
     // answer** (OR-5): the window comes up meanwhile, and the answer is
     // there long before the first check, ten seconds after the start.
+    // The answer is told when it comes, so an About box already open shows
+    // it (16.5.3).
+    m_kindKnown = false;
     auto *query = new QProcess(this);
     connect(query, &QProcess::finished, this, [this, query, folder](int exitCode, QProcess::ExitStatus status) {
         query->deleteLater();
         if (m_kind == InstallKind::None)
             m_kind = installKindFrom(folder, false, status == QProcess::NormalExit && exitCode == 0);
+        m_kindKnown = true;
+        emit stateChanged();
     });
-    connect(query, &QProcess::errorOccurred, query, &QObject::deleteLater);
+    connect(query, &QProcess::errorOccurred, this, [this, query](QProcess::ProcessError error) {
+        if (error != QProcess::FailedToStart)
+            return;
+        query->deleteLater();
+        m_kindKnown = true;
+        emit stateChanged();
+    });
     query->start(QStringLiteral("rpm"), {QStringLiteral("-q"), QStringLiteral("--quiet"), kPackageName});
 #endif
 }

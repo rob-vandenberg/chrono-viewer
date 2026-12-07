@@ -90,9 +90,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// test_main_window.cpp 1.2.70
+// test_main_window.cpp 1.2.71
 
 // --- Version history ----------------------------------------------------
+// v1.2.71: A copy not installed from a package has no Check for update, its warning where the button was
 // v1.2.70: The About box of the application requirements 6: every size, the scroll bar and the keys, 11 points
 //          and the colours
 // v1.2.69: The About box measured by what shows (16 beside the icon, as tall as the icon, 16 above the licence);
@@ -311,6 +312,7 @@ private slots:
     void the_licence_scroll_bar_and_the_keys_move_the_text();
     void the_about_box_has_its_own_colours_and_11_points();
     void check_for_update_answers_in_the_about_box_itself();
+    void an_installed_copy_shows_check_for_update_and_its_answer_beside_it();
     void an_update_found_by_hand_closes_the_about_box_and_comes_forward();
     void the_right_click_menu_holds_the_small_list_of_chapter_eleven();
     void a_right_click_on_the_picture_opens_that_menu();
@@ -2939,6 +2941,7 @@ void TestMainWindow::the_about_box_has_every_size_of_the_application_requirement
     MainWindow window(settings);
     window.show();
     QVERIFY(QTest::qWaitForWindowExposed(&window));
+    window.updater().setInstallKindForTests(InstallKind::Deb);
     AboutBox *box = theAboutBoxOf(window);
     QVERIFY(box != nullptr);
     QVERIFY(QTest::qWaitForWindowExposed(box));
@@ -3118,9 +3121,8 @@ void TestMainWindow::the_about_box_has_its_own_colours_and_11_points()
 void TestMainWindow::check_for_update_answers_in_the_about_box_itself()
 {
     // **The About box shows the other answers itself** (16.8.9). A copy run
-    // from a build folder was not installed with an installer and says so,
-    // and nothing at all is asked of GitHub (16.8.4.2, OR-11). It checks
-    // even with the setting at Never (16.8.3).
+    // from a build folder was not installed with an installer and says so as
+    // the box opens, and nothing at all is asked of GitHub (16.8.4.2, OR-11).
     Settings settings;
     settings.setHowOftenToCheck(HowOftenToCheck::Never);
     MainWindow window(settings);
@@ -3128,13 +3130,55 @@ void TestMainWindow::check_for_update_answers_in_the_about_box_itself()
     QVERIFY(QTest::qWaitForWindowExposed(&window));
     AboutBox *box = theAboutBoxOf(window);
     QVERIFY(box != nullptr);
-    QVERIFY(box->answerLabel()->text().isEmpty());
 
-    box->checkButton()->click();
-    QCOMPARE(window.updater().state(), Updater::State::NotInstalled);
+    QVERIFY(QTest::qWaitForWindowExposed(box));
+
+    // **No Check for update at all**: the copy says at once that it cannot
+    // update itself, starting where the button would stand, and running to
+    // the same right edge as the answer of an installed copy (16.5.3).
+    QVERIFY(!box->checkButton()->isVisible());
+    QCOMPARE(box->answerLabel()->text(), Updater::notInstalledText());
     QVERIFY(box->answerLabel()->text().contains(QStringLiteral("not installed from a package")));
+    const QRect answer(box->answerLabel()->mapTo(box, QPoint(0, 0)), box->answerLabel()->size());
+    QCOMPARE(answer.left(), 18);
+    QCOMPARE(box->answerLabel()->contentsMargins().left(), 0);
+    QCOMPARE(answer.width(), 150 + 16 + 360);
+    QVERIFY(box->closeButton()->isVisible());
+
+    // Its two or three lines stand centred on the row of buttons, and take
+    // nothing from the licence field or the buttons.
+    const QRect close(box->closeButton()->mapTo(box, QPoint(0, 0)), box->closeButton()->size());
+    QVERIFY(qAbs(answer.center().y() - close.center().y()) <= 1);
+    QCOMPARE(close.height(), 36);
+    QCOMPARE(box->licenceBox()->height(), 302);
+
+    // Should the system's package records answer later that it is
+    // installed after all, the button comes back, its answer after it.
+    window.updater().setInstallKindForTests(InstallKind::Rpm);
+    QVERIFY(box->checkButton()->isVisible());
+    QVERIFY(box->answerLabel()->text().isEmpty());
+    QCOMPARE(box->answerLabel()->contentsMargins().left(), 16);
+    box->close();
+}
+
+void TestMainWindow::an_installed_copy_shows_check_for_update_and_its_answer_beside_it()
+{
+    // **An installed copy keeps the button**, with its answer 16 after it
+    // (16.5.3); nothing is said before the person asks.
+    Settings settings;
+    settings.setHowOftenToCheck(HowOftenToCheck::Never);
+    MainWindow window(settings);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    window.updater().setInstallKindForTests(InstallKind::Deb);
+    AboutBox *box = theAboutBoxOf(window);
+    QVERIFY(box != nullptr);
+    QVERIFY(QTest::qWaitForWindowExposed(box));
+    QVERIFY(box->checkButton()->isVisible());
     QVERIFY(box->checkButton()->isEnabled());
-    QVERIFY(box->isVisible());
+    QVERIFY(box->answerLabel()->text().isEmpty());
+    QCOMPARE(box->answerLabel()->contentsMargins().left(), 16);
+    QCOMPARE(box->answerLabel()->width(), 16 + 360);
     box->close();
 }
 

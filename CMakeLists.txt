@@ -17,12 +17,13 @@
 
 cmake_minimum_required(VERSION 3.21)
 
-project(chrono-viewer VERSION 1.2.70 LANGUAGES CXX)
+project(chrono-viewer VERSION 1.2.71 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 1.2.70
+# CMakeLists.txt 1.2.71
 
 # --- Version history ----------------------------------------------------
+# v1.2.71: A copy not installed from a package has no Check for update in the About box
 # v1.2.70: The About box of the application requirements 6, with its parts in about_box_parts.cpp
 # v1.2.69: The About box measured by what shows, and only the licence file in it
 # v1.2.68: The updater of chrono-ip-scanner and the About box of chrono-vault

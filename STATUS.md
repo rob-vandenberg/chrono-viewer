@@ -2,6 +2,12 @@
 
 ## Now
 
+**Version 1.2.71**: a copy not installed from a package has no Check for update in the About box; as the box opens it
+says that it cannot update itself, starting at the left margin where the button would stand, in a room 526 pixels
+wide. Every answer of the check stands centred on the row of buttons and never makes it taller, so the licence field
+keeps its 302 pixels. An `.rpm` copy whose package records answer after the box has opened shows the button once they
+do. `REQUIREMENTS.md` 16.5.3 and 16.8.9.
+
 **Version 1.2.70**: the About box follows section 6 of the owner's application requirements: an 80-pixel icon, 18
 pixels around and between the parts, the licence field of 629 by 302 with the text 12 pixels inside its border and
 its own scroll bar beside it, outside the border, always shown, 24 pixels down to buttons of 36 pixels high (150 and

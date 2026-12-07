@@ -33,9 +33,11 @@ class QNetworkReply;
 class Settings;
 
 // --- Version ------------------------------------------------------------
-// updater.h 1.2.68
+// updater.h 1.2.71
 
 // --- Version history ----------------------------------------------------
+// v1.2.71: Whether this copy can update itself, and the words when it cannot, for the About box; the package
+//          records' answer is told when it comes
 // v1.2.68: Initial release: the update of the owner's Chrono IP Scanner
 
 // **The update** (16.8): it knows how this copy was installed, looks on
@@ -118,6 +120,13 @@ public:
     // The close Restart asked for was called off (14.7): the program runs on, and a later quit starts nothing.
     void restartCalledOff() { m_restartAfterQuit = false; }
 
+    // Whether this copy was installed from a package, and so can update
+    // itself (16.8.4.2); and what is said when it was not.
+    // While the system's package records have not answered yet, the copy
+    // counts as installed: it is asked only where the package puts it.
+    bool canUpdateItself() const { return !m_kindKnown || m_kind != InstallKind::None; }
+    static QString notInstalledText();
+
     // How this copy was installed, from where the program runs and what the
     // system's package records say (16.8.4).
     static InstallKind installKindFrom(const QString &programFolder, bool debRecordExists, bool rpmRecordExists);
@@ -131,7 +140,12 @@ public:
     // the system's installer answers an install that is running. **No test
     // ever reaches the network or installs anything** (OR-11).
     void answerForTests(const QByteArray &releasesJson, bool byHand);
-    void setInstallKindForTests(InstallKind installKind) { m_kind = installKind; }
+    void setInstallKindForTests(InstallKind installKind)
+    {
+        m_kind = installKind;
+        m_kindKnown = true;
+        emit stateChanged();
+    }
     void downloadedForTests(const QString &path);
     void installAnsweredForTests(bool succeeded, const QString &details);
     bool restartArmedForTests() const { return m_restartAfterQuit; }
@@ -183,6 +197,7 @@ private slots:
 private:
     Settings &m_settings;
     InstallKind m_kind = InstallKind::None;
+    bool m_kindKnown = true;
     State m_state = State::Idle;
     Text m_message;
     Text m_problem;

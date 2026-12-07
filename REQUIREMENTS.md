@@ -2256,7 +2256,10 @@ the three lines together exactly as tall as the icon, measured by what shows.
 box of 629 by 302 pixels including its 1-pixel border, the text 12 pixels inside the border, and beside it, 6 pixels
 away and outside the border, a scroll bar 18 pixels wide, as tall as the box, always shown, with arrows at both ends.
 16.5.3 **Check for update** (16.8.3), 150 by 36, at the bottom left, its answer 16 pixels after it in a room 360
-pixels wide that wraps; **Close**, 100 by 36 and the default button, at the bottom right.
+pixels wide that wraps; **Close**, 100 by 36 and the default button, at the bottom right. The answer stands centred on
+the row of buttons and never makes the row taller. **A copy not installed from a package has no Check for update**
+(the owner, 7 December 2026): as the box opens it says that it cannot update itself, starting at the left margin where
+the button would stand, in a room as wide as the button, the gap and the answer together (526 pixels at 100%).
 16.5.4 The room: 18 pixels around the content and between the icon and the lines, 18 between the icon and the licence
 field, 24 between the licence field and the buttons. The content first opens at 689 by 496 pixels, which is also its
 least size; made larger, the licence field takes all the extra room. Every size is at 100% and grows with UI scaling.
@@ -2383,7 +2386,8 @@ reaches the network, and the person turns the automatic check off in one place (
 #### Answers in the About box
 
 16.8.9 The About box shows the other answers itself: checking, already up to date, GitHub could not be reached, and
-not installed with an installer.
+not installed with an installer. The last is said as the box opens, in place of the Check for update button, which
+such a copy does not have (16.5.3).
 
 ---
 

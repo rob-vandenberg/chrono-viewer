@@ -44,9 +44,11 @@
 #include <cmath>
 
 // --- Version ------------------------------------------------------------
-// about_box.cpp 1.2.70
+// about_box.cpp 1.2.71
 
 // --- Version history ----------------------------------------------------
+// v1.2.71: A copy not installed from a package has no Check for update, and says so where the button was; the
+//          answer stands centred on the row of buttons, never making it taller
 // v1.2.70: As the application requirements 6 say: 18 around and beside, an 80-pixel icon, the licence field of
 //          629 by 302 with its scroll bar beside it, 24 above buttons of 36, 689 by 496, 11 points, its own colours
 // v1.2.69: Measured by what shows: the text 16 pixels beside the icon, the three lines exactly as tall as the
@@ -350,9 +352,15 @@ AboutBox::AboutBox(Settings &settings, Updater &updater, QWidget *parent)
     auto *buttons = new QHBoxLayout;
     buttons->setSpacing(0);
     buttons->addWidget(m_check, 0, Qt::AlignTop);
-    buttons->addWidget(m_answer, 0, Qt::AlignVCenter);
     buttons->addStretch(1);
     buttons->addWidget(m_close, 0, Qt::AlignTop);
+
+    // **The answer stands centred on the row of buttons**, outside the
+    // layout: two or three lines of it never make the row taller than its 36
+    // pixels, nor take room from the licence field. It follows Close, which
+    // the layout always places.
+    m_answer->setParent(this);
+    m_close->installEventFilter(this);
 
     // The icon with its lines, then the licence field, which takes all the
     // room the window has beyond its least size; the buttons below.
@@ -459,6 +467,8 @@ void AboutBox::measureAgain()
     const int beforeTheAnswer = scaledByTheProgram(kBeforeTheAnswer);
     m_answer->setContentsMargins(beforeTheAnswer, 0, 0, 0);
     m_answer->setFixedWidth(beforeTheAnswer + scaledByTheProgram(kAnswerWidth));
+    // Where the answer stands and how wide it is, for the copy in use.
+    showAnswer();
 
     // The name and version in bold, larger than the words around them.
     QFont larger = font();
@@ -513,12 +523,48 @@ void AboutBox::showAnswer()
 {
     using State = Updater::State;
     const State state = m_updater.state();
+    // **A copy not installed from a package has no Check for update**: it
+    // says so at once, where the button would stand (16.5.3, 16.8.9).
+    if (!m_updater.canUpdateItself()) {
+        m_check->hide();
+        m_answer->setContentsMargins(0, 0, 0, 0);
+        m_answer->setFixedWidth(scaledByTheProgram(kCheckWidth + kBeforeTheAnswer + kAnswerWidth));
+        m_answer->setText(Updater::notInstalledText());
+        placeTheAnswer();
+        return;
+    }
+    // An installed copy: the button, and its answer the gap after it.
+    m_check->show();
+    const int beforeTheAnswer = scaledByTheProgram(kBeforeTheAnswer);
+    m_answer->setContentsMargins(beforeTheAnswer, 0, 0, 0);
+    m_answer->setFixedWidth(beforeTheAnswer + scaledByTheProgram(kAnswerWidth));
     m_check->setEnabled(state != State::Checking);
     // A found update is offered in its own box; this box shows the other
     // answers itself (16.8.9).
     const bool own = state == State::Checking || state == State::Current || state == State::Unreachable
                      || state == State::NotInstalled;
     m_answer->setText(own ? m_updater.message() : QString());
+    placeTheAnswer();
+}
+
+void AboutBox::placeTheAnswer()
+{
+    // After the button when there is one, else at the left margin; as tall
+    // as its lines, its middle on the middle of the row.
+    if (m_outer == nullptr)
+        return;
+    const int left = m_check->isHidden() ? m_outer->contentsMargins().left() : m_check->geometry().right() + 1;
+    const int width = m_answer->width();
+    const int height = m_answer->heightForWidth(width);
+    const int middle = m_close->geometry().center().y();
+    m_answer->setGeometry(left, middle - height / 2, width, height);
+}
+
+bool AboutBox::eventFilter(QObject *watched, QEvent *event)
+{
+    if (watched == m_close && (event->type() == QEvent::Move || event->type() == QEvent::Resize))
+        placeTheAnswer();
+    return QDialog::eventFilter(watched, event);
 }
 
 void AboutBox::showEvent(QShowEvent *event)
