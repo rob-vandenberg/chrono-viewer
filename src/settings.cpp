@@ -28,9 +28,10 @@
 #include <QTemporaryFile>
 
 // --- Version ------------------------------------------------------------
-// settings.cpp 1.0.21
+// settings.cpp 1.2.68
 
 // --- Version history ----------------------------------------------------
+// v1.2.68: The skipped version of the update; the first start and the newest version told about are gone
 // v1.0.21: Escape is fixed and backs out; Full screen toggle, Slideshow start/pause and Slideshow stop
 // v1.0.20: Opacity for the three texts and the pause mark; the fit fields inside a border
 // v1.0.19: The slideshow's background color and its four fit modes
@@ -89,8 +90,7 @@ constexpr auto kLanguage = "general/language";
 constexpr auto kRememberTheWindow = "window/remember_where_it_was";
 constexpr auto kHowOftenToCheck = "update/how_often_to_check";
 constexpr auto kLastAnsweredCheck = "update/when_the_last_check_was_answered";
-constexpr auto kHasRunHere = "update/the_program_has_run_here";
-constexpr auto kNewestToldAbout = "update/the_newest_already_told_about";
+constexpr auto kSkippedVersion = "update/the_skipped_version";
 constexpr auto kTheAssociatedPlayer = "videos/the_associated_player";
 constexpr auto kThePlayer = "videos/the_player";
 constexpr auto kTheLines = "videos/the_lines_of_words";
@@ -538,7 +538,7 @@ QDateTime Settings::whenTheLastCheckWasAnswered() const
     // Kept as text that says which part of the world it was written in, so
     // that a machine whose clock moves, or whose settings travelled from
     // another machine, is still read the same way. Anything that is not
-    // such a time counts as never having checked (16.8.2.4).
+    // such a time counts as never having checked (16.8.2.1).
     const QString written = m_settings->value(QLatin1String(kLastAnsweredCheck)).toString();
     if (written.isEmpty())
         return QDateTime();
@@ -556,29 +556,16 @@ void Settings::setWhenTheLastCheckWasAnswered(const QDateTime &when)
     m_settings->sync();
 }
 
-bool Settings::theProgramHasRunHere() const
+QString Settings::theSkippedVersion() const
 {
-    if (!mayRead(QLatin1String(kHasRunHere)))
-        return false;
-    return theAnswerTo(*m_settings, kHasRunHere, false);
-}
-
-void Settings::setTheProgramHasRunHere(bool ithas)
-{
-    write(QLatin1String(kHasRunHere), ithas);
-    m_settings->sync();
-}
-
-QString Settings::theNewestAlreadyToldAbout() const
-{
-    if (!mayRead(QLatin1String(kNewestToldAbout)))
+    if (!mayRead(QLatin1String(kSkippedVersion)))
         return QString();
-    return m_settings->value(QLatin1String(kNewestToldAbout)).toString();
+    return m_settings->value(QLatin1String(kSkippedVersion)).toString();
 }
 
-void Settings::setTheNewestAlreadyToldAbout(const QString &version)
+void Settings::setTheSkippedVersion(const QString &version)
 {
-    write(QLatin1String(kNewestToldAbout), version);
+    write(QLatin1String(kSkippedVersion), version);
     m_settings->sync();
 }
 

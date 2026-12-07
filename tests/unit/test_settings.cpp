@@ -29,9 +29,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_settings.cpp 1.0.20
+// test_settings.cpp 1.2.68
 
 // --- Version history ----------------------------------------------------
+// v1.2.68: The skipped version of the update; the first start and the newest version told about are gone
 // v1.0.20: Opacity for the three texts and the pause mark; the fit fields inside a border
 // v1.0.19: The slideshow's background color and its four fit modes
 // v1.0.18: The slideshow: Space starts, pauses and resumes it, its page, transitions, texts and details
@@ -117,8 +118,7 @@ private slots:
     void the_update_check_is_daily_to_begin_with();
     void the_time_of_the_last_answered_check_comes_back_as_it_went_in();
     void a_time_that_is_no_time_at_all_counts_as_never_having_checked();
-    void the_program_has_not_run_here_until_it_says_so();
-    void the_newest_version_already_told_about_is_remembered();
+    void the_skipped_version_of_the_update_is_remembered();
     void the_player_is_the_associated_one_to_begin_with();
     void a_player_chosen_without_a_line_is_given_no_line();
     void which_player_was_chosen_is_written_and_read_back();
@@ -911,7 +911,7 @@ void TestSettings::the_time_of_the_last_answered_check_comes_back_as_it_went_in(
 
 void TestSettings::a_time_that_is_no_time_at_all_counts_as_never_having_checked()
 {
-    // A file written by hand (16.8.2.4).
+    // A file written by hand (16.8.2.1).
     {
         QSettings written(settingsFile(), QSettings::IniFormat);
         written.setValue(QStringLiteral("update/when_the_last_check_was_answered"),
@@ -922,24 +922,13 @@ void TestSettings::a_time_that_is_no_time_at_all_counts_as_never_having_checked(
     QVERIFY(!settings.whenTheLastCheckWasAnswered().isValid());
 }
 
-void TestSettings::the_program_has_not_run_here_until_it_says_so()
+void TestSettings::the_skipped_version_of_the_update_is_remembered()
 {
-    // A machine that has never run this program does not ask until the
-    // second start (16.8.2.1).
+    // So that the automatic check does not offer it again (16.8.5.1).
     Settings settings;
-    QCOMPARE(settings.theProgramHasRunHere(), false);
-    settings.setTheProgramHasRunHere(true);
-    QCOMPARE(settings.theProgramHasRunHere(), true);
-}
-
-void TestSettings::the_newest_version_already_told_about_is_remembered()
-{
-    // So that it is said once per version found, not once per check
-    // (16.8.5).
-    Settings settings;
-    QVERIFY(settings.theNewestAlreadyToldAbout().isEmpty());
-    settings.setTheNewestAlreadyToldAbout(QStringLiteral("1.2.3"));
-    QCOMPARE(settings.theNewestAlreadyToldAbout(), QStringLiteral("1.2.3"));
+    QVERIFY(settings.theSkippedVersion().isEmpty());
+    settings.setTheSkippedVersion(QStringLiteral("1.2.69"));
+    QCOMPARE(settings.theSkippedVersion(), QStringLiteral("1.2.69"));
 }
 
 void TestSettings::a_player_chosen_without_a_line_is_given_no_line()

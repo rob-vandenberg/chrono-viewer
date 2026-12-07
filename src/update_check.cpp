@@ -18,67 +18,63 @@
 
 #include "update_check.h"
 
-#include <QCoreApplication>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QNetworkAccessManager>
-#include <QNetworkReply>
-#include <QNetworkRequest>
 #include <QStringList>
-#include <QTimer>
-#include <QUrl>
+
+#include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// update_check.cpp 1.0.1
+// update_check.cpp 1.2.68
 
 // --- Version history ----------------------------------------------------
+// v1.2.68: The update check of the owner's Chrono IP Scanner: every release read, the newest above this version that
+//          carries this install's package, with its SHA-256 fingerprint; when an automatic check is due; a file
+//          whose name is a path is left out
 // v1.0.1: A check says it is over, a redirection is judged first, and a reply let go says nothing
 // v1.0.0: Initial release
 
 namespace {
 
-// **The repository, one line in the program** (16.8.4.6): the owner's own
-// account on GitHub and this project's name, and nothing else is ever asked
-// for. The repository does not exist on the day this is written, so until it
-// does every check simply fails, which is 16.8.6 and is not a fault.
-constexpr auto kTheAccount = "RobVandenberg64";
-constexpr auto kTheProject = "chrono-viewer";
+constexpr int kVersionParts = 3;
+constexpr qsizetype kLongestNumber = 9;
+constexpr qsizetype kFingerprintLength = 64;
+const QString kFingerprintStart = QStringLiteral("sha256:");
 
-// What a version may hold at most (16.8.4.1).
-constexpr int kAtMostParts = 4;
-constexpr int kAtMostDigits = 6;
-
-// A version with its single leading `v` or `V` dropped (16.8.4.1).
-QString withoutTheV(const QString &written)
+bool isLowerHex(const QString &text)
 {
-    if (!written.isEmpty() && (written.at(0) == QLatin1Char('v') || written.at(0) == QLatin1Char('V')))
-        return written.mid(1);
-    return written;
+    return std::all_of(text.cbegin(), text.cend(), [](QChar character) {
+        return (character >= QLatin1Char('0') && character <= QLatin1Char('9'))
+               || (character >= QLatin1Char('a') && character <= QLatin1Char('f'));
+    });
 }
 
-// The parts of a version as numbers, missing parts counting as nothing.
-QList<int> thePartsOf(const QString &version)
+std::optional<ReleaseFile> readFile(const QJsonValue &value)
 {
-    QList<int> parts;
-    const QStringList written = withoutTheV(version.trimmed()).split(QLatin1Char('.'));
-    for (const QString &one : written) {
-        bool ok = false;
-        const int number = one.toInt(&ok);
-        parts.append(ok ? number : 0);
+    if (!value.isObject())
+        return std::nullopt;
+    const QJsonObject object = value.toObject();
+    ReleaseFile file;
+    file.name = object.value(QStringLiteral("name")).toString();
+    file.address = object.value(QStringLiteral("browser_download_url")).toString();
+    const QString digest = object.value(QStringLiteral("digest")).toString();
+    const double size = object.value(QStringLiteral("size")).toDouble(-1);
+    // The name becomes a file in Downloads: a bare file name, never a path
+    // that could reach outside that folder (14.10).
+    if (file.name.isEmpty() || file.name.contains(u'/') || file.name.contains(u'\\')
+        || file.name.startsWith(u'.') || !file.address.startsWith(QLatin1String("https://"))
+        || !digest.startsWith(kFingerprintStart) || size <= 0 || size > double(kLargestPackageBytes)) {
+        return std::nullopt;
     }
-    return parts;
+    file.sha256 = digest.mid(kFingerprintStart.size());
+    if (file.sha256.size() != kFingerprintLength || !isLowerHex(file.sha256))
+        return std::nullopt;
+    file.size = qint64(size);
+    return file;
 }
 
 } // namespace
-
-bool aRedirectionMayBeFollowed(const QUrl &where, const QString &theHostWeAsked, int howManySoFar)
-{
-    if (howManySoFar > kAtMostRedirections)
-        return false;
-    if (theHostWeAsked.isEmpty() || where.host() != theHostWeAsked)
-        return false;
-    return where.scheme() == QLatin1String("https");
-}
 
 QString nameOfHowOften(HowOftenToCheck how)
 {
@@ -109,309 +105,113 @@ HowOftenToCheck howOftenFromName(const QString &name, HowOftenToCheck fallback)
     return fallback;
 }
 
-bool theTimeHasComeToCheck(HowOftenToCheck how, const QDateTime &lastAnswered, const QDateTime &now)
+bool isCheckDue(HowOftenToCheck how, const QDateTime &lastAnswered, const QDateTime &now)
 {
     if (how == HowOftenToCheck::Never)
         return false;
-
-    int days = 1;
-    switch (how) {
-    case HowOftenToCheck::Weekly:
-        days = 7;
-        break;
-    case HowOftenToCheck::Monthly:
-        days = 30;
-        break;
-    case HowOftenToCheck::Daily:
-    default:
-        days = 1;
-        break;
-    }
-
-    // A time that is missing, unreadable, or in the future counts as never
-    // having checked (16.8.2.4), and then the time has come.
+    // Never answered, or answered "in the future" (the clock was turned back): check.
     if (!lastAnswered.isValid() || lastAnswered > now)
         return true;
-
-    return lastAnswered.secsTo(now) >= qint64(days) * 24 * 60 * 60;
+    switch (how) {
+    case HowOftenToCheck::Daily:
+        return lastAnswered.addDays(1) <= now;
+    case HowOftenToCheck::Weekly:
+        return lastAnswered.addDays(7) <= now;
+    case HowOftenToCheck::Monthly:
+        return lastAnswered.addMonths(1) <= now;
+    case HowOftenToCheck::Never:
+        break;
+    }
+    return false;
 }
 
-bool itIsAVersion(const QString &written)
+std::optional<Version> parseVersion(const QString &text)
 {
-    const QString bare = withoutTheV(written.trimmed());
-    if (bare.isEmpty())
-        return false;
+    QString clean = text.trimmed();
+    if (clean.startsWith(QLatin1Char('v')))
+        clean.remove(0, 1);
+    const QStringList parts = clean.split(QLatin1Char('.'));
+    if (parts.size() != kVersionParts)
+        return std::nullopt;
+    Version version;
+    for (const QString &part : parts) {
+        bool ok = false;
+        const int number = part.toInt(&ok);
+        if (!ok || number < 0 || part.isEmpty() || part.size() > kLongestNumber)
+            return std::nullopt;
+        version.append(number);
+    }
+    return version;
+}
 
-    const QStringList parts = bare.split(QLatin1Char('.'));
-    if (parts.size() > kAtMostParts)
-        return false;
+QString versionText(const Version &version)
+{
+    QStringList parts;
+    for (const int number : version)
+        parts << QString::number(number);
+    return parts.join(QLatin1Char('.'));
+}
 
-    for (const QString &one : parts) {
-        if (one.isEmpty() || one.size() > kAtMostDigits)
-            return false;
-        for (const QChar letter : one) {
-            // Digits and dots and nothing else: a digit of another script
-            // is not one of ours either, because the number it stands for
-            // would be read by us and written by nobody.
-            if (letter < QLatin1Char('0') || letter > QLatin1Char('9'))
-                return false;
+QString packageEnding(InstallKind kind)
+{
+    switch (kind) {
+    case InstallKind::Deb:
+        return QStringLiteral("-amd64.deb");
+    case InstallKind::Rpm:
+        return QStringLiteral("-x86_64.rpm");
+    case InstallKind::Setup:
+        return QStringLiteral("-setup.exe");
+    case InstallKind::None:
+        break;
+    }
+    return QString();
+}
+
+QList<Release> parseReleases(const QByteArray &json)
+{
+    QList<Release> releases;
+    const QJsonDocument document = QJsonDocument::fromJson(json);
+    if (!document.isArray())
+        return releases;
+    for (const QJsonValue &value : document.array()) {
+        if (!value.isObject())
+            continue;
+        const QJsonObject object = value.toObject();
+        if (object.value(QStringLiteral("draft")).toBool() || object.value(QStringLiteral("prerelease")).toBool())
+            continue;
+        const auto version = parseVersion(object.value(QStringLiteral("tag_name")).toString());
+        if (!version)
+            continue;
+        Release release;
+        release.version = *version;
+        release.page = object.value(QStringLiteral("html_url")).toString();
+        for (const QJsonValue &asset : object.value(QStringLiteral("assets")).toArray()) {
+            if (const auto file = readFile(asset))
+                release.files.append(*file);
+        }
+        releases.append(release);
+    }
+    return releases;
+}
+
+std::optional<Offer> newestUpdate(const QList<Release> &releases, InstallKind kind, const Version &running,
+                                  const Version &skipped)
+{
+    const QString ending = packageEnding(kind);
+    if (ending.isEmpty())
+        return std::nullopt;
+    std::optional<Offer> best;
+    for (const Release &release : releases) {
+        // A skipped version, and every version below it, is passed over.
+        if (release.version <= running || release.version <= skipped)
+            continue;
+        for (const ReleaseFile &file : release.files) {
+            if (file.name.endsWith(ending)) {
+                if (!best || release.version > best->release.version)
+                    best = Offer{release, file};
+                break;
+            }
         }
     }
-    return true;
-}
-
-QString theVersionInTheAnswer(const QByteArray &answer)
-{
-    // The answer is a stranger's writing, read as data and nothing else
-    // (14.10). **One thing is taken from it**: the tag the newest release
-    // carries (16.8.4).
-    QJsonParseError trouble;
-    const QJsonDocument said = QJsonDocument::fromJson(answer, &trouble);
-    if (trouble.error != QJsonParseError::NoError || !said.isObject())
-        return QString();
-
-    const QJsonValue tag = said.object().value(QStringLiteral("tag_name"));
-    if (!tag.isString())
-        return QString();
-
-    const QString written = tag.toString().trimmed();
-    if (!itIsAVersion(written))
-        return QString(); // anything that is not a version means there was no answer (16.8.4.1)
-
-    return written;
-}
-
-int compareVersions(const QString &left, const QString &right)
-{
-    const QList<int> ours = thePartsOf(left);
-    const QList<int> theirs = thePartsOf(right);
-    const int parts = qMax(ours.size(), theirs.size());
-    for (int which = 0; which < parts; ++which) {
-        const int one = which < ours.size() ? ours.at(which) : 0;
-        const int other = which < theirs.size() ? theirs.at(which) : 0;
-        if (one != other)
-            return one < other ? -1 : 1;
-    }
-    return 0;
-}
-
-bool itIsNewerThanOurs(const QString &theirs, const QString &ours)
-{
-    if (!itIsAVersion(theirs))
-        return false;
-    return compareVersions(theirs, ours) > 0;
-}
-
-QString theRepositoryAsked()
-{
-    return QLatin1String(kTheAccount) + QLatin1Char('/') + QLatin1String(kTheProject);
-}
-
-QString theReleasePageFor(const QString &version)
-{
-    // Built by us from the fixed repository address and the tag that came
-    // back, which has already been checked to be a version and nothing else
-    // (16.8.4.5). It goes in whether it was written `1.2.3` or `v1.2.3`.
-    if (!itIsAVersion(version))
-        return QString();
-
-    return QStringLiteral("https://github.com/%1/releases/tag/%2")
-        .arg(theRepositoryAsked(), version.trimmed());
-}
-
-UpdateCheck::UpdateCheck(QObject *parent)
-    : QObject(parent)
-    , m_asking(new QNetworkAccessManager(this))
-    , m_givingUp(new QTimer(this))
-{
-    // Nothing of a check is ever written to disk (16.8.3.2): no cache of
-    // ours is given to it, and the system's own proxy settings are used,
-    // which is what Qt does by itself.
-    m_asking->setCache(nullptr);
-
-    // **A redirection is looked at before it is followed**, and only then
-    // (16.8.3.1): Qt is asked to stop at each one and wait for us, so
-    // nothing of this program ever reaches another host. Each one is held
-    // to the same host and the same kind of connection, and there are at
-    // most two of them.
-    m_asking->setRedirectPolicy(QNetworkRequest::UserVerifiedRedirectPolicy);
-
-    m_givingUp->setObjectName(QStringLiteral("the_check_gives_up"));
-    m_givingUp->setSingleShot(true);
-    m_givingUp->setInterval(kTheCheckIsGivenMilliseconds);
-    connect(m_givingUp, &QTimer::timeout, this, &UpdateCheck::giveUp);
-}
-
-UpdateCheck::~UpdateCheck()
-{
-    if (m_reply == nullptr)
-        return;
-
-    // **A check let go on the way out says nothing at all.** Aborting a
-    // reply can bring its `finished` in the same call, and that would run
-    // our own answering while this object — and the window that asked — are
-    // already being taken apart. So the reply is cut loose from us first,
-    // and then let go.
-    m_reply->disconnect();
-    m_reply->abort();
-    m_reply->deleteLater();
-    m_reply = nullptr;
-}
-
-bool UpdateCheck::oneIsInFlight() const
-{
-    return m_reply != nullptr;
-}
-
-void UpdateCheck::nobodyWantsTheAnswer()
-{
-    m_wanted = false;
-}
-
-bool UpdateCheck::askNow()
-{
-    if (oneIsInFlight())
-        return false; // while one is in flight nothing else starts one (16.8.7)
-
-    m_wanted = true;
-    m_answer.clear();
-
-    const QUrl where(QStringLiteral("https://api.github.com/repos/%1/releases/latest")
-                         .arg(theRepositoryAsked()));
-
-    // Only over a secure connection, with the machine's own trusted
-    // certificates (16.8.3.1). A certificate that does not check out is a
-    // failure and never a question put to the person, which is what Qt does
-    // when nobody answers `sslErrors`.
-    if (where.scheme() != QLatin1String("https"))
-        return false;
-
-    m_host = where.host();
-
-    QNetworkRequest asking(where);
-
-    // **The program's own name and version, and nothing else** (16.8.3.2).
-    // That is what this service asks of anything that talks to it, and it
-    // is the very thing being compared.
-    asking.setHeader(QNetworkRequest::UserAgentHeader,
-                     QStringLiteral("Chrono Viewer/%1").arg(QCoreApplication::applicationVersion()));
-    asking.setAttribute(QNetworkRequest::CacheLoadControlAttribute, QNetworkRequest::AlwaysNetwork);
-    asking.setAttribute(QNetworkRequest::CacheSaveControlAttribute, false);
-    asking.setAttribute(QNetworkRequest::CookieLoadControlAttribute, QNetworkRequest::Manual);
-    asking.setAttribute(QNetworkRequest::CookieSaveControlAttribute, QNetworkRequest::Manual);
-    asking.setAttribute(QNetworkRequest::AuthenticationReuseAttribute, QNetworkRequest::Manual);
-    asking.setMaximumRedirectsAllowed(kAtMostRedirections);
-    asking.setTransferTimeout(kTheCheckIsGivenMilliseconds);
-
-    m_reply = m_asking->get(asking);
-    if (m_reply == nullptr)
-        return false;
-
-    // A proxy that wants a name and a password is a failure, and the person
-    // is never asked for one (16.8.3.1): the question is simply not
-    // answered, and the connection fails.
-    connect(m_reply, &QNetworkReply::readyRead, this, &UpdateCheck::readWhatCameBack);
-
-    // Each redirection is ours to allow, and nothing is followed that we
-    // have not allowed (16.8.3.1). One that is not allowed is simply never
-    // followed, and the connection fails with nothing having been sent
-    // anywhere else.
-    connect(m_reply, &QNetworkReply::redirected, this, &UpdateCheck::aRedirectionWasOffered);
-    connect(m_reply, &QNetworkReply::finished, this, [this] {
-        if (m_reply == nullptr)
-            return;
-
-        const bool wrong = m_reply->error() != QNetworkReply::NoError;
-
-        // Nothing but our own host can have answered, since every
-        // redirection was held to it before it was followed — and this says
-        // so for itself, in case a later Qt follows one on its own
-        // (16.8.3.1).
-        const QUrl came = m_reply->url();
-        const bool somewhereElse = came.host() != m_host || came.scheme() != QLatin1String("https");
-
-        if (wrong || somewhereElse) {
-            finish(false, QString());
-            return;
-        }
-
-        readWhatCameBack();
-        const QString newest = theVersionInTheAnswer(m_answer);
-
-        // Anything that is not a version means there was no answer
-        // (16.8.4.1, 16.8.6).
-        finish(!newest.isEmpty(), newest);
-    });
-
-    m_givingUp->start();
-    return true;
-}
-
-void UpdateCheck::aRedirectionWasOffered(const QUrl &where)
-{
-    if (m_reply == nullptr)
-        return;
-
-    // **Only to the same host, only over the same kind of connection, and
-    // at most twice** (16.8.3.1). Anything else is a failure, and the
-    // person is never asked about it.
-    ++m_redirections;
-    if (!aRedirectionMayBeFollowed(where, m_host, m_redirections)) {
-        m_reply->abort();
-        return;
-    }
-
-    emit m_reply->redirectAllowed();
-}
-
-void UpdateCheck::readWhatCameBack()
-{
-    if (m_reply == nullptr)
-        return;
-
-    // **At most 64 kB of the answer is read** (16.8.3.4). What is beyond it
-    // is not read at all, and the connection is let go: an answer that goes
-    // on for ever is not going to become a version.
-    const qint64 room = kAtMostOfTheAnswer - m_answer.size();
-    if (room <= 0) {
-        m_reply->abort();
-        return;
-    }
-    m_answer.append(m_reply->read(room));
-}
-
-void UpdateCheck::giveUp()
-{
-    if (m_reply == nullptr)
-        return;
-
-    // The connection gives up after ten seconds in all (16.8.3.4). Aborting
-    // it brings `finished` with an error, which says it could not be done.
-    m_reply->abort();
-}
-
-void UpdateCheck::finish(bool couldBeReached, const QString &theNewest)
-{
-    m_givingUp->stop();
-
-    if (m_reply != nullptr) {
-        m_reply->deleteLater();
-        m_reply = nullptr;
-    }
-
-    const bool wanted = m_wanted;
-    m_wanted = true;
-    m_answer.clear();
-    m_redirections = 0;
-
-    // **Said whatever happens**: nothing is in flight any more, which is
-    // what the About box's button waits to hear (16.8.7).
-    emit itIsOver();
-
-    // An answer that arrives after the setting was put to Never is thrown
-    // away without being shown (16.8.7).
-    if (!wanted)
-        return;
-
-    emit answered(couldBeReached, theNewest);
+    return best;
 }

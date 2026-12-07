@@ -42,9 +42,10 @@
 #include <QStringList>
 
 // --- Version ------------------------------------------------------------
-// main_window.h 1.0.27
+// main_window.h 1.2.68
 
 // --- Version history ----------------------------------------------------
+// v1.2.68: The update of Chrono IP Scanner and the About box of Chrono Vault; the line offering a newer version is gone
 // v1.0.27: The slideshow: Space starts, pauses and resumes it, its page, transitions, texts and details
 // v1.0.26: Play video on Ctrl+Enter, Enter opens in Thumbnails, Thumbnails in the menu, Details first
 // v1.0.25: The strip under the picture (9.10)
@@ -85,7 +86,9 @@ class PixelSizes;
 class ThumbnailCache;
 class ThumbnailMaker;
 class ThumbnailStrip;
-class UpdateCheck;
+class AboutBox;
+class UpdateAvailableDialog;
+class Updater;
 class QAction;
 class QMenu;
 class QLabel;
@@ -123,26 +126,12 @@ public:
     // equally in a window whose status bar the person turned off (10.3.1).
     void say(const QString &message);
 
-    // **A message that offers a page to open** (16.8.5): a newer version
-    // was found. It stands where every other message stands, and where it
-    // is said is the same question (10.3.1) — but it waits there until the
-    // person does something else instead of going after eight seconds, and
-    // a click on it opens that release's page.
-    void sayAndOffer(const QString &words);
-
-    // **What the one offered line does when it is clicked**: it offers the
-    // release page of a newer version (16.8.5), or — where the browser
-    // would not open — the copying of that page's address, which 16.8.5.2
-    // asks for and which only the person may do to their own clipboard.
-    enum class WhatTheOfferDoes
-    {
-        OpenThePage,
-        CopyTheAddress
-    };
-
-    void theOfferWasTaken();
-    void openTheReleasePage();
-    void copyTheAddressOfThePage();
+    // **The update** (16.8), for the tests: the one updater of the program,
+    // its box once an update has been offered, and the About box while it
+    // stands.
+    Updater &updater() const { return *m_updater; }
+    UpdateAvailableDialog *updateDialog() const { return m_updateDialog; }
+    AboutBox *aboutBox() const { return m_aboutBox; }
 
     // Full screen (chapter 10): F11 and a double-click that no thumbnail
     // claimed enter and leave it; Escape leaves it (10.1, 10.1.1). Leaving
@@ -223,17 +212,6 @@ public:
     void tenPicturesOn();
     void tenPicturesBack();
 
-    // **Checking whether there is a newer version** (16.8). The hourly look
-    // asks when the time has come; the About box's button asks at once,
-    // whatever the setting says, because the person is asking (16.8.5.1).
-    void checkForANewerVersion(bool thePersonAsked);
-    void lookAtTheClock();
-    void onTheCheckAnswered(bool couldBeReached, const QString &theNewest);
-
-    // What the About box shows, apart from the icon (16.5), and the list of
-    // formats under it (4.1.0.5).
-    QString theAboutText() const;
-    QString theFormatsThisCopyCanOpen() const;
     void showTheKeys();
 
     // The table of chapter 11 as the F1 box shows it, built from the
@@ -449,10 +427,6 @@ private:
         QString words;
         bool theReadingMessage = false;
         bool somethingIsBeingRead = false;
-
-        // Whether these words are the message that offers a page to open
-        // (16.8.5), which goes on offering it wherever it is moved to.
-        bool offeringThePage = false;
     };
 
     WhatIsBeingSaid whatIsBeingSaid() const;
@@ -753,43 +727,19 @@ private:
     // it.
     SettingsWindow *m_settingsWindow = nullptr;
 
-    // The About box, which is not a message box: it holds a button that
-    // asks whether there is a newer version and answers in the box itself,
-    // and it shuts out nothing else while it waits (16.8.5.1).
-    QDialog *m_aboutBox = nullptr;
-    QLabel *m_aboutSays = nullptr;
-    QPushButton *m_checkNow = nullptr;
+    // The About box, which is not a message box: it can be resized, holds
+    // Check for update with its answer, and shuts nothing else out (16.5).
+    AboutBox *m_aboutBox = nullptr;
 
-    // Checking whether there is a newer version (16.8).
-    UpdateCheck *m_update = nullptr;
-    QTimer *m_lookAtTheClock = nullptr;
-
-    // Whether the check in flight is the one the person asked for in the
-    // About box: that one answers, and the one the program made by itself
-    // says nothing at all when it fails (16.8.6).
-    bool m_thePersonAskedForTheCheck = false;
-
-    // **The first start of all on this machine**, which asks nothing by
-    // itself (16.8.2.1).
-    bool m_theFirstStartEver = false;
-
-    // When the last check got an answer, as this run saw it. The settings
-    // hold it too; this is what the program goes by when they cannot be
-    // written (16.8.2.4).
-    QDateTime m_lastAnsweredHere;
-
-    // The release page of the version that was found, which the line of
-    // 16.8.5 offers to open. Built by us, never taken out of the answer
-    // (16.8.4.5).
-    QString m_theReleasePage;
-
-    // The words of that offer, so that a message moved from the status bar
-    // to the line over the picture, or back, goes on offering the page
-    // (10.3.1).
-    QString m_theOffer;
-    WhatTheOfferDoes m_whatTheOfferDoes = WhatTheOfferDoes::OpenThePage;
-
-    QPushButton *m_openThePage = nullptr;
+    // **The update** (16.8): the automatic checks and the one by hand, and
+    // the box that offers what was found. An update found by the automatic
+    // check waits until it can be shown (16.8.5.2).
+    Updater *m_updater = nullptr;
+    UpdateAvailableDialog *m_updateDialog = nullptr;
+    bool m_updateWaiting = false;
+    void makeUpdates();
+    void offerUpdate(bool byHand);
+    void offerWaitingUpdate();
 
     // --- The slideshow (10.7) ---
     Slideshow *m_slideshow = nullptr;

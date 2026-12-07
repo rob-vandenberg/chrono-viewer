@@ -15,8 +15,11 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
+#include "about_box.h"
 #include "image_view.h"
 #include "message_line.h"
+#include "update_available_dialog.h"
+#include "updater.h"
 #include "view_scale.h"
 #include <QSignalSpy>
 #include "a_sheet.h"
@@ -76,13 +79,18 @@
 #include <QListView>
 #include <QSplitter>
 #include <QTreeView>
+#include <QPushButton>
+#include <QTextBlock>
+#include <QTextEdit>
 
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// test_main_window.cpp 1.0.29
+// test_main_window.cpp 1.2.68
 
 // --- Version history ----------------------------------------------------
+// v1.2.68: The About box of Chrono Vault: its three lines as tall as the icon, the licence, 555 by 440; a newer
+//          version offered in its own box, never in a line
 // v1.0.29: Escape is fixed and backs out; Full screen toggle, Slideshow start/pause and Slideshow stop
 // v1.0.28: The picture holds the keyboard focus, so the menu bar never keeps Escape
 // v1.0.27: The slideshow's background color and its four fit modes
@@ -202,24 +210,6 @@ static QByteArray whatIsReallyInTheFile(const QString &path)
 
 // The window itself, with a settings file of its own (13.2.1), on the
 // screenless platform.
-// **Where an address goes in a test.** Qt lets a program answer an address
-// itself instead of handing it to a browser, which is how the one clickable
-// line of 16.8.5 is followed all the way through without a browser ever
-// being started (OR-11).
-class AddressesGoHere : public QObject
-{
-    Q_OBJECT
-
-public:
-    QUrl where;
-
-public slots:
-    void take(const QUrl &given)
-    {
-        where = given;
-    }
-};
-
 class TestMainWindow : public QObject
 {
     Q_OBJECT
@@ -306,6 +296,11 @@ private slots:
     void the_status_bar_is_hidden_and_shown_and_remembered();
     void the_menus_hold_only_entries_whose_actions_exist();
     void the_about_box_shows_what_the_brief_lists_and_nothing_else();
+    void the_three_lines_beside_the_icon_are_exactly_as_tall_as_the_icon();
+    void the_about_box_holds_the_licence_with_its_first_line_in_bold();
+    void the_about_box_first_opens_at_555_by_440_which_is_its_least_size();
+    void check_for_update_answers_in_the_about_box_itself();
+    void an_update_found_by_hand_closes_the_about_box_and_comes_forward();
     void the_right_click_menu_holds_the_small_list_of_chapter_eleven();
     void a_right_click_on_the_picture_opens_that_menu();
     void a_chosen_theme_does_not_follow_the_desktop();
@@ -325,7 +320,7 @@ private slots:
     void the_window_is_not_written_down_while_that_setting_is_off();
     void a_plus_typed_with_shift_still_zooms_in();
     void a_message_survives_the_status_bar_being_turned_off_in_the_settings();
-    void the_line_over_the_picture_answers_the_offer_it_shows();
+    void a_newer_version_is_offered_in_its_own_box_and_never_in_a_line();
     void what_cannot_be_done_now_is_greyed();
     void nothing_ever_does_nothing_in_silence();
     void holding_a_key_does_it_again_only_where_that_is_the_point();
@@ -2748,44 +2743,246 @@ void TestMainWindow::the_menus_hold_only_entries_whose_actions_exist()
     QCOMPARE(about->shortcut(), QKeySequence(Qt::Key_F1));
 }
 
+namespace {
+
+// GitHub's list with one release above every version this program will have
+// for a long time, carrying both Linux packages. Nothing of a test reaches
+// GitHub: the updater is handed this as its answer (OR-11).
+QByteArray aNewerRelease()
+{
+    const QString file = QStringLiteral("{\"name\":\"chrono-viewer-99.0.0-%1\",\"browser_download_url\":"
+                                        "\"https://github.com/x/chrono-viewer-99.0.0-%1\",\"digest\":\"sha256:"
+                                        "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\","
+                                        "\"size\":5}");
+    return QStringLiteral("[{\"tag_name\":\"99.0.0\",\"html_url\":"
+                          "\"https://github.com/rob-vandenberg/chrono-viewer/releases/tag/99.0.0\",\"assets\":[%1,%2]}]")
+        .arg(file.arg(QStringLiteral("amd64.deb")), file.arg(QStringLiteral("x86_64.rpm")))
+        .toUtf8();
+}
+
+// Help > About Chrono Viewer, which F1 opens (6.5.5), at 100%, as the brief
+// measures it (16.5).
+AboutBox *theAboutBoxOf(MainWindow &window)
+{
+    putTheProgramScaleInUse(qApp, 100);
+    for (QAction *entry : window.findChildren<QAction *>()) {
+        if (entry->shortcut() == QKeySequence(Qt::Key_F1)) {
+            entry->trigger();
+            return window.aboutBox();
+        }
+    }
+    return nullptr;
+}
+
+// Every word the About box shows, in its labels and on its buttons.
+QString everyWordOf(const QWidget &box)
+{
+    QStringList texts;
+    for (const QLabel *label : box.findChildren<QLabel *>())
+        texts.append(label->text());
+    for (const QAbstractButton *button : box.findChildren<QAbstractButton *>())
+        texts.append(button->text());
+    return texts.join(QLatin1Char('\n'));
+}
+
+} // namespace
+
 void TestMainWindow::the_about_box_shows_what_the_brief_lists_and_nothing_else()
 {
+    // The name and version, the copyright, the link to GitHub, the licence,
+    // Check for update and Close (16.5) — and no list of formats, no Qt, no
+    // Release page any more.
     Settings settings;
     MainWindow window(settings);
-
-    // The name, the version, the owner's name, the licence and the Qt it is
-    // built against (16.5).
-    // The version is the program's own, as `main` sets it from the one place
-    // it is written (CPP-2); a test has no `main` of the program's, so it is
-    // set here and then looked for.
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     const QString was = QCoreApplication::applicationVersion();
     QCoreApplication::setApplicationVersion(QStringLiteral("9.8.7"));
-    const QString about = window.theAboutText();
+    AboutBox *box = theAboutBoxOf(window);
     QCoreApplication::setApplicationVersion(was);
+    QVERIFY(box != nullptr);
+    QVERIFY(QTest::qWaitForWindowExposed(box));
 
-    // The About box takes its version from the program's own, which a test
-    // sets for itself; the title bar takes it from the build. They are the
-    // same number in a real run and are checked apart here.
-    QVERIFY(about.contains(QStringLiteral("Chrono Viewer")));
-    QVERIFY(about.contains(QStringLiteral("9.8.7")));
-    QVERIFY(about.contains(QStringLiteral("Rob Vandenberg")));
-    QVERIFY(about.contains(QStringLiteral("Affero")));
-    QVERIFY(about.contains(QLatin1String(QT_VERSION_STR)));
+    QCOMPARE(box->windowTitle(), QStringLiteral("About Chrono Viewer"));
+    QVERIFY(!box->isModal());
+    QCOMPARE(box->nameLine()->text(), QStringLiteral("Chrono Viewer 9.8.7"));
+    QVERIFY(box->nameLine()->font().bold());
+    if (box->font().pointSizeF() > 0.0)
+        QCOMPARE(box->nameLine()->font().pointSizeF(), box->font().pointSizeF() * 1.4);
+    else
+        QCOMPARE(box->nameLine()->font().pixelSize(), qRound(box->font().pixelSize() * 1.4));
+    QCOMPARE(box->copyrightLine()->text(), QStringLiteral("Copyright © 2026 Rob Vandenberg"));
+    QVERIFY(box->linkLine()->text().contains(QStringLiteral("https://github.com/rob-vandenberg/chrono-viewer")));
+    QVERIFY(box->linkLine()->openExternalLinks());
+    QCOMPARE(box->checkButton()->text(), QStringLiteral("Check for update"));
+    QCOMPARE(box->closeButton()->text(), QStringLiteral("Close"));
 
-    // And the formats this copy can really open, asked of Qt (4.1.0.5).
-    const QString formats = window.theFormatsThisCopyCanOpen();
-    QVERIFY(formats.contains(QStringLiteral("png")));
-    QVERIFY(formats.contains(QStringLiteral("jpeg")) || formats.contains(QStringLiteral("jpg")));
+    // Check for update at the left, Close at the right.
+    QVERIFY(box->checkButton()->geometry().right() < box->closeButton()->geometry().left());
+    QVERIFY(box->closeButton()->mapTo(box, QPoint(box->closeButton()->width(), 0)).x() > box->width() * 3 / 4);
 
-    // Nothing else: no address of any kind, and no advertisement (6.5.5,
-    // 16.5, and 16.6, which keeps the credit off the program).
-    for (const QString &never : {QStringLiteral("http"),
-                                 QStringLiteral("www."),
-                                 QStringLiteral("@"),
-                                 QStringLiteral("github")}) {
-        QVERIFY2(!about.contains(never, Qt::CaseInsensitive),
+    const QString words = everyWordOf(*box);
+    for (const QString &never : {QStringLiteral("Formats:"), QStringLiteral("Built against Qt"),
+                                 QStringLiteral("Release page")}) {
+        QVERIFY2(!words.contains(never),
                  qPrintable(QStringLiteral("the About box says \"%1\"").arg(never)));
     }
+
+    // Asked for again, the same box comes forward rather than a second one.
+    QCOMPARE(theAboutBoxOf(window), box);
+    QCOMPARE(window.findChildren<AboutBox *>().size(), 1);
+
+    box->closeButton()->click();
+    QTRY_VERIFY(window.aboutBox() == nullptr);
+}
+
+void TestMainWindow::the_three_lines_beside_the_icon_are_exactly_as_tall_as_the_icon()
+{
+    // **The name's top is level with the icon's top, the link's bottom with
+    // the icon's bottom, and the copyright stands in the middle between
+    // them** (16.5): the three lines together are exactly the icon's height,
+    // 64 pixels at 100%.
+    Settings settings;
+    MainWindow window(settings);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    AboutBox *box = theAboutBoxOf(window);
+    QVERIFY(box != nullptr);
+    QVERIFY(QTest::qWaitForWindowExposed(box));
+
+    const auto inTheBox = [box](const QWidget *part) { return QRect(part->mapTo(box, QPoint(0, 0)), part->size()); };
+    const QRect icon = inTheBox(box->iconLine());
+    const QRect name = inTheBox(box->nameLine());
+    const QRect copyright = inTheBox(box->copyrightLine());
+    const QRect link = inTheBox(box->linkLine());
+    QCOMPARE(icon.size(), QSize(64, 64));
+    QVERIFY(!box->iconLine()->pixmap().isNull());
+
+    // The lines fit the icon at this size, so they take exactly its height.
+    QVERIFY2(name.height() + copyright.height() + link.height() <= icon.height(),
+             "the lines are taller than the icon, and this test needs a font that fits");
+    QCOMPARE(name.top(), icon.top());
+    QCOMPARE(link.bottom(), icon.bottom());
+    const double middle = (name.center().y() + link.center().y()) / 2.0;
+    QVERIFY(qAbs(copyright.center().y() - middle) <= 1.0);
+
+    // Beside the icon, never over it.
+    QVERIFY(name.left() > icon.right());
+    QCOMPARE(name.left(), copyright.left());
+    QCOMPARE(name.left(), link.left());
+
+    box->close();
+}
+
+void TestMainWindow::the_about_box_holds_the_licence_with_its_first_line_in_bold()
+{
+    // **The whole licence, from the project's own LICENSE**, in a field that
+    // scrolls and cannot be changed, its first line in bold (16.5).
+    Settings settings;
+    MainWindow window(settings);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    AboutBox *box = theAboutBoxOf(window);
+    QVERIFY(box != nullptr);
+
+    QTextEdit *licence = box->licenceField();
+    QVERIFY(licence->isReadOnly());
+    const QTextBlock first = licence->document()->firstBlock();
+    QCOMPARE(first.text(), QStringLiteral("Chrono Viewer %1: GNU Affero General Public License, version 3")
+                               .arg(QCoreApplication::applicationVersion()));
+    QVERIFY(first.begin().fragment().charFormat().fontWeight() >= QFont::Bold);
+    QVERIFY(first.next().begin().fragment().charFormat().fontWeight() < QFont::Bold);
+
+    const QString text = licence->toPlainText();
+    QVERIFY(text.contains(QStringLiteral("GNU AFFERO GENERAL PUBLIC LICENSE")));
+    QVERIFY(text.contains(QStringLiteral("Version 3, 19 November 2007")));
+    QVERIFY(text.contains(QStringLiteral("END OF TERMS AND CONDITIONS")));
+
+    box->close();
+}
+
+void TestMainWindow::the_about_box_first_opens_at_555_by_440_which_is_its_least_size()
+{
+    // **555 by 440 for the whole window at 100%, title bar and frame
+    // included, which is also its least size** (16.5). It can be resized,
+    // and is remembered where it was left (6.6.1.1).
+    Settings settings;
+    MainWindow window(settings);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    AboutBox *box = theAboutBoxOf(window);
+    QVERIFY(box != nullptr);
+    QVERIFY(QTest::qWaitForWindowExposed(box));
+    QCOMPARE(AboutBox::firstSizeAtAHundred(), QSize(555, 440));
+    QCOMPARE(box->frameGeometry().size(), QSize(555, 440));
+    const QSize frame = box->frameGeometry().size() - box->size();
+    QCOMPARE(box->minimumSize() + frame, QSize(555, 440));
+    QVERIFY(box->maximumWidth() > 555);
+    QVERIFY(box->maximumHeight() > 440);
+
+    // Made larger and closed, it comes back at that size.
+    box->resize(600, 480);
+    QCOMPARE(box->size(), QSize(600, 480));
+    box->closeButton()->click();
+    QTRY_VERIFY(window.aboutBox() == nullptr);
+    box = theAboutBoxOf(window);
+    QVERIFY(box != nullptr);
+    QCOMPARE(box->size(), QSize(600, 480));
+
+    // Never smaller than its least size.
+    box->resize(300, 200);
+    QCOMPARE(box->size() + frame, QSize(555, 440));
+    box->close();
+}
+
+void TestMainWindow::check_for_update_answers_in_the_about_box_itself()
+{
+    // **The About box shows the other answers itself** (16.8.9). A copy run
+    // from a build folder was not installed with an installer and says so,
+    // and nothing at all is asked of GitHub (16.8.4.2, OR-11). It checks
+    // even with the setting at Never (16.8.3).
+    Settings settings;
+    settings.setHowOftenToCheck(HowOftenToCheck::Never);
+    MainWindow window(settings);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    AboutBox *box = theAboutBoxOf(window);
+    QVERIFY(box != nullptr);
+    QVERIFY(box->answerLabel()->text().isEmpty());
+
+    box->checkButton()->click();
+    QCOMPARE(window.updater().state(), Updater::State::NotInstalled);
+    QVERIFY(box->answerLabel()->text().contains(QStringLiteral("not installed from a package")));
+    QVERIFY(box->checkButton()->isEnabled());
+    QVERIFY(box->isVisible());
+    box->close();
+}
+
+void TestMainWindow::an_update_found_by_hand_closes_the_about_box_and_comes_forward()
+{
+    // **When Check for update finds one, the About box closes and the
+    // window comes forward** (16.8.5.2).
+    Settings settings;
+    MainWindow window(settings);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    AboutBox *box = theAboutBoxOf(window);
+    QVERIFY(box != nullptr);
+    QVERIFY(QTest::qWaitForWindowExposed(box));
+
+    Updater &updater = window.updater();
+    updater.setInstallKindForTests(InstallKind::Deb);
+    updater.answerForTests(aNewerRelease(), true);
+    QCOMPARE(updater.state(), Updater::State::Available);
+    QTRY_VERIFY(window.aboutBox() == nullptr);
+    UpdateAvailableDialog *offer = window.updateDialog();
+    QVERIFY(offer != nullptr);
+    QVERIFY(offer->isVisible());
+    QCOMPARE(offer->windowTitle(), QStringLiteral("Update available"));
+
+    offer->reject();
+    QCOMPARE(updater.state(), Updater::State::Idle);
+    QVERIFY(!offer->isVisible());
 }
 
 void TestMainWindow::the_right_click_menu_holds_the_small_list_of_chapter_eleven()
@@ -6427,40 +6624,36 @@ void TestMainWindow::a_message_survives_the_status_bar_being_turned_off_in_the_s
              "the words were left standing in both places at once");
 }
 
-void TestMainWindow::the_line_over_the_picture_answers_the_offer_it_shows()
+void TestMainWindow::a_newer_version_is_offered_in_its_own_box_and_never_in_a_line()
 {
-    // **The offer of 16.8.5 is answered wherever it stands** (10.3.1). In
-    // full screen, and in a window whose status bar the person turned off,
-    // the line over the picture is the only place it can stand — and a line
-    // that showed a hand cursor and did nothing at all would be the worst
-    // of both.
+    // **A newer version found by the automatic check is offered in the
+    // Update available window** (16.8.5), once the main window is on the
+    // screen, without taking the keyboard (16.8.5.2). Neither the status bar
+    // nor the line over the picture says a word about it any more.
     Settings settings;
     settings.setShowTheStatusBar(false);
-
     MainWindow window(settings);
     window.show();
     QVERIFY(QTest::qWaitForWindowExposed(&window));
+    const QString saidBefore = window.messageNow();
 
-    // **Nothing is ever handed to a browser in a test.** Qt lets a program
-    // answer an address itself, so this one does: the click is followed all
-    // the way through, and no browser is started (OR-11).
-    AddressesGoHere answering;
-    QDesktopServices::setUrlHandler(QStringLiteral("https"), &answering, "take");
+    Updater &updater = window.updater();
+    updater.setInstallKindForTests(InstallKind::Rpm);
+    updater.answerForTests(aNewerRelease(), false);
+    QCOMPARE(updater.state(), Updater::State::Available);
 
-    window.onTheCheckAnswered(true, QStringLiteral("99.0.0"));
+    UpdateAvailableDialog *offer = window.updateDialog();
+    QVERIFY(offer != nullptr);
+    QTRY_VERIFY(offer->isVisible());
+    QCOMPARE(window.messageNow(), saidBefore);
+    QVERIFY(!window.theLineOverThePicture()->wordsNow().contains(QStringLiteral("99.0.0")));
 
-    const MessageLine *line = window.theLineOverThePicture();
-    QVERIFY2(line->somethingIsOffered(), "the line did not know it was offering anything");
-    QVERIFY(line->wordsNow().contains(QStringLiteral("99.0.0")));
+    settings.setShowTheStatusBar(true);
+    window.applyTheSettingsAgain();
+    QVERIFY(!window.messageNow().contains(QStringLiteral("99.0.0")));
 
-    // A click on the words, where they stand.
-    QTest::mouseClick(const_cast<MessageLine *>(line), Qt::LeftButton);
-
-    QVERIFY2(!answering.where.isEmpty(),
-             "a click on the line over the picture did nothing at all");
-    QVERIFY(answering.where.toString().endsWith(QStringLiteral("/releases/tag/99.0.0")));
-
-    QDesktopServices::unsetUrlHandler(QStringLiteral("https"));
+    offer->reject();
+    QCOMPARE(updater.state(), Updater::State::Idle);
 }
 
 QTEST_MAIN(TestMainWindow)

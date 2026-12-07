@@ -7,10 +7,12 @@
   The program's own icon, built into the program so that it is there
   however the program was started: installed, from the build folder, or
   from a folder copied to another machine. The same one file is installed
-  for the menu and the file manager by the packaging (17.0).
+  for the menu and the file manager by the packaging (17.0). The licence
+  is built in beside it, for the About box (16.5).
 -->
 <RCC>
     <qresource prefix="/">
         <file alias="chrono-viewer.svg">icons/chrono-viewer.svg</file>
+        <file alias="LICENSE">../LICENSE</file>
     </qresource>
 </RCC>

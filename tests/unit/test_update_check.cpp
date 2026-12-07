@@ -15,208 +15,369 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
-
+#include "settings.h"
 #include "update_check.h"
+#include "updater.h"
 
+#include <QCoreApplication>
+#include <QFile>
+#include <QSignalSpy>
+#include <QTemporaryDir>
 #include <QTest>
+#include <QTimeZone>
 
 // --- Version ------------------------------------------------------------
-// test_update_check.cpp 1.0.1
+// test_update_check.cpp 1.2.68
 
 // --- Version history ----------------------------------------------------
+// v1.2.68: The update of Chrono IP Scanner: the releases read, the package of this install, the skipped version,
+//          the check that is due, and a changed file that is never installed
 // v1.0.1: A redirection is judged before it is followed
 // v1.0.0: Initial release
+
+namespace {
+
+const QString kSomeFingerprint = QStringLiteral("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef");
+
+QByteArray asset(const QString &name, const QString &digest = QStringLiteral("sha256:") + kSomeFingerprint)
+{
+    return QStringLiteral("{\"name\":\"%1\",\"browser_download_url\":\"https://github.com/x/%1\",\"digest\":\"%2\","
+                          "\"size\":1000}")
+        .arg(name, digest)
+        .toUtf8();
+}
+
+QByteArray release(const QString &tag, const QList<QByteArray> &assets)
+{
+    QByteArray files;
+    for (const QByteArray &one : assets)
+        files += (files.isEmpty() ? "" : ",") + one;
+    return QStringLiteral("{\"tag_name\":\"%1\",\"html_url\":"
+                          "\"https://github.com/rob-vandenberg/chrono-viewer/releases/tag/%1\",\"assets\":[")
+               .arg(tag)
+               .toUtf8()
+           + files + "]}";
+}
+
+// GitHub's list with one release above every version this program will have
+// for a long time, carrying both Linux packages.
+QByteArray aNewerRelease(const QString &page = QStringLiteral(
+                             "https://github.com/rob-vandenberg/chrono-viewer/releases/tag/99.0.0"))
+{
+    return "[" + QStringLiteral("{\"tag_name\":\"99.0.0\",\"html_url\":\"%1\",\"assets\":[").arg(page).toUtf8()
+           + asset(QStringLiteral("chrono-viewer-99.0.0-amd64.deb")) + ","
+           + asset(QStringLiteral("chrono-viewer-99.0.0-x86_64.rpm")) + "]}]";
+}
+
+} // namespace
 
 class TestUpdateCheck : public QObject
 {
     Q_OBJECT
 
 private slots:
+    void initTestCase();
+    void init();
+    void cleanup();
+
     void how_often_is_written_and_read_back();
-    void what_counts_as_a_version();
-    void versions_are_compared_part_by_part_as_numbers();
-    void the_time_comes_after_a_day_a_week_or_a_month();
-    void never_means_never();
-    void a_time_that_is_missing_or_in_the_future_counts_as_never_having_checked();
-    void one_thing_is_taken_from_the_answer_and_the_rest_ignored();
-    void an_answer_that_is_not_a_version_is_no_answer();
-    void the_release_page_is_built_by_us();
-    void it_asks_at_most_sixty_four_kilobytes_and_waits_ten_seconds();
-    void nothing_at_all_is_said_about_the_person_or_the_machine();
-    void a_redirection_is_followed_only_to_the_same_host_and_at_most_twice();
+    void versions_are_three_numbers_compared_number_by_number();
+    void the_newest_release_with_this_installs_package_is_offered();
+    void the_windows_setup_is_found_and_other_names_are_not();
+    void a_file_without_a_proper_fingerprint_is_left_out();
+    void a_file_whose_name_is_a_path_is_left_out();
+    void an_automatic_check_is_due_as_the_setting_says();
+    void a_skipped_version_is_offered_only_to_a_check_by_hand();
+    void a_release_page_outside_our_own_releases_is_never_offered();
+    void a_copy_not_installed_by_an_installer_says_so_and_asks_nothing();
+    void the_install_is_known_from_the_package_folder_only();
+    void a_changed_file_is_never_installed();
+    void a_refused_install_keeps_the_file_and_restart_closes_the_program();
+
+private:
+    QTemporaryDir m_folder;
 };
+
+void TestUpdateCheck::initTestCase()
+{
+    // The version the program has, as `main` sets it from the one place it
+    // is written (L-1).
+    QCoreApplication::setApplicationVersion(QStringLiteral(CHRONO_VIEWER_VERSION));
+}
+
+void TestUpdateCheck::init()
+{
+    // A settings file of its own, never the person's (13.2.1, OR-11).
+    QVERIFY(m_folder.isValid());
+    qputenv(Settings::settingsFileVariable(), m_folder.filePath(QStringLiteral("settings.ini")).toUtf8());
+}
+
+void TestUpdateCheck::cleanup()
+{
+    qunsetenv(Settings::settingsFileVariable());
+    QFile::remove(m_folder.filePath(QStringLiteral("settings.ini")));
+}
 
 void TestUpdateCheck::how_often_is_written_and_read_back()
 {
-    for (const HowOftenToCheck how : {HowOftenToCheck::Daily,
-                                      HowOftenToCheck::Weekly,
-                                      HowOftenToCheck::Monthly,
+    for (const HowOftenToCheck how : {HowOftenToCheck::Daily, HowOftenToCheck::Weekly, HowOftenToCheck::Monthly,
                                       HowOftenToCheck::Never}) {
         QCOMPARE(howOftenFromName(nameOfHowOften(how)), how);
     }
-
-    // A word nobody wrote on purpose falls back, and that is not a fault
-    // (13.8).
+    // Anything else falls back to what the caller says (13.8).
     QCOMPARE(howOftenFromName(QStringLiteral("when it rains")), HowOftenToCheck::Daily);
     QCOMPARE(howOftenFromName(QString(), HowOftenToCheck::Never), HowOftenToCheck::Never);
 }
 
-void TestUpdateCheck::what_counts_as_a_version()
+void TestUpdateCheck::versions_are_three_numbers_compared_number_by_number()
 {
-    // Digits and dots and nothing else, after a single leading v or V has
-    // been dropped: at most four parts, each at most six digits (16.8.4.1).
-    QVERIFY(itIsAVersion(QStringLiteral("1.2.3")));
-    QVERIFY(itIsAVersion(QStringLiteral("v1.2")));
-    QVERIFY(itIsAVersion(QStringLiteral("V1")));
-    QVERIFY(itIsAVersion(QStringLiteral("1.2.3.4")));
-    QVERIFY(itIsAVersion(QStringLiteral("999999.0")));
-
-    QVERIFY(!itIsAVersion(QStringLiteral("1.2.3-rc1")));
-    QVERIFY(!itIsAVersion(QStringLiteral("1.2.3+build")));
-    QVERIFY(!itIsAVersion(QStringLiteral("latest")));
-    QVERIFY(!itIsAVersion(QString()));
-    QVERIFY(!itIsAVersion(QStringLiteral("1.2.3.4.5")));
-    QVERIFY(!itIsAVersion(QStringLiteral("1234567")));
-    QVERIFY(!itIsAVersion(QStringLiteral("1..2")));
-    QVERIFY(!itIsAVersion(QStringLiteral("vv1.2")));
-    QVERIFY(!itIsAVersion(QStringLiteral("1.2 ; rm -rf")));
+    QCOMPARE(parseVersion(QStringLiteral("v0.0.10")), Version({0, 0, 10}));
+    QVERIFY(*parseVersion(QStringLiteral("1.10.0")) > *parseVersion(QStringLiteral("1.9.0")));
+    QVERIFY(!parseVersion(QStringLiteral("1.0")));
+    QVERIFY(!parseVersion(QStringLiteral("1.0.x")));
+    QVERIFY(!parseVersion(QStringLiteral("1.2.3.4")));
+    QVERIFY(!parseVersion(QStringLiteral("1.2.-3")));
+    QVERIFY(!parseVersion(QStringLiteral("1.2.3 ; rm -rf")));
+    QCOMPARE(versionText({0, 1, 2}), QStringLiteral("0.1.2"));
 }
 
-void TestUpdateCheck::versions_are_compared_part_by_part_as_numbers()
+void TestUpdateCheck::the_newest_release_with_this_installs_package_is_offered()
 {
-    // 1.10.0 is newer than 1.9.0, and 1.2 is the same as 1.2.0 (16.8.4.2).
-    QVERIFY(compareVersions(QStringLiteral("1.10.0"), QStringLiteral("1.9.0")) > 0);
-    QCOMPARE(compareVersions(QStringLiteral("1.2"), QStringLiteral("1.2.0")), 0);
-    QVERIFY(compareVersions(QStringLiteral("1.0.15"), QStringLiteral("1.0.9")) > 0);
-
-    QVERIFY(itIsNewerThanOurs(QStringLiteral("v1.0.16"), QStringLiteral("1.0.15")));
-    QVERIFY(!itIsNewerThanOurs(QStringLiteral("1.0.15"), QStringLiteral("1.0.15")));
-
-    // Somebody running a version not yet released has the newest one
-    // (16.8.4.3).
-    QVERIFY(!itIsNewerThanOurs(QStringLiteral("1.0.15"), QStringLiteral("1.1.0")));
-
-    // What is not a version is never newer than ours.
-    QVERIFY(!itIsNewerThanOurs(QStringLiteral("tomorrow"), QStringLiteral("1.0.0")));
+    const QByteArray json = "[" + release(QStringLiteral("1.2.71"), {asset(QStringLiteral("chrono-viewer-1.2.71-x86_64.rpm"))})
+                            + "," + release(QStringLiteral("1.2.70"), {asset(QStringLiteral("chrono-viewer-1.2.70-amd64.deb")),
+                                                                       asset(QStringLiteral("chrono-viewer-1.2.70-x86_64.rpm"))})
+                            + "," + release(QStringLiteral("1.2.68"), {asset(QStringLiteral("chrono-viewer-1.2.68-amd64.deb"))})
+                            + "]";
+    const QList<Release> releases = parseReleases(json);
+    QCOMPARE(releases.size(), 3);
+    const Version running{1, 2, 69};
+    const auto deb = newestUpdate(releases, InstallKind::Deb, running, {});
+    QVERIFY(deb);
+    QCOMPARE(deb->release.version, Version({1, 2, 70}));
+    QCOMPARE(deb->file.name, QStringLiteral("chrono-viewer-1.2.70-amd64.deb"));
+    QCOMPARE(deb->file.sha256, kSomeFingerprint);
+    const auto rpm = newestUpdate(releases, InstallKind::Rpm, running, {});
+    QVERIFY(rpm);
+    QCOMPARE(rpm->release.version, Version({1, 2, 71}));
+    // A skipped version is passed over; nothing newer, nothing offered; a
+    // copy not from a package, never.
+    QVERIFY(!newestUpdate(releases, InstallKind::Deb, running, {1, 2, 70}));
+    // Skipping 1.2.71 never brings back the older 1.2.70.
+    QVERIFY(!newestUpdate(releases, InstallKind::Deb, running, {1, 2, 71}));
+    QVERIFY(!newestUpdate(releases, InstallKind::Rpm, {1, 2, 71}, {}));
+    QVERIFY(!newestUpdate(releases, InstallKind::None, running, {}));
 }
 
-void TestUpdateCheck::the_time_comes_after_a_day_a_week_or_a_month()
+void TestUpdateCheck::the_windows_setup_is_found_and_other_names_are_not()
 {
-    const QDateTime now = QDateTime::currentDateTime();
-
-    // Daily means 24 hours, Weekly 7 days, Monthly 30 days (16.8.2).
-    QVERIFY(!theTimeHasComeToCheck(HowOftenToCheck::Daily, now.addSecs(-23 * 3600), now));
-    QVERIFY(theTimeHasComeToCheck(HowOftenToCheck::Daily, now.addSecs(-25 * 3600), now));
-
-    QVERIFY(!theTimeHasComeToCheck(HowOftenToCheck::Weekly, now.addDays(-6), now));
-    QVERIFY(theTimeHasComeToCheck(HowOftenToCheck::Weekly, now.addDays(-8), now));
-
-    QVERIFY(!theTimeHasComeToCheck(HowOftenToCheck::Monthly, now.addDays(-29), now));
-    QVERIFY(theTimeHasComeToCheck(HowOftenToCheck::Monthly, now.addDays(-31), now));
+    const QByteArray json = "[" + release(QStringLiteral("1.2.72"), {asset(QStringLiteral("chrono-viewer_1.2.72_amd64.deb")),
+                                                                     asset(QStringLiteral("chrono-viewer-1.2.72-x86_64.deb")),
+                                                                     asset(QStringLiteral("chrono-viewer_1.2.72_x86_64.rpm")),
+                                                                     asset(QStringLiteral("chrono-viewer_1.2.72_setup.exe"))})
+                            + "," + release(QStringLiteral("1.2.71"), {asset(QStringLiteral("chrono-viewer-1.2.71-amd64.deb")),
+                                                                       asset(QStringLiteral("chrono-viewer-1.2.71-x86_64.rpm")),
+                                                                       asset(QStringLiteral("chrono-viewer-1.2.71-setup.exe"))})
+                            + "]";
+    const QList<Release> releases = parseReleases(json);
+    const Version running{1, 2, 68};
+    // 1.2.72 carries only names that are not the packages' own: none of them
+    // is taken, so 1.2.71 is offered (16.8.4.1).
+    const auto setup = newestUpdate(releases, InstallKind::Setup, running, {});
+    QVERIFY(setup);
+    QCOMPARE(setup->file.name, QStringLiteral("chrono-viewer-1.2.71-setup.exe"));
+    QCOMPARE(newestUpdate(releases, InstallKind::Deb, running, {})->file.name,
+             QStringLiteral("chrono-viewer-1.2.71-amd64.deb"));
+    QCOMPARE(newestUpdate(releases, InstallKind::Rpm, running, {})->file.name,
+             QStringLiteral("chrono-viewer-1.2.71-x86_64.rpm"));
 }
 
-void TestUpdateCheck::never_means_never()
+void TestUpdateCheck::a_file_without_a_proper_fingerprint_is_left_out()
 {
-    // With it off, the program by itself touches the network not at all
-    // (16.8.8).
-    const QDateTime now = QDateTime::currentDateTime();
-    QVERIFY(!theTimeHasComeToCheck(HowOftenToCheck::Never, QDateTime(), now));
-    QVERIFY(!theTimeHasComeToCheck(HowOftenToCheck::Never, now.addDays(-1000), now));
+    // The answer is a stranger's writing (14.10, 16.8.4.3).
+    const QByteArray json = "[" + release(QStringLiteral("1.2.70"),
+                                          {asset(QStringLiteral("chrono-viewer-1.2.70-amd64.deb"), QString()),
+                                           asset(QStringLiteral("chrono-viewer-1.2.70-x86_64.rpm"),
+                                                 QStringLiteral("sha256:XYZ"))})
+                            + "]";
+    const QList<Release> releases = parseReleases(json);
+    QCOMPARE(releases.size(), 1);
+    QVERIFY(releases.first().files.isEmpty());
+    QVERIFY(parseReleases("not json").isEmpty());
+    QVERIFY(parseReleases(R"({"tag_name":"99.0.0"})").isEmpty());
+    QVERIFY(parseReleases(R"([{"tag_name":"latest"},{"tag_name":"99.0.0","draft":true}])").isEmpty());
 }
 
-void TestUpdateCheck::a_time_that_is_missing_or_in_the_future_counts_as_never_having_checked()
+void TestUpdateCheck::a_file_whose_name_is_a_path_is_left_out()
 {
-    // A clock set back, or a file written by hand (16.8.2.4).
-    const QDateTime now = QDateTime::currentDateTime();
-    QVERIFY(theTimeHasComeToCheck(HowOftenToCheck::Daily, QDateTime(), now));
-    QVERIFY(theTimeHasComeToCheck(HowOftenToCheck::Monthly, now.addDays(5), now));
+    // The name becomes a file in Downloads, so it is never a path (14.10).
+    const QByteArray json = "[" + release(QStringLiteral("1.2.70"),
+                                          {asset(QStringLiteral("../chrono-viewer-1.2.70-amd64.deb")),
+                                           asset(QStringLiteral("sub/chrono-viewer-1.2.70-amd64.deb")),
+                                           asset(QStringLiteral("sub\\\\chrono-viewer-1.2.70-amd64.deb")),
+                                           asset(QStringLiteral(".chrono-viewer-1.2.70-amd64.deb")),
+                                           asset(QStringLiteral("chrono-viewer-1.2.70-x86_64.rpm"))})
+                            + "]";
+    const QList<Release> releases = parseReleases(json);
+    QCOMPARE(releases.size(), 1);
+    QCOMPARE(releases.first().files.size(), 1);
+    QCOMPARE(releases.first().files.first().name, QStringLiteral("chrono-viewer-1.2.70-x86_64.rpm"));
 }
 
-void TestUpdateCheck::one_thing_is_taken_from_the_answer_and_the_rest_ignored()
+void TestUpdateCheck::an_automatic_check_is_due_as_the_setting_says()
 {
-    // The released version, and everything else in it is ignored (16.8.4).
-    const QByteArray answer = R"({"tag_name":"v1.2.3","body":"<b>whatever</b>",
-        "html_url":"https://example.invalid/somewhere-else","assets":[{"name":"a.deb"}]})";
-    QCOMPARE(theVersionInTheAnswer(answer), QStringLiteral("v1.2.3"));
-
-    // And the page is ours, built from the version: an address out of the
-    // answer is never used (16.8.4.5).
-    QVERIFY(!theReleasePageFor(theVersionInTheAnswer(answer)).contains(QLatin1String("example.invalid")));
+    const QDateTime now(QDate(2026, 11, 30), QTime(12, 0), QTimeZone::UTC);
+    QVERIFY(isCheckDue(HowOftenToCheck::Daily, QDateTime(), now));
+    QVERIFY(!isCheckDue(HowOftenToCheck::Never, QDateTime(), now));
+    QVERIFY(!isCheckDue(HowOftenToCheck::Never, now.addDays(-1000), now));
+    QVERIFY(!isCheckDue(HowOftenToCheck::Daily, now.addSecs(-3600), now));
+    QVERIFY(isCheckDue(HowOftenToCheck::Daily, now.addDays(-1), now));
+    QVERIFY(!isCheckDue(HowOftenToCheck::Weekly, now.addDays(-6), now));
+    QVERIFY(isCheckDue(HowOftenToCheck::Weekly, now.addDays(-7), now));
+    QVERIFY(!isCheckDue(HowOftenToCheck::Monthly, now.addDays(-20), now));
+    QVERIFY(isCheckDue(HowOftenToCheck::Monthly, now.addMonths(-1), now));
+    // Answered "in the future": the clock was turned back, so it checks.
+    QVERIFY(isCheckDue(HowOftenToCheck::Monthly, now.addDays(5), now));
 }
 
-void TestUpdateCheck::an_answer_that_is_not_a_version_is_no_answer()
+void TestUpdateCheck::a_skipped_version_is_offered_only_to_a_check_by_hand()
 {
-    // Anything that is not a version means there was no answer (16.8.4.1,
-    // 16.8.6).
-    QVERIFY(theVersionInTheAnswer(QByteArray()).isEmpty());
-    QVERIFY(theVersionInTheAnswer(QByteArrayLiteral("not json at all")).isEmpty());
-    QVERIFY(theVersionInTheAnswer(QByteArrayLiteral(R"({"tag_name":"latest"})")).isEmpty());
-    QVERIFY(theVersionInTheAnswer(QByteArrayLiteral(R"({"tag_name":123})")).isEmpty());
-    QVERIFY(theVersionInTheAnswer(QByteArrayLiteral(R"({"nothing":"here"})")).isEmpty());
-    QVERIFY(theVersionInTheAnswer(QByteArrayLiteral(R"(["a list, not an object"])")).isEmpty());
+    Settings settings;
+    Updater updater(settings);
+    updater.setInstallKindForTests(InstallKind::Deb);
+    QSignalSpy offered(&updater, &Updater::offered);
+
+    updater.answerForTests(aNewerRelease(), false);
+    QCOMPARE(updater.state(), Updater::State::Available);
+    QCOMPARE(updater.newVersion(), QStringLiteral("99.0.0"));
+    QVERIFY(updater.message().contains(QStringLiteral("99.0.0")));
+    QVERIFY(updater.message().contains(QStringLiteral(CHRONO_VIEWER_VERSION)));
+    QCOMPARE(offered.count(), 1);
+    QCOMPARE(offered.first().first().toBool(), false);
+    // An answered check is remembered, so the next one is counted from it.
+    QVERIFY(settings.whenTheLastCheckWasAnswered().isValid());
+
+    // Skip this update: kept in the settings, and the automatic check never
+    // offers it again (16.8.5.1)...
+    updater.skipThisVersion();
+    QCOMPARE(settings.theSkippedVersion(), QStringLiteral("99.0.0"));
+    QCOMPARE(updater.state(), Updater::State::Idle);
+    updater.answerForTests(aNewerRelease(), false);
+    QCOMPARE(updater.state(), Updater::State::Idle);
+    QCOMPARE(offered.count(), 1);
+
+    // ...while a check by hand does.
+    updater.answerForTests(aNewerRelease(), true);
+    QCOMPARE(updater.state(), Updater::State::Available);
+    QCOMPARE(offered.count(), 2);
+    QCOMPARE(offered.last().first().toBool(), true);
+
+    // Cancel puts it aside until the next check.
+    updater.putAside();
+    QCOMPARE(updater.state(), Updater::State::Idle);
+    QVERIFY(updater.newVersion().isEmpty());
+
+    // Nothing newer, asked by hand: it says so.
+    updater.answerForTests("[]", true);
+    QCOMPARE(updater.state(), Updater::State::Current);
+    QVERIFY(updater.message().contains(QStringLiteral(CHRONO_VIEWER_VERSION)));
 }
 
-void TestUpdateCheck::the_release_page_is_built_by_us()
+void TestUpdateCheck::a_release_page_outside_our_own_releases_is_never_offered()
 {
-    // Built from the fixed repository address and the tag that came back
-    // (16.8.4.5), and it goes in whether it was written 1.2.3 or v1.2.3.
-    const QString page = theReleasePageFor(QStringLiteral("v1.2.3"));
-    QVERIFY(page.startsWith(QLatin1String("https://github.com/")));
-    QVERIFY(page.contains(theRepositoryAsked()));
-    QVERIFY(page.endsWith(QLatin1String("/releases/tag/v1.2.3")));
+    Settings settings;
+    Updater updater(settings);
+    updater.setInstallKindForTests(InstallKind::Rpm);
+    updater.answerForTests(aNewerRelease(), true);
+    QCOMPARE(updater.releasePage(), QStringLiteral("https://github.com/rob-vandenberg/chrono-viewer/releases/tag/99.0.0"));
 
-    // What is not a version has no page at all.
-    QVERIFY(theReleasePageFor(QStringLiteral("latest")).isEmpty());
-    QVERIFY(theReleasePageFor(QStringLiteral("../../somewhere")).isEmpty());
-
-    // The repository is one line in the program, of the owner's own account
-    // and this project's name (16.8.4.6).
-    QCOMPARE(theRepositoryAsked().count(QLatin1Char('/')), 1);
-    QVERIFY(theRepositoryAsked().endsWith(QLatin1String("/chrono-viewer")));
+    updater.putAside();
+    updater.answerForTests(aNewerRelease(QStringLiteral("https://example.invalid/releases/tag/99.0.0")), true);
+    QCOMPARE(updater.state(), Updater::State::Available);
+    QVERIFY(updater.releasePage().isEmpty());
 }
 
-void TestUpdateCheck::it_asks_at_most_sixty_four_kilobytes_and_waits_ten_seconds()
+void TestUpdateCheck::a_copy_not_installed_by_an_installer_says_so_and_asks_nothing()
 {
-    // 16.8.3.4, read from the one place that holds them.
-    QCOMPARE(kAtMostOfTheAnswer, 64 * 1024);
-    QCOMPARE(kTheCheckIsGivenMilliseconds, 10000);
-
-    // About once an hour while it runs (16.8.2.2).
-    QCOMPARE(kLookAtTheClockEveryMilliseconds, 60 * 60 * 1000);
+    // A copy run from a build folder is never updated this way, and says so
+    // when asked (16.8.4.2). It asks GitHub nothing at all: the state goes
+    // straight to its answer, with no check in between.
+    Settings settings;
+    settings.setHowOftenToCheck(HowOftenToCheck::Daily);
+    Updater updater(settings);
+    QSignalSpy changed(&updater, &Updater::stateChanged);
+    updater.checkNow();
+    QCOMPARE(updater.state(), Updater::State::NotInstalled);
+    QCOMPARE(changed.count(), 1);
+    QVERIFY(updater.message().contains(QStringLiteral("not installed from a package")));
+    QVERIFY(!settings.whenTheLastCheckWasAnswered().isValid());
 }
 
-void TestUpdateCheck::nothing_at_all_is_said_about_the_person_or_the_machine()
+void TestUpdateCheck::the_install_is_known_from_the_package_folder_only()
 {
-    // Nothing is asked until somebody asks, and nothing of a check is in
-    // flight before that (16.8.7, 16.8.8).
-    UpdateCheck check;
-    QVERIFY(!check.oneIsInFlight());
+    const QString packaged = QStringLiteral("/opt/chrono-viewer");
+    QCOMPARE(Updater::installKindFrom(packaged, true, false), InstallKind::Deb);
+    QCOMPARE(Updater::installKindFrom(packaged, false, true), InstallKind::Rpm);
+    QCOMPARE(Updater::installKindFrom(packaged, false, false), InstallKind::None);
+    QCOMPARE(Updater::installKindFrom(QStringLiteral("/home/someone/build"), true, false), InstallKind::None);
+    QCOMPARE(packageEnding(InstallKind::Deb), QStringLiteral("-amd64.deb"));
+    QCOMPARE(packageEnding(InstallKind::Rpm), QStringLiteral("-x86_64.rpm"));
+    QCOMPARE(packageEnding(InstallKind::Setup), QStringLiteral("-setup.exe"));
+    QVERIFY(packageEnding(InstallKind::None).isEmpty());
 }
 
-void TestUpdateCheck::a_redirection_is_followed_only_to_the_same_host_and_at_most_twice()
+void TestUpdateCheck::a_changed_file_is_never_installed()
 {
-    // 16.8.3.1. It is asked **before** anything is sent anywhere, so that
-    // nothing of this program ever reaches another host.
-    const QString ours = QStringLiteral("api.github.com");
+    // A file that is no longer the one checked is never installed (16.8.6.1).
+    Settings settings;
+    Updater updater(settings);
+    updater.setInstallKindForTests(InstallKind::Deb);
+    updater.answerForTests(aNewerRelease(), true);
+    const QString path = m_folder.filePath(QStringLiteral("chrono-viewer-99.0.0-amd64.deb"));
+    QFile file(path);
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    file.write("other");
+    file.close();
+    QVERIFY(Updater::fingerprintOf(path) != kSomeFingerprint);
+    updater.downloadedForTests(path);
+    updater.install();
+    QTRY_COMPARE(updater.state(), Updater::State::Available);
+    QVERIFY(updater.problem().contains(QStringLiteral("not installed")));
+    QVERIFY(QFile::remove(path));
+}
 
-    QVERIFY(aRedirectionMayBeFollowed(QUrl(QStringLiteral("https://api.github.com/somewhere")), ours, 1));
-    QVERIFY(aRedirectionMayBeFollowed(QUrl(QStringLiteral("https://api.github.com/else")), ours,
-                                      kAtMostRedirections));
+void TestUpdateCheck::a_refused_install_keeps_the_file_and_restart_closes_the_program()
+{
+    Settings settings;
+    Updater updater(settings);
+    updater.setInstallKindForTests(InstallKind::Rpm);
+    updater.answerForTests(aNewerRelease(), true);
 
-    // Another host, whatever it calls itself.
-    QVERIFY(!aRedirectionMayBeFollowed(QUrl(QStringLiteral("https://api.github.com.example.invalid/")),
-                                       ours, 1));
-    QVERIFY(!aRedirectionMayBeFollowed(QUrl(QStringLiteral("https://somewhere.else/")), ours, 1));
+    // A refused password is a normal event: the checked file stays, and
+    // Install can be tried again.
+    updater.installAnsweredForTests(false, QStringLiteral("Not authorized"));
+    QCOMPARE(updater.state(), Updater::State::Downloaded);
+    QVERIFY(updater.problem().contains(QStringLiteral("Not authorized")));
 
-    // A step down from a secure connection.
-    QVERIFY(!aRedirectionMayBeFollowed(QUrl(QStringLiteral("http://api.github.com/")), ours, 1));
+    // Installed: nothing closes until Restart (16.8.7.1, 16.8.7.2).
+    QSignalSpy quit(&updater, &Updater::quitRequested);
+    updater.installAnsweredForTests(true, QString());
+    QCOMPARE(updater.state(), Updater::State::Installed);
+    QVERIFY(updater.message().contains(QStringLiteral("99.0.0")));
+    QCOMPARE(quit.count(), 0);
+    QVERIFY(!updater.restartArmedForTests());
+    updater.putAside(); // Close: the update stays installed
+    QCOMPARE(updater.state(), Updater::State::Installed);
 
-    // One too many.
-    QVERIFY(!aRedirectionMayBeFollowed(QUrl(QStringLiteral("https://api.github.com/")), ours,
-                                       kAtMostRedirections + 1));
+    // A check by hand brings the window back with Restart.
+    QSignalSpy offered(&updater, &Updater::offered);
+    updater.checkNow();
+    QCOMPARE(offered.count(), 1);
 
-    // And with no host of our own to compare against, nothing is followed.
-    QVERIFY(!aRedirectionMayBeFollowed(QUrl(QStringLiteral("https://api.github.com/")), QString(), 1));
+    updater.restart();
+    QCOMPARE(quit.count(), 1);
+    QVERIFY(updater.restartArmedForTests());
+    updater.restartCalledOff(); // the close was called off: a later quit starts nothing
+    QVERIFY(!updater.restartArmedForTests());
 }
 
 QTEST_MAIN(TestUpdateCheck)

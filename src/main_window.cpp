@@ -22,7 +22,8 @@
 #include "program_scale.h"
 #include "settings_window.h"
 #include "shortcuts.h"
-#include "update_check.h"
+#include "about_box.h"
+#include "updater.h"
 #include "words_that_fit.h"
 
 #include <QDesktopServices>
@@ -94,9 +95,10 @@
 #include <QWindow>
 
 // --- Version ------------------------------------------------------------
-// main_window.cpp 1.0.40
+// main_window.cpp 1.2.68
 
 // --- Version history ----------------------------------------------------
+// v1.2.68: The update of Chrono IP Scanner and the About box of Chrono Vault; the line offering a newer version is gone
 // v1.0.40: Escape is fixed and backs out; Full screen toggle, Slideshow start/pause and Slideshow stop
 // v1.0.39: The picture holds the keyboard focus, so the menu bar never keeps Escape
 // v1.0.38: The slideshow's background color and its four fit modes
@@ -151,11 +153,6 @@ constexpr int kSettleBeforeListingAgain = 150;
 
 // Ten pictures on and ten back (8.5.3).
 constexpr int kPageOfPictures = 10;
-
-// **A check for a newer version never delays the window coming up**
-// (16.8.2.3), so the first look at the clock waits until the window is on
-// the screen and the first pictures are being read.
-constexpr int kBeforeTheFirstLookAtTheClock = 5000;
 
 // **Zooming in and out, and the key that leaves full screen or quits, are
 // answered by the window itself** and not by an action: only the key event
@@ -516,12 +513,6 @@ MainWindow::MainWindow(Settings &settings, QWidget *parent)
     connect(&m_sheet, &SheetLookup::answered, this, &MainWindow::onTheSheetAnswered);
     connect(&m_video, &VideoStart::done, this, &MainWindow::onTheVideoWasAskedFor);
 
-    // **The line over the picture offers the same thing the status bar
-    // does** (10.3.1): in full screen, and in a window whose status bar the
-    // person turned off, it is the only place the offer of 16.8.5 stands,
-    // so a click on it must do what a click in the status bar does.
-    connect(m_line, &MessageLine::theOfferWasClicked, this, &MainWindow::theOfferWasTaken);
-
     // **The same mark over the picture**, for the times the status bar is
     // not on the screen: full screen, and a window whose status bar the
     // person turned off (10.3.1). It is a child of the view, so a click on
@@ -575,45 +566,8 @@ MainWindow::MainWindow(Settings &settings, QWidget *parent)
     updateTitle();
     applyRememberedGeometry();
 
-    // --- Checking whether there is a newer version (16.8) ---
-    //
-    // **Never on the first start of all** (16.8.2.1): a machine that has
-    // never run this program does not ask until the second start, so that
-    // nothing goes out before the person has had the chance to see the
-    // setting and say no. That it has run is written down now, and this run
-    // asks nothing by itself.
-    m_theFirstStartEver = !m_settings.theProgramHasRunHere();
-    if (m_theFirstStartEver)
-        m_settings.setTheProgramHasRunHere(true);
-
-    m_update = new UpdateCheck(this);
-    connect(m_update, &UpdateCheck::answered, this, &MainWindow::onTheCheckAnswered);
-
-    // **The button in the About box is dead while a check is in flight**
-    // (16.8.7), so it is given back the moment one is over — even where the
-    // answer itself was thrown away because the setting was put to Never
-    // meanwhile.
-    connect(m_update, &UpdateCheck::itIsOver, this, [this] {
-        if (m_checkNow != nullptr)
-            m_checkNow->setEnabled(true);
-    });
-
-    // The program looks at the clock about once an hour while it runs, and
-    // asks when the time has come (16.8.2.2). **A check never delays the
-    // window coming up** (16.8.2.3), so the first look waits until the
-    // window is on the screen and the first pictures are read.
-    m_lookAtTheClock = new QTimer(this);
-    m_lookAtTheClock->setObjectName(QStringLiteral("look_at_the_clock"));
-    m_lookAtTheClock->setInterval(kLookAtTheClockEveryMilliseconds);
-    connect(m_lookAtTheClock, &QTimer::timeout, this, &MainWindow::lookAtTheClock);
-    m_lookAtTheClock->start();
-
-    auto *theFirstLook = new QTimer(this);
-    theFirstLook->setObjectName(QStringLiteral("the_first_look_at_the_clock"));
-    theFirstLook->setSingleShot(true);
-    theFirstLook->setInterval(kBeforeTheFirstLookAtTheClock);
-    connect(theFirstLook, &QTimer::timeout, this, &MainWindow::lookAtTheClock);
-    theFirstLook->start();
+    // --- The update (16.8) ---
+    makeUpdates();
 }
 
 MainWindow::~MainWindow()
@@ -1028,118 +982,13 @@ void MainWindow::aboutThisProgram()
         return;
     }
 
-    // **It is not a message box.** It holds a Check for update button that
-    // answers in the box itself, so the box has to stand there while the
-    // asking goes on — and it **shuts out nothing else** while it waits
-    // (16.8.5.1).
-    m_aboutBox = new QDialog(this);
-    m_aboutBox->setObjectName(QStringLiteral("the_about_box"));
-    SaidAgain::say(m_aboutBox, "MainWindow", QT_TR_NOOP("About Chrono Viewer"), SaidAgain::Where::WindowTitle);
+    // **It is not a message box** (16.5): it can be resized, it holds Check
+    // for update with its answer, and it **shuts out nothing else** while it
+    // stands.
+    m_aboutBox = new AboutBox(m_settings, *m_updater, this);
     m_aboutBox->setAttribute(Qt::WA_DeleteOnClose);
-
-    auto *icon = new QLabel(m_aboutBox);
-    icon->setPixmap(windowIcon().pixmap(64, 64));
-    icon->setAlignment(Qt::AlignTop);
-
-    auto *says = new QLabel(theAboutText(), m_aboutBox);
-    says->setObjectName(QStringLiteral("what_the_about_box_says"));
-    says->setTextFormat(Qt::RichText);
-    says->setWordWrap(true);
-
-    auto *formats = new QLabel(theFormatsThisCopyCanOpen(), m_aboutBox);
-    formats->setObjectName(QStringLiteral("the_formats_this_copy_opens"));
-    formats->setTextFormat(Qt::PlainText);
-    formats->setWordWrap(true);
-
-    // What the check answered, in the box itself (16.8.5.1).
-    m_aboutSays = new QLabel(m_aboutBox);
-    m_aboutSays->setObjectName(QStringLiteral("what_the_check_said"));
-    m_aboutSays->setTextFormat(Qt::PlainText);
-    m_aboutSays->setWordWrap(true);
-
-    // **These words can be taken hold of and copied** (16.8.5.2): where the
-    // browser will not open, the address of the release page stands here.
-    m_aboutSays->setTextInteractionFlags(Qt::TextSelectableByMouse);
-
-    m_checkNow = new QPushButton(m_aboutBox);
-    SaidAgain::say(m_checkNow, "MainWindow", QT_TR_NOOP("Check for update"));
-    m_checkNow->setObjectName(QStringLiteral("check_for_update"));
-    connect(m_checkNow, &QPushButton::clicked, this, [this] { checkForANewerVersion(true); });
-
-    auto *close = new QPushButton(m_aboutBox);
-    SaidAgain::say(close, "MainWindow", QT_TR_NOOP("Close"));
-    close->setObjectName(QStringLiteral("close_the_about_box"));
-    connect(close, &QPushButton::clicked, m_aboutBox, &QDialog::close);
-
-    connect(m_aboutBox, &QObject::destroyed, this, [this] {
-        m_aboutBox = nullptr;
-        m_aboutSays = nullptr;
-        m_checkNow = nullptr;
-        m_openThePage = nullptr;
-    });
-
-    auto *words = new QVBoxLayout;
-    words->addWidget(says);
-    words->addWidget(formats);
-    words->addWidget(m_aboutSays);
-    words->addStretch(1);
-
-    auto *sideBySide = new QHBoxLayout;
-    sideBySide->addWidget(icon);
-    sideBySide->addLayout(words, 1);
-
-    auto *buttons = new QHBoxLayout;
-    buttons->addWidget(m_checkNow);
-
-    // Beside the answer, a button that opens that release's page (16.8.5.1).
-    // It is not there until there is a page to open.
-    m_openThePage = new QPushButton(m_aboutBox);
-    SaidAgain::say(m_openThePage, "MainWindow", QT_TR_NOOP("Release page"));
-    m_openThePage->setObjectName(QStringLiteral("open_the_release_page"));
-    m_openThePage->setVisible(false);
-    connect(m_openThePage, &QPushButton::clicked, this, &MainWindow::openTheReleasePage);
-    buttons->addWidget(m_openThePage);
-
-    buttons->addStretch(1);
-    buttons->addWidget(close);
-
-    auto *oneUnderTheOther = new QVBoxLayout(m_aboutBox);
-    oneUnderTheOther->addLayout(sideBySide, 1);
-    oneUnderTheOther->addLayout(buttons);
-
-    // **While one check is in flight the button is dead** (16.8.7).
-    m_checkNow->setEnabled(m_update == nullptr || !m_update->oneIsInFlight());
-
+    connect(m_aboutBox, &QObject::destroyed, this, [this] { m_aboutBox = nullptr; });
     m_aboutBox->show();
-}
-
-QString MainWindow::theFormatsThisCopyCanOpen() const
-{
-    // What this copy can really open, asked of Qt itself, because it depends
-    // on what was built (4.1.0.5). Asking for the list reads the plugins Qt
-    // has already loaded and no file of the person's.
-    QStringList formats;
-    const QList<QByteArray> canOpen = QImageReader::supportedImageFormats();
-    formats.reserve(canOpen.size());
-    for (const QByteArray &one : canOpen)
-        formats << QString::fromLatin1(one);
-    formats.sort();
-    return tr("Formats: %1").arg(formats.join(u", "));
-}
-
-QString MainWindow::theAboutText() const
-{
-    // The name, the version, the owner, the licence and the Qt it is built
-    // against (16.5); the formats this copy can open stand under it, in
-    // `theFormatsThisCopyCanOpen`. **Nothing else**: no advertisement, no
-    // address to write to. The Check for update button belongs with the
-    // update check itself (16.8.5.1) and is not here yet.
-    return tr("<p><b>Chrono Viewer %1</b></p>"
-              "<p>Copyright © 2026 Rob Vandenberg</p>"
-              "<p>GNU Affero General Public License, version 3 only.<br>"
-              "This program comes with no warranty of any kind.</p>"
-              "<p>Built against Qt %2.</p>")
-        .arg(QApplication::applicationVersion(), QLatin1String(QT_VERSION_STR));
 }
 
 void MainWindow::showTheKeys()
@@ -1436,11 +1285,8 @@ const MessageLine *MainWindow::theLineOverThePicture() const
 
 void MainWindow::say(const QString &message)
 {
-    // A new message replaces the one before it; they never pile up (14.1.3)
-    // — the one that offered a page among them, which is what "until the
-    // person does something else" means (16.8.5).
+    // A new message replaces the one before it; they never pile up (14.1.3).
     m_theReadingMessageIsShown = false;
-    m_theOffer.clear();
 
     // **Where it is said is decided in this one place.** With the status
     // bar on the screen it goes there, in the picture's details' place for
@@ -1450,7 +1296,6 @@ void MainWindow::say(const QString &message)
     // never left without the message (10.3.1).
     if (theStatusBarIsOnTheScreen()) {
         m_line->clearIt();
-        m_message->whenClicked(nullptr); // an ordinary message offers nothing to open
         m_message->setText(textForDisplay(message));
         m_details->hide();
         m_message->show();
@@ -1458,106 +1303,11 @@ void MainWindow::say(const QString &message)
         return;
     }
 
-    m_message->whenClicked(nullptr);
     m_message->clear();
     m_message->hide();
     m_details->show();
     m_messageTimer->stop();
     m_line->say(message);
-}
-
-void MainWindow::sayAndOffer(const QString &words)
-{
-    // **A newer version was found** (16.8.5): one line where the pictures'
-    // messages go, with a part that can be clicked to open that release's
-    // page. It waits there until the person does something else rather than
-    // standing for its eight seconds, it never interrupts and it never
-    // takes the keyboard.
-    //
-    // Where it is said is the one question `say` answers, and it is
-    // answered the same way here (10.3.1).
-    m_theReadingMessageIsShown = false;
-    m_theOffer = words;
-
-    if (theStatusBarIsOnTheScreen()) {
-        m_line->clearIt();
-        m_message->setText(textForDisplay(words));
-        m_message->whenClicked([this] { theOfferWasTaken(); });
-        m_details->hide();
-        m_message->show();
-        m_messageTimer->stop(); // it does not go after eight seconds
-        return;
-    }
-
-    m_message->whenClicked(nullptr);
-    m_message->clear();
-    m_message->hide();
-    m_details->show();
-    m_messageTimer->stop();
-    m_line->sayAndOffer(words);
-}
-
-void MainWindow::openTheReleasePage()
-{
-    if (m_theReleasePage.isEmpty())
-        return;
-
-    // The address was built by us from the version that came back, never
-    // taken out of the answer (16.8.4.5). **If the browser cannot be
-    // opened**, the line says so and gives the address as plain text, to be
-    // copied (16.8.5.2).
-    //
-    // **A line of text over a picture cannot be copied from**, and neither
-    // can the status bar: both are drawn, not read. So the line offers to
-    // copy the address, and **the person does the copying** — their
-    // clipboard is theirs, and a program that emptied it to make room for
-    // something they had not asked for would be worse than the browser not
-    // opening (G-2). In the About box, where there is room for words a
-    // person can take hold of, the whole address stands there as well.
-    const QString page = m_theReleasePage;
-    if (!QDesktopServices::openUrl(QUrl(page))) {
-        if (m_aboutSays != nullptr)
-            m_aboutSays->setText(tr("No browser could be opened. The page is %1").arg(page));
-        m_whatTheOfferDoes = WhatTheOfferDoes::CopyTheAddress;
-        sayAndOffer(tr("No browser could be opened — click to copy the address"));
-        return;
-    }
-
-    // The offer has been taken, so the line goes: it stood until the person
-    // did something else, and this was it. **Only the offer goes**: a
-    // message that had taken its place meanwhile is somebody else's and is
-    // left alone (14.1.3).
-    if (!m_theOffer.isEmpty() && messageNow() == m_theOffer) {
-        m_theOffer.clear();
-        stopSaying();
-        return;
-    }
-    m_theOffer.clear();
-}
-
-void MainWindow::copyTheAddressOfThePage()
-{
-    if (m_theReleasePage.isEmpty())
-        return;
-
-    // **The person asked for this**, by clicking the line that offered it
-    // (16.8.5.2), so their clipboard is theirs to change.
-    if (QClipboard *clipboard = QGuiApplication::clipboard())
-        clipboard->setText(m_theReleasePage);
-
-    m_theOffer.clear();
-    say(tr("Address copied: %1").arg(m_theReleasePage));
-}
-
-void MainWindow::theOfferWasTaken()
-{
-    // One line can offer one of two things: the page itself, or — where the
-    // browser would not open — its address (16.8.5, 16.8.5.2).
-    if (m_whatTheOfferDoes == WhatTheOfferDoes::CopyTheAddress) {
-        copyTheAddressOfThePage();
-        return;
-    }
-    openTheReleasePage();
 }
 
 MainWindow::WhatIsBeingSaid MainWindow::whatIsBeingSaid() const
@@ -1566,21 +1316,11 @@ MainWindow::WhatIsBeingSaid MainWindow::whatIsBeingSaid() const
     saying.words = messageNow();
     saying.theReadingMessage = m_theReadingMessageIsShown;
     saying.somethingIsBeingRead = somethingIsBeingRead();
-
-    // The message that offers a page to open travels like any other, and
-    // goes on offering it (16.8.5).
-    saying.offeringThePage = !m_theOffer.isEmpty() && saying.words == m_theOffer;
     return saying;
 }
 
 void MainWindow::sayItAgain(const WhatIsBeingSaid &saying)
 {
-    if (saying.offeringThePage) {
-        sayAndOffer(saying.words);
-        showTheBusyMark(saying.somethingIsBeingRead);
-        return;
-    }
-
     if (!saying.words.isEmpty()) {
         say(saying.words);
 
@@ -1905,8 +1645,6 @@ void MainWindow::updateTitle()
 
 void MainWindow::stopSaying()
 {
-    m_theOffer.clear();
-    m_message->whenClicked(nullptr);
     m_message->clear();
     m_message->hide();
     m_details->show();
@@ -3772,12 +3510,6 @@ void MainWindow::sayEverythingAgainInTheNewLanguage()
                                                .arg(theKeyFor(kActionOpenPicture)));
     updateTitle();
     updateTheStatusBar();
-    if (m_aboutBox != nullptr) {
-        if (auto *says = m_aboutBox->findChild<QLabel *>(QStringLiteral("what_the_about_box_says")))
-            says->setText(theAboutText());
-        if (auto *formats = m_aboutBox->findChild<QLabel *>(QStringLiteral("the_formats_this_copy_opens")))
-            formats->setText(theFormatsThisCopyCanOpen());
-    }
     if (m_settingsWindow != nullptr)
         m_settingsWindow->takeTheWordsOfActions(theWordsOfTheActions());
 }
@@ -3811,8 +3543,7 @@ void MainWindow::applyTheSettingsAgain()
     // change**, and said again afterwards (10.3.1). `whatIsBeingSaid` reads
     // whichever place is on the screen at the moment it is asked, so asking
     // it after the status bar had already gone would read the empty one and
-    // the message would be lost — the message that offers a newer version
-    // among them (16.8.5). This is the same order `showOrHideTheStatusBar`
+    // the message would be lost. This is the same order `showOrHideTheStatusBar`
     // keeps, for the same reason.
     const WhatIsBeingSaid saying = whatIsBeingSaid();
     stopSaying();
@@ -3868,129 +3599,6 @@ void MainWindow::applyTheSettingsAgain()
     // while the person sits at the last picture, the forward arrow has
     // somewhere to go from that moment, not from the next step.
     tellTheViewWhereOneCanGo();
-
-    // **A check in flight is not stopped by a setting**, but an answer that
-    // arrives after the setting was put to Never is thrown away without
-    // being shown (16.8.7).
-    if (m_update != nullptr && m_update->oneIsInFlight()
-        && m_settings.howOftenToCheck() == HowOftenToCheck::Never && !m_thePersonAskedForTheCheck) {
-        m_update->nobodyWantsTheAnswer();
-    }
-}
-
-// --- Checking whether there is a newer version (16.8) -------------------
-
-void MainWindow::lookAtTheClock()
-{
-    // The program looks at the clock about once an hour while it runs, and
-    // asks when the time has come (16.8.2.2). **While one check is in
-    // flight the hourly look does nothing** (16.8.7).
-    if (m_update != nullptr && m_update->oneIsInFlight())
-        return;
-
-    // **Never on the first start of all** (16.8.2.1): a machine that has
-    // never run this program does not ask until the second start, so that
-    // nothing goes out before the person has had the chance to see the
-    // setting and say no.
-    if (!m_settings.theProgramHasRunHere())
-        return;
-
-    if (m_theFirstStartEver)
-        return;
-
-    // **If the settings cannot be written at all, the time is kept only in
-    // memory for that run**, so the program does not ask again and again
-    // (16.8.2.4, 14.7).
-    QDateTime last = m_settings.whenTheLastCheckWasAnswered();
-    if (m_lastAnsweredHere.isValid() && (!last.isValid() || m_lastAnsweredHere > last))
-        last = m_lastAnsweredHere;
-
-    if (!theTimeHasComeToCheck(m_settings.howOftenToCheck(), last, QDateTime::currentDateTime()))
-        return;
-
-    checkForANewerVersion(false);
-}
-
-void MainWindow::checkForANewerVersion(bool thePersonAsked)
-{
-    if (m_update == nullptr)
-        return;
-
-    // **While one check is in flight nothing else starts one** (16.8.7).
-    if (m_update->oneIsInFlight())
-        return;
-
-    m_thePersonAskedForTheCheck = thePersonAsked;
-    if (!m_update->askNow()) {
-        if (thePersonAsked && m_aboutSays != nullptr)
-            m_aboutSays->setText(tr("Could not check for updates."));
-        return;
-    }
-
-    if (thePersonAsked && m_aboutSays != nullptr)
-        m_aboutSays->setText(tr("Checking…"));
-    if (m_checkNow != nullptr)
-        m_checkNow->setEnabled(false); // dead until it comes back (16.8.7)
-}
-
-void MainWindow::onTheCheckAnswered(bool couldBeReached, const QString &theNewest)
-{
-    const bool thePersonAsked = m_thePersonAskedForTheCheck;
-    m_thePersonAskedForTheCheck = false;
-    if (m_checkNow != nullptr)
-        m_checkNow->setEnabled(true);
-
-    // **The time of the last answered check is only moved by an answer we
-    // could read** (16.8.6), so the next attempt comes when it would have
-    // come.
-    if (couldBeReached) {
-        const QDateTime now = QDateTime::currentDateTime();
-        m_lastAnsweredHere = now;
-        m_settings.setWhenTheLastCheckWasAnswered(now);
-    }
-
-    if (!couldBeReached) {
-        // A check the program made by itself says nothing at all: a person
-        // browsing pictures is not to be interrupted by our housekeeping.
-        // The one the person asked for says plainly that it could not be
-        // reached (16.8.6).
-        if (thePersonAsked && m_aboutSays != nullptr)
-            m_aboutSays->setText(tr("Could not check for updates."));
-        return;
-    }
-
-    const QString ours = QApplication::applicationVersion();
-    if (!itIsNewerThanOurs(theNewest, ours)) {
-        // Ours is the same or newer, so there is nothing to tell. Only the
-        // one the person asked for answers (16.8.4.3).
-        if (thePersonAsked && m_aboutSays != nullptr)
-            m_aboutSays->setText(tr("You have the latest version."));
-        return;
-    }
-
-    // **The text is built again from the numbers that were read** (16.8.4.4),
-    // and the address of the release page is built by us (16.8.4.5).
-    m_theReleasePage = theReleasePageFor(theNewest);
-
-    if (thePersonAsked) {
-        if (m_aboutSays != nullptr)
-            m_aboutSays->setText(tr("Version %1 is available.").arg(theNewest));
-        if (m_openThePage != nullptr)
-            m_openThePage->setVisible(!m_theReleasePage.isEmpty());
-        return;
-    }
-
-    // **It is said once per version found, not once per check** (16.8.5).
-    if (m_settings.theNewestAlreadyToldAbout() == theNewest)
-        return;
-    m_settings.setTheNewestAlreadyToldAbout(theNewest);
-
-    // One line where the pictures' messages go, with a part that can be
-    // clicked to open that release's page. It waits there until the person
-    // does something else, and it never interrupts and never takes the
-    // keyboard (16.8.5).
-    m_whatTheOfferDoes = WhatTheOfferDoes::OpenThePage;
-    sayAndOffer(tr("Version %1 is available — click to open its page").arg(theNewest));
 }
 
 // --- The folder view (chapter 9) -----------------------------------------

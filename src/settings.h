@@ -36,9 +36,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// settings.h 1.0.17
+// settings.h 1.2.68
 
 // --- Version history ----------------------------------------------------
+// v1.2.68: The skipped version of the update; the first start and the newest version told about are gone
 // v1.0.17: Escape is fixed and backs out; Full screen toggle, Slideshow start/pause and Slideshow stop
 // v1.0.16: The slideshow: Space starts, pauses and resumes it, its page, transitions, texts and details
 // v1.0.15: Whether the strip under the picture shows
@@ -196,24 +197,18 @@ public:
     HowOftenToCheck howOftenToCheck() const;
     void setHowOftenToCheck(HowOftenToCheck how);
 
-    // **When the last check got an answer it could read** (16.8.2), from
+    // **When the last check got an answer from GitHub** (16.8.2.1), from
     // which the next one is counted. Remembered, but not a setting of any
-    // page (13.9). A time that is missing, unreadable or in the future
-    // counts as never having checked, and that is the answer this gives
-    // (16.8.2.4).
+    // page (13.9). A time that is missing or unreadable counts as never
+    // having checked.
     QDateTime whenTheLastCheckWasAnswered() const;
     void setWhenTheLastCheckWasAnswered(const QDateTime &when);
 
-    // Whether the program has ever run on this machine, which is what
-    // 16.8.2.1 waits for: a machine that has never run it does not ask
-    // until the second start.
-    bool theProgramHasRunHere() const;
-    void setTheProgramHasRunHere(bool ithas);
-
-    // The newest version already told about, so it is said once and not at
-    // every start (16.8.5). Remembered, not a setting (13.9).
-    QString theNewestAlreadyToldAbout() const;
-    void setTheNewestAlreadyToldAbout(const QString &version);
+    // **The version the person chose Skip this update for**, which the
+    // automatic check does not offer again (16.8.5.1). Remembered, not a
+    // setting of any page (13.9); empty where nothing was skipped.
+    QString theSkippedVersion() const;
+    void setTheSkippedVersion(const QString &version);
 
     // **Which player starts a video, and the line of words it is given**
     // (13.5, 12.7). The associated player is what a machine that has never

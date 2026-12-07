@@ -21,9 +21,10 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// message_line.h 1.0.2
+// message_line.h 1.2.68
 
 // --- Version history ----------------------------------------------------
+// v1.2.68: Nothing is offered to open any more: the newer version has a box of its own (16.8.5)
 // v1.0.2: The line stands above the strip in full screen
 // v1.0.1: A message that offers something to open, which stands until the person moves on
 // v1.0.0: Initial release
@@ -59,15 +60,6 @@ public:
     // (14.10).
     void say(const QString &words);
 
-    // **A message with something to open behind it** (16.8.5): a newer
-    // version that was found. It stands until the person does something
-    // else rather than fading after eight seconds, it never takes the
-    // keyboard, and a click on it opens what it offers. While such a
-    // message stands, and only then, this line takes the mouse.
-    void sayAndOffer(const QString &words);
-
-    bool somethingIsOffered() const;
-
     // Nothing to say: the line is not there at all.
     void clearIt();
 
@@ -87,14 +79,9 @@ public:
     // never hidden by it.
     void setRoomTakenBelow(int pixels);
 
-signals:
-    // The person clicked the message that offered something (16.8.5).
-    void theOfferWasClicked();
-
 protected:
     void paintEvent(QPaintEvent *event) override;
     bool eventFilter(QObject *watched, QEvent *event) override;
-    void mousePressEvent(QMouseEvent *event) override;
 
 private:
     void putItselfAtTheBottom();
@@ -104,7 +91,6 @@ private:
     QString m_words;
     int m_roomTakenBelow = 0;
     bool m_busy = false;
-    bool m_offering = false;
     qreal m_howVisible = 1.0;
     QTimer *m_stands = nullptr;
     QTimer *m_fades = nullptr;

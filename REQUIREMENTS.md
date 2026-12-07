@@ -117,7 +117,7 @@ anything about them or their machine.
 
 2.1.3 With the check set to Never, **the program by itself never leaves the machine**, and one with no network
 behaves exactly like one with. The one exception is the person pressing Check for update in the About box
-(16.8.5.1), which is them asking, not the program deciding.
+(16.8.3), which is them asking, not the program deciding.
 
 2.2 **No editing in this version** — no crop, no resize, no colour adjustment, no "save as", no converting — and
 **no deleting, moving or renaming of a picture**, which the owner may ask for later and has not.
@@ -237,8 +237,10 @@ need. What is actually shipped is checked, not assumed (17.1.3).
 
 3.5 The whole program is one executable. No separate library of its own, and no helper program of our own making.
 
-3.5.1 It starts another program in exactly five cases, all of them in this document: the browser, to open the page
-of a newer version the person asked to see (16.8.5); the video player (12.7); the
+3.5.1 It starts another program in exactly seven cases, all of them in this document: the browser, to open the page
+of the release notes or of the repository when the person clicks the link (16.5, 16.8.5); the update, on Windows the
+setup and on Linux the new version after Restart (16.8.7); on Linux, `rpm`, asked whether this copy came from the
+`.rpm` (16.8.4); the video player (12.7); the
 machine's own small command that answers which program opens a video (12.7.2); the desktop's own Open with dialog,
 for a kind of video this machine says nothing about at all (12.8.2.1) — Explorer's own on Windows, and on Linux no
 program at all but a question asked of the desktop itself; and the file manager, to show a picture in its folder
@@ -246,7 +248,7 @@ program at all but a question asked of the desktop itself; and the file manager,
 there is no program for us to start and the desktop opens that one video itself. Nothing else is ever started.
 
 3.5.1.1 Something from outside reaches three of them — the video's path to the player, the picture's path to the file
-manager, and to the browser an address this program built itself (16.8.4.5) — and each is given **as one whole word,
+manager, and to the browser an address of this program's own repository (16.8.4.3) — and each is given **as one whole word,
 to the program itself**, never written into a line that a shell or anything else takes apart (12.7.3.4,
 12.10). That is the rule those paragraphs exist to keep.
 
@@ -297,8 +299,8 @@ must be there on both systems whatever happens — PSD among them, which needs n
 three that do cannot be built on Windows, **the builder says so to the owner** rather than quietly shipping a
 Windows version that opens less than the Linux one.
 
-4.1.0.5 **What actually shipped is shown in the About box** (16.5), because the list depends on how that release
-was built, and a person should be able to see why a file did not open rather than guess.
+4.1.0.5 **What actually shipped is listed by `chrono-viewer --which-can-be-read`**, because the list depends on
+how that release was built. The About box no longer shows it (16.5, the owner's word of 7 December 2026).
 
 4.1.1 **Capitals in an ending never matter**, anywhere in this document: `IMG_0001.JPG` straight off a camera is a
 picture like any other, and a folder of them is not an empty folder.
@@ -801,8 +803,7 @@ either side (7.4.3), and the band lies over both; a picture zoomed in has its ow
 all**, and the window is simply too small for them.
 
 7.11.3.2 In full screen the strip lies over the bottom (9.10.2.2); **the bands stop above it**. The line of text of
-10.3.1 is text and the bands pass under it — except where it carries the one thing that can be clicked, a newer
-version (16.8.5), and there the line wins, because it is small and the person aimed at it.
+10.3.1 is text and the bands pass under it.
 
 7.11.4 **Not drawn at all where there is nowhere to go**: at the last picture for the right band and the first
 picture for the left — unless Loop images is on (8.5.4), where neither is ever a dead end — and in a folder of one
@@ -1250,9 +1251,7 @@ background.
 10.3 The menu bar and the status bar are hidden. Every key and every mouse action still works (6.5.7).
 
 10.3.1 Because the status bar is hidden, everything that would have been said there (14.1) is shown instead as a
-line of text over the picture, at the bottom, for the same eight seconds, and then fades — except the one thing that
-waits rather than fading, a newer version having been released (16.8.5), which can be clicked there as it can in the
-status bar. **A person is never left
+line of text over the picture, at the bottom, for the same eight seconds, and then fades. **A person is never left
 without the message.** This holds whenever the status bar is not on the screen, in full screen and equally in an
 ordinary window whose status bar the person turned off with Ctrl+I; the busy mark of 7.7 appears there too, and so
 does the mark of 12.11.2 on a picture that carries a video — in the top right corner, see-through, and a click on it
@@ -2076,8 +2075,7 @@ Restore defaults does put those back (13.7).
 | The pictures in File > Recent, as many of them as 13.3 says (6.5.9.2) | empty |
 | The keys the person has set (11.1), each action under a name a machine reads | nothing: every action answers to what chapter 11 lists |
 | When the last check for a newer version got an answer (16.8.2) | never |
-| Whether the program has ever run on this machine, which is what 16.8.2.1 waits for | it has not |
-| The newest version already told about, so it is said once and not at every start (16.8.5) | none |
+| The version the person chose Skip this update for (16.8.5.1) | none |
 | The last folder the person picked, which is where a picker opens with no picture on the screen (6.5.1.1) | the Pictures folder on Windows, the home folder elsewhere |
 | The last folder a player was taken from, kept apart from the one above so that looking for a program never moves where the pictures are (13.5.1.3) | where this machine keeps its programs |
 | Where every window of the program other than the picture window was left (6.6.1.1) | each window as its own page says |
@@ -2090,9 +2088,8 @@ Restore defaults does put those back (13.7).
 
 14.1.1 Anything about the pictures themselves — one that cannot be read, one that is gone, the end of the folder,
 the video that is not on this machine — is said in the **status bar**, on the right, for eight seconds, and in full
-screen as the line of 10.3.1. The person is browsing; they are not stopped. Three other kinds go there too, for the
-same reason — they are worth seeing and worth nothing at all compared with the picture: that a newer version has
-been released (16.8.5), which waits rather than fading; the program's own housekeeping when it goes wrong, such as
+screen as the line of 10.3.1. The person is browsing; they are not stopped. Two other kinds go there too, for the
+same reason — they are worth seeing and worth nothing at all compared with the picture: the program's own housekeeping when it goes wrong, such as
 settings or a cache that cannot be written (14.7, 9.7.6); and what a save did or refused to do (7.12).
 
 14.1.2 Only something the person must do something about is a **message box**: a player that could not be found or
@@ -2193,8 +2190,7 @@ before a file is opened, for the picture being shown, for every thumbnail, and f
 
 14.10 **Words that came from outside are shown as words, never as instructions.** A file's name, a path out of a
 sheet, whatever a player says when it fails, and whatever comes back from the check of 16.8 are all written by
-somebody else — and that last one is not even shown as it came, but built again from the numbers read out of it
-(16.8.4.4). Wherever this program shows such a
+somebody else (16.8.4.3). Wherever this program shows such a
 thing — the status bar, the line over the picture, a message box, the title bar — it is shown as
 **plain text**: never as text that may hold links or pictures or styling of its own, so that nothing in a name can
 make this program fetch anything or show a person something to click. Anything longer than 300 characters is cut
@@ -2251,9 +2247,11 @@ library's — go in a folder named `licences` beside the program, in every packa
 is met honestly, and it is the only place a person can read those terms, so it is never left out. Because the packages carry Qt's libraries themselves
 (3.3), that folder is the only place a person can read those terms, so it is never left out.
 
-16.5 The About box shows: the name, the version, the owner's name, the licence, the Qt version it is built against,
-**the formats this copy can actually open** (4.1.0.5) — a plain list, since it depends on what was built — and a
-**Check for update** button (16.8.5.1). Nothing else: no advertisement, no address to write to.
+16.5 The About box is the one of the owner's Chrono Vault (his word of 7 December 2026), and F1 opens it:
+the program's icon, 64 pixels at 100%; beside it the name and version in bold, the copyright notice, and the link to
+`https://github.com/rob-vandenberg/chrono-viewer`, the three lines together exactly as tall as the icon; below them
+the licence text in a field that scrolls; **Check for update** (16.8.3) with its answer at the bottom left, and
+**Close** at the bottom right. It first opens at 555 by 440 for the whole window at 100%, which is also its least size.
 
 16.6 Credit to the project that inspired this one goes on the owner's website, in his own words. It is not in the
 source and not in the About box (0.4).
@@ -2296,110 +2294,84 @@ starts in UK English, any other English in US English.
 after each change to the code. Between milestones a text added since the last update shows in US English whatever
 language is chosen, until the next milestone translates it.
 
-### 16.8 Checking whether there is a newer version
+### 16.8 Updates
 
-16.8.1 The program can ask whether a newer version of itself has been released, and say so. **It never downloads
-anything and never installs anything**: it asks, it compares, it tells the person.
+16.8.1 The program finds a newer version of itself on GitHub, downloads it, checks it and installs it, after the
+person agrees, exactly as the owner's Chrono IP Scanner does (by the owner's word of 7 December 2026, version 1.2.68).
 
-#### How often, and when
+#### The automatic check
 
-16.8.2 **How often is the person's**, in Settings > General (13.3): **Daily, Weekly, Monthly or Never**, starting at
-Daily. Daily means 24 hours, Weekly 7 days, Monthly 30 days, counted from **the moment of the last check that got an
-answer it could read**, which is kept with the settings (13.9).
+16.8.2 **How often is the person's**, in Settings > General (13.3): **Daily, Weekly, Monthly or Never**.
 
-16.8.2.1 **Never on the first start of all.** A machine that has never run this program does not ask until the
-second start, so that nothing goes out before the person has had the chance to see the setting and say no.
+16.8.2.1 The automatic check runs shortly after the start when that time has passed since the last check that GitHub
+answered, and then every hour while the program runs. **Never** means no automatic check.
 
-16.8.2.2 The program looks at the clock about once an hour while it runs, and asks when the time has come; so a copy
-left open for a fortnight still checks, and one started and stopped all day asks once. It never asks twice in a row
-without the time having passed.
+16.8.2.2 A failed automatic check stays silent and is tried again later.
 
 16.8.2.3 A check never delays the window coming up (15.1) and never runs on the thread that draws it (15.6).
 
-16.8.2.4 A stored time that is missing, unreadable, or **in the future** — a clock set back, a hand-edited file —
-counts as never having checked. If the settings cannot be written at all (14.7), the time is kept only in memory for
-that run, so the program does not ask again and again.
+#### The check by hand
 
-#### What it asks, and what it may be told
+16.8.3 The **Check for update** button in the About box (16.5) always checks, even when the setting is Never.
 
-16.8.3 It asks **GitHub, for the newest release of this program's own repository**, at an address written into the
-program and nowhere else. The repository does not exist on the day this is written; until it does, every check
-simply fails (16.8.6).
+#### How an update is found
 
-16.8.3.1 **Only over a secure connection**, with the machine's own trusted certificates. A certificate that does not
-check out is a failure, never a question put to the person. A redirection is followed only to the same host and only
-over the same kind of connection, at most twice; anything else is a failure. The system's own proxy settings are
-used; a proxy that wants a name and a password is a failure, and the person is never asked for one.
+16.8.4 The program knows how it was installed: from the `.deb`, from the `.rpm`, or by the Windows setup.
 
-16.8.3.2 **What goes out**: the request, and with it the program's own name and version, which is what that service
-asks of anything that talks to it and is the very thing being compared. **Nothing else**: no name of the person, no
-name of the machine, no identifier of any kind, no cookie, nothing kept from a previous check, no word about what
-was being looked at. Nothing is written to disk by the connection.
+16.8.4.1 It reads the releases of `https://github.com/rob-vandenberg/chrono-viewer` and offers the newest release
+above its own version, compared number by number, that carries the file for that install:
 
-16.8.3.3 What the other end inevitably learns is that some machine asked, from its network address, and roughly
-when. Asking daily therefore shows roughly when this machine is used. That is said here rather than pretended away,
-and it is why **Never** exists.
+| Installed from | File in the release |
+|---|---|
+| Debian package | `-amd64.deb` |
+| Red Hat package | `-x86_64.rpm` |
+| Windows setup | `-setup.exe` |
 
-16.8.3.4 **At most 64 kB of the answer is read**, and the connection gives up after **ten seconds** in all.
+16.8.4.2 A copy that was not installed by an installer is never updated this way, and says so.
 
-#### Reading the answer
+16.8.4.3 The answer is a stranger's writing (14.10): only the version, the file's name, address, size and SHA-256
+fingerprint, and the release page are taken from it, and a release page outside this program's own releases is
+never offered.
 
-16.8.4 The answer is a stranger's writing (14.10). **One thing is taken from it: the released version**, and
-everything else in it is ignored.
+#### The offer
 
-16.8.4.1 A version is **digits and dots and nothing else**, after a single leading `v` or `V` has been dropped: at
-most four parts, each at most six digits. `1.2.3` and `v1.2` are versions; `1.2.3-rc1`, `1.2.3+build`, `latest` and
-an empty answer are **not**, and anything that is not a version means there was no answer (16.8.6).
+16.8.5 An **Update available** window says which version is available and which version the person has. It has a
+link to the release notes on GitHub, and the buttons **Download** (the default), **Skip this update** and **Cancel**.
 
-16.8.4.2 They are compared **part by part as numbers**, missing parts counting as nothing: 1.10.0 is newer than
-1.9.0, and 1.2 is the same as 1.2.0.
+16.8.5.1 A skipped version is not offered again by the automatic check.
 
-16.8.4.3 **If ours is the same or newer, there is nothing to tell** — a check the program made itself says nothing
-at all (16.8.5), and only the one the person asked for answers, with *You have the newest version*, which is also
-the honest answer for somebody running a version not yet released.
+16.8.5.2 When the automatic check finds an update, the window waits until the main window is on the screen, and it
+never takes the keyboard from someone who is typing. When Check for update finds one, the About box closes and the
+window comes forward.
 
-16.8.4.4 The text shown is **built again from the numbers that were read**, never passed through from the answer, so
-nothing the other end writes can reach the screen.
+#### The download
 
-16.8.4.5 **The address of the release page is built by us** from the fixed repository address and the tag that came
-back — which has already been checked to be a version and nothing else (16.8.4.1), so it goes in whether it was
-written `1.2.3` or `v1.2.3`. An address **out of** the answer is never used, never followed, and never given to a
-browser.
+16.8.6 The download goes to the Downloads folder, shows its progress and can be stopped.
 
-16.8.4.6 **The repository address is one line in the program**, of the owner's GitHub account and this project's
-name, and nothing else is ever asked for. It does not exist yet; the builder puts the line in and **asks the owner
-to confirm it before the first release**, since until then every check simply fails (16.8.6) and nobody would
-notice a wrong address.
+16.8.6.1 It is checked against GitHub's SHA-256 fingerprint of the file. A file that does not match is never kept or
+installed.
 
-#### Saying it
+#### Installing
 
-16.8.5 **A newer version found by a check the program made itself** is said in one line where the pictures' messages
-go (14.1.1), with a part that can be clicked to open that release's page in the browser (3.5.1). It waits there
-until the person does something else, and it never interrupts, never takes the keyboard, and never opens a window.
-It is said once per version found, not once per check.
+16.8.7 **Linux:** the update is installed through the system's own software installer, which asks for the password
+itself. The program then offers **Restart** and **Close**:
 
-16.8.5.1 **The About box has a Check for update button**, which asks at once — even with the setting at **Never**,
-because the person is asking — and answers in the box itself: *You have the newest version*, or *Version x.y.z is
-out*, with a button beside it that opens that release's page. The box stays as it is until the answer comes, and
-shuts out nothing else.
+16.8.7.1 **Restart** closes the program and starts the new version.
 
-16.8.5.2 **If the browser cannot be opened**, the line of 14.1.1 says so and gives the address as plain text, to be
-copied.
+16.8.7.2 **Close** closes only that window. The program keeps running the old version until it is started again;
+Check for update in the About box brings the window back with Restart.
 
-16.8.6 **When it cannot be done** — no network, the other end not answering or answering something that is not a
-version, the certificate wrong, the repository not there — **a check the program made by itself says nothing at
-all**: a person browsing pictures is not to be interrupted by our housekeeping. **The one the person asked for in
-the About box says plainly that it could not be reached.** Either way the time of the last answered check is not
-moved, so the next attempt comes when it would have come.
+16.8.7.3 **Windows:** the program closes, then the setup runs and starts the new version.
 
-16.8.7 **While one check is in flight**: the Check for update button is dead until it comes back, and the hourly
-look does nothing. A setting changed meanwhile is obeyed by the **next** check, not this one, and an answer that
-arrives after the setting was put to Never is thrown away without being shown. Cancel in the settings window changes
-nothing that a check is doing.
+#### Privacy
 
-16.8.8 This is the one thing in the program that reaches the network, and the person can turn it off in one place
-(16.8.2). With it off, the program by itself touches the network not at all — the About box's button still asks when
-it is pressed, because that is the person asking.
+16.8.8 The requests to GitHub carry only the program's name and version. This is the one thing in the program that
+reaches the network, and the person turns the automatic check off in one place (16.8.2).
+
+#### Answers in the About box
+
+16.8.9 The About box shows the other answers itself: checking, already up to date, GitHub could not be reached, and
+not installed with an installer.
 
 ---
 
@@ -2602,14 +2574,11 @@ with no player to be found, **nothing is started and nothing is handed to the sy
 scale changed (9.7.1), the rounding to a multiple of 32, a cache over its limit trimmed, a damaged cache thrown
 away.
 
-18.9 **The check for a newer version** (16.8): that a newer version, the same version and an older one are each
-read correctly from an answer; that nonsense, an empty answer, an answer of a megabyte and one holding mark-up are
-all refused quietly (16.8.6); that no check happens with the setting at Never; that the periodic one says nothing
-when it fails and the asked-for one says so plainly; that it asks again only when the time has passed, and never twice in a row without it (16.8.2.2); and that **nothing
-about the person or the machine is in what is sent** (16.8.3.2). Also: an address for the release page that is not ours, refused and never opened (16.8.4.5); a redirection to
-another host or to a plain connection, refused (16.8.3.1); a version of twenty digits and one with a letter in it,
-both read as no version; the stored time missing, unreadable and in the future (16.8.2.4); and a setting changed
-while a check is in flight (16.8.7). **No test ever reaches the network**: the answer is given to it.
+18.9 **Updates** (16.8): how this copy was installed; the newest release above this version that carries this
+install's file, compared number by number; a release without that file, a version that is not three numbers, and a
+release page outside this program's own, each passed over; a skipped version not offered by the automatic check but
+offered by Check for update; the fingerprint checked, a file that does not match thrown away; and the answers in the
+About box. **No test ever reaches the network, downloads or installs anything**: the answer is given to it.
 
 18.10 **Every string the person can see is translatable** (16.7): a test walks the program's own strings and fails
 on one that was written straight into the code, and on a message built by gluing pieces together.

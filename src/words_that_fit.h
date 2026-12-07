@@ -20,16 +20,14 @@
 
 #include <QFontMetrics>
 #include <QLabel>
-#include <QMouseEvent>
 #include <QPainter>
 #include <QString>
 
-#include <functional>
-
 // --- Version ------------------------------------------------------------
-// words_that_fit.h 1.0.0
+// words_that_fit.h 1.2.68
 
 // --- Version history ----------------------------------------------------
+// v1.2.68: Nothing in the status bar is clicked any more: the newer version has a box of its own (16.8.5)
 // v1.0.0: Taken out of the window, so that the window can name its type
 
 // **A label that draws what fits.** The status bar holds things that can be
@@ -42,9 +40,6 @@
 // The path is cut in the middle, because the end of a path is the name of
 // the picture and that is the part a person is looking for; a message is
 // cut at its end, where sentences are least missed.
-// It has no signals and no slots of its own on purpose: what it does when
-// it is clicked is handed to it, so that nothing of the window has to be
-// known here.
 class WordsThatFit : public QLabel
 {
 public:
@@ -62,40 +57,16 @@ public:
         setMinimumWidth(1);
     }
 
-    // **The one message that offers something to open** (16.8.5): while it
-    // stands, a click on these words opens it. At every other moment there
-    // is nothing here to click, and nothing is drawn as though there were.
-    void whenClicked(const std::function<void()> &doThis)
-    {
-        m_whenClicked = doThis;
-        setCursor(m_whenClicked ? Qt::PointingHandCursor : Qt::ArrowCursor);
-        update();
-    }
-
 protected:
     void paintEvent(QPaintEvent *) override
     {
         QPainter painter(this);
         painter.setPen(palette().color(foregroundRole()));
-        QFont drawnWith = font();
-        if (m_whenClicked)
-            drawnWith.setUnderline(true); // it says for itself that it can be clicked
-        painter.setFont(drawnWith);
-        const QString fits = QFontMetrics(drawnWith).elidedText(text(), m_how, width());
+        painter.setFont(font());
+        const QString fits = QFontMetrics(font()).elidedText(text(), m_how, width());
         painter.drawText(rect(), int(alignment()), fits);
-    }
-
-    void mousePressEvent(QMouseEvent *event) override
-    {
-        if (!m_whenClicked) {
-            QLabel::mousePressEvent(event);
-            return;
-        }
-        event->accept();
-        m_whenClicked();
     }
 
 private:
     Qt::TextElideMode m_how;
-    std::function<void()> m_whenClicked;
 };

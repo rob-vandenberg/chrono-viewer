@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# tests/unit/CMakeLists.txt 1.0.20
+# tests/unit/CMakeLists.txt 1.2.68
 
 # --- Version history ----------------------------------------------------
+# v1.2.68: The update of Chrono IP Scanner, its box, and the About box of Chrono Vault with the licence built in
 # v1.0.20: The slideshow's background color and its four fit modes
 # v1.0.19: The slideshow: Space starts, pauses and resumes it, its page, transitions, texts and details
 # v1.0.18: The grid of the three icon views, rows of their own height
@@ -112,8 +113,29 @@ chrono_viewer_test(test_player_line
     ${CMAKE_SOURCE_DIR}/src/video_player.cpp
 )
 
-# Checking whether there is a newer version (16.8).
-chrono_viewer_test(test_update_check ${CMAKE_SOURCE_DIR}/src/update_check.cpp)
+# **The update** (16.8): what is found on GitHub, the updater, and its box.
+# Nothing of them reaches the network, downloads or installs (OR-11).
+set(CHRONO_VIEWER_UPDATE_SOURCES
+    ${CMAKE_SOURCE_DIR}/src/update_check.cpp
+    ${CMAKE_SOURCE_DIR}/src/updater.cpp
+    ${CMAKE_SOURCE_DIR}/src/settings.cpp
+    ${CMAKE_SOURCE_DIR}/src/slideshow_settings.cpp
+    ${CMAKE_SOURCE_DIR}/src/languages.cpp
+    ${CMAKE_SOURCE_DIR}/src/folder_order.cpp
+    ${CMAKE_SOURCE_DIR}/src/view_scale.cpp
+    ${CMAKE_SOURCE_DIR}/src/theme.cpp
+    ${CMAKE_SOURCE_DIR}/src/scaled_style.cpp
+    ${CMAKE_SOURCE_DIR}/src/program_scale.cpp
+    ${CMAKE_SOURCE_DIR}/src/player_line.cpp
+    ${CMAKE_SOURCE_DIR}/src/video_player.cpp
+    ${CMAKE_SOURCE_DIR}/src/shortcuts.cpp
+)
+chrono_viewer_test(test_update_check ${CHRONO_VIEWER_UPDATE_SOURCES})
+chrono_viewer_test(test_update_available_dialog
+    ${CHRONO_VIEWER_UPDATE_SOURCES}
+    ${CMAKE_SOURCE_DIR}/src/update_available_dialog.cpp
+    ${CMAKE_SOURCE_DIR}/src/said_again.cpp
+)
 
 chrono_viewer_test(test_theme ${CMAKE_SOURCE_DIR}/src/theme.cpp ${CMAKE_SOURCE_DIR}/src/scaled_style.cpp ${CMAKE_SOURCE_DIR}/src/program_scale.cpp)
 
@@ -281,6 +303,10 @@ chrono_viewer_test(test_main_window
     ${CMAKE_SOURCE_DIR}/src/player_line.cpp
     ${CMAKE_SOURCE_DIR}/src/program_scale.cpp
     ${CMAKE_SOURCE_DIR}/src/update_check.cpp
+    ${CMAKE_SOURCE_DIR}/src/updater.cpp
+    ${CMAKE_SOURCE_DIR}/src/update_available_dialog.cpp
+    ${CMAKE_SOURCE_DIR}/src/about_box.cpp
+    ${CMAKE_SOURCE_DIR}/src/main_window_updates.cpp
     ${CMAKE_SOURCE_DIR}/src/message_line.cpp
     ${CMAKE_SOURCE_DIR}/src/sheet_lookup.cpp
     ${CMAKE_SOURCE_DIR}/src/sheet_block.cpp
@@ -308,6 +334,9 @@ chrono_viewer_test(test_main_window
 )
 # The window now reads the block behind a sheet, which is packed (3.2.1).
 target_link_libraries(test_main_window PRIVATE ZLIB::ZLIB)
+# The program's icon and the licence, built in as the program has them (16.5).
+qt_add_resources(CHRONO_VIEWER_TEST_RESOURCES ${CMAKE_SOURCE_DIR}/packaging/chrono-viewer.qrc)
+target_sources(test_main_window PRIVATE ${CHRONO_VIEWER_TEST_RESOURCES})
 
 # Every program on this machine that opens a video (13.5.1.2).
 chrono_viewer_test(test_players_here
@@ -359,6 +388,10 @@ chrono_viewer_test(test_every_string_translatable
     ${CMAKE_SOURCE_DIR}/src/player_line.cpp
     ${CMAKE_SOURCE_DIR}/src/program_scale.cpp
     ${CMAKE_SOURCE_DIR}/src/update_check.cpp
+    ${CMAKE_SOURCE_DIR}/src/updater.cpp
+    ${CMAKE_SOURCE_DIR}/src/update_available_dialog.cpp
+    ${CMAKE_SOURCE_DIR}/src/about_box.cpp
+    ${CMAKE_SOURCE_DIR}/src/main_window_updates.cpp
     ${CMAKE_SOURCE_DIR}/src/message_line.cpp
     ${CMAKE_SOURCE_DIR}/src/sheet_lookup.cpp
     ${CMAKE_SOURCE_DIR}/src/sheet_block.cpp

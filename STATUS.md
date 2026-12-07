@@ -2,6 +2,15 @@
 
 ## Now
 
+**Version 1.2.68** (`decisions/D-037.md`): **the repository is public** at
+`https://github.com/rob-vandenberg/chrono-viewer`, with a README in the style of Chrono IP Scanner's and screenshots
+of made-up pictures in both themes. **The About box is the one of Chrono Vault** (F1): the icon with the name and
+version, the copyright and the repository link exactly as tall as it, the licence text below, Check for update and
+Close. **The program updates itself as Chrono IP Scanner does**: the newest release carrying this install's package
+is offered, downloaded into Downloads, checked against GitHub's SHA-256 fingerprint and installed through the system's
+installer, or the setup on Windows; a version can be skipped. `REQUIREMENTS.md` 3.5.1, 4.1.0.5, 13.9, 16.5 and 16.8.
+Private network addresses are no longer private words, by the owner's word.
+
 **Version 1.2.67**: the minor version goes to 1.2, by the owner's word; the program is otherwise the same as 1.1.66.
 
 **Version 1.1.66**: **UI scaling works like a photocopier**, live, without a restart: every control is sized,

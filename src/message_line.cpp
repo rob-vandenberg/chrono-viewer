@@ -21,14 +21,14 @@
 
 #include <QEvent>
 #include <QFontMetrics>
-#include <QMouseEvent>
 #include <QPainter>
 #include <QTimer>
 
 // --- Version ------------------------------------------------------------
-// message_line.cpp 1.0.2
+// message_line.cpp 1.2.68
 
 // --- Version history ----------------------------------------------------
+// v1.2.68: Nothing is offered to open any more: the newer version has a box of its own (16.8.5)
 // v1.0.2: The line stands above the strip in full screen
 // v1.0.1: A message that offers something to open, which stands until the person moves on
 // v1.0.0: Initial release
@@ -84,12 +84,7 @@ MessageLine::MessageLine(QWidget *overThePicture)
 
 void MessageLine::say(const QString &words)
 {
-    // A new message replaces the one before it; they never pile up (14.1.3)
-    // — including the one that offered something to open (16.8.5), which is
-    // what "until the person does something else" means.
-    m_offering = false;
-    setAttribute(Qt::WA_TransparentForMouseEvents, true);
-    setCursor(Qt::ArrowCursor);
+    // A new message replaces the one before it; they never pile up (14.1.3).
     m_words = textForDisplay(words);
     m_howVisible = 1.0;
     m_fades->stop();
@@ -102,47 +97,9 @@ void MessageLine::say(const QString &words)
     update();
 }
 
-void MessageLine::sayAndOffer(const QString &words)
-{
-    // It does not fade: it waits there until the person does something
-    // else, which is whatever says something next (16.8.5).
-    m_words = textForDisplay(words);
-    m_offering = !m_words.isEmpty();
-    m_howVisible = 1.0;
-    m_fades->stop();
-    m_stands->stop();
-
-    // **Only while such a message stands does this line take the mouse.**
-    // At every other moment a click over the words belongs to the picture
-    // underneath (7.11.3.2).
-    setAttribute(Qt::WA_TransparentForMouseEvents, !m_offering);
-    setCursor(m_offering ? Qt::PointingHandCursor : Qt::ArrowCursor);
-    putItselfAtTheBottom();
-    showOrHide();
-    update();
-}
-
-bool MessageLine::somethingIsOffered() const
-{
-    return m_offering && !m_words.isEmpty();
-}
-
-void MessageLine::mousePressEvent(QMouseEvent *event)
-{
-    if (!somethingIsOffered()) {
-        event->ignore();
-        return;
-    }
-    event->accept();
-    emit theOfferWasClicked();
-}
-
 void MessageLine::clearIt()
 {
     m_words.clear();
-    m_offering = false;
-    setAttribute(Qt::WA_TransparentForMouseEvents, true);
-    setCursor(Qt::ArrowCursor);
     m_howVisible = 1.0;
     m_stands->stop();
     m_fades->stop();

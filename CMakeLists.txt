@@ -17,12 +17,13 @@
 
 cmake_minimum_required(VERSION 3.21)
 
-project(chrono-viewer VERSION 1.2.67 LANGUAGES CXX)
+project(chrono-viewer VERSION 1.2.68 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 1.2.67
+# CMakeLists.txt 1.2.68
 
 # --- Version history ----------------------------------------------------
+# v1.2.68: The updater of chrono-ip-scanner and the About box of chrono-vault
 # v1.2.67: Version 1.2, by the owner's word
 # v1.1.59: Escape on the first line, greyed, in the owner's words
 # v1.1.58: Full screen toggle, Thumbnails, Thumbnail strip, Slideshow start/pause, Slideshow stop, in that order
@@ -203,6 +204,7 @@ endif()
 # The whole program is one executable: no library of its own (3.5). The tests
 # compile the sources they need straight into themselves, for the same reason.
 set(CHRONO_VIEWER_SOURCES
+    src/about_box.cpp
     src/decode_budget.cpp
     src/display_text.cpp
     src/edge_bands.cpp
@@ -232,6 +234,7 @@ set(CHRONO_VIEWER_SOURCES
     src/jpeg_turn.cpp
     src/languages.cpp
     src/main_window.cpp
+    src/main_window_updates.cpp
     src/message_line.cpp
     src/settings.cpp
     src/settings_window.cpp
@@ -252,7 +255,9 @@ set(CHRONO_VIEWER_SOURCES
     src/thumbnail_maker.cpp
     src/thumbnail_rows.cpp
     src/thumbnail_strip.cpp
+    src/update_available_dialog.cpp
     src/update_check.cpp
+    src/updater.cpp
     src/video_mark.cpp
     src/view_scale.cpp
     src/which_can_be_read.cpp
@@ -261,7 +266,7 @@ set(CHRONO_VIEWER_SOURCES
 
 # The program's own icon, built in, so that it is there however the program
 # was started (17.0). The same file is installed for the menu by the
-# packaging.
+# packaging. The licence is built in beside it, for the About box (16.5).
 qt_add_resources(CHRONO_VIEWER_RESOURCES packaging/chrono-viewer.qrc)
 
 # WIN32: a picture viewer started from the file manager must not open a
