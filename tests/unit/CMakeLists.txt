@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# tests/unit/CMakeLists.txt 1.2.68
+# tests/unit/CMakeLists.txt 1.2.70
 
 # --- Version history ----------------------------------------------------
+# v1.2.70: The parts of the About box built into the tests that use it
 # v1.2.68: The update of Chrono IP Scanner, its box, and the About box of Chrono Vault with the licence built in
 # v1.0.20: The slideshow's background color and its four fit modes
 # v1.0.19: The slideshow: Space starts, pauses and resumes it, its page, transitions, texts and details
@@ -306,6 +307,7 @@ chrono_viewer_test(test_main_window
     ${CMAKE_SOURCE_DIR}/src/updater.cpp
     ${CMAKE_SOURCE_DIR}/src/update_available_dialog.cpp
     ${CMAKE_SOURCE_DIR}/src/about_box.cpp
+    ${CMAKE_SOURCE_DIR}/src/about_box_parts.cpp
     ${CMAKE_SOURCE_DIR}/src/main_window_updates.cpp
     ${CMAKE_SOURCE_DIR}/src/message_line.cpp
     ${CMAKE_SOURCE_DIR}/src/sheet_lookup.cpp
@@ -391,6 +393,7 @@ chrono_viewer_test(test_every_string_translatable
     ${CMAKE_SOURCE_DIR}/src/updater.cpp
     ${CMAKE_SOURCE_DIR}/src/update_available_dialog.cpp
     ${CMAKE_SOURCE_DIR}/src/about_box.cpp
+    ${CMAKE_SOURCE_DIR}/src/about_box_parts.cpp
     ${CMAKE_SOURCE_DIR}/src/main_window_updates.cpp
     ${CMAKE_SOURCE_DIR}/src/message_line.cpp
     ${CMAKE_SOURCE_DIR}/src/sheet_lookup.cpp

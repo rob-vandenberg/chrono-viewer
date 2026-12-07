@@ -17,6 +17,8 @@
 
 #include "about_box.h"
 
+#include "about_box_parts.h"
+
 #include "program_scale.h"
 #include "remembered_window.h"
 #include "said_again.h"
@@ -24,6 +26,7 @@
 #include "update_check.h"
 #include "updater.h"
 
+#include <QApplication>
 #include <QCoreApplication>
 #include <QEvent>
 #include <QFile>
@@ -41,26 +44,47 @@
 #include <cmath>
 
 // --- Version ------------------------------------------------------------
-// about_box.cpp 1.2.69
+// about_box.cpp 1.2.70
 
 // --- Version history ----------------------------------------------------
+// v1.2.70: As the application requirements 6 say: 18 around and beside, an 80-pixel icon, the licence field of
+//          629 by 302 with its scroll bar beside it, 24 above buttons of 36, 689 by 496, 11 points, its own colours
 // v1.2.69: Measured by what shows: the text 16 pixels beside the icon, the three lines exactly as tall as the
 //          icon, 16 pixels down to the licence; the licence field holds only the licence file
 // v1.2.68: Initial release: the About box of the owner's Chrono Vault, with the update of Chrono IP Scanner
 
 namespace {
 
-// The whole window at 100%, title bar and frame included (16.5).
-constexpr int kFirstWidth = 555;
-constexpr int kFirstHeight = 440;
-
+// **Every size of the About box at 100%**, from the application
+// requirements 6.1 (16.5); each grows with UI scaling.
+// The window's content, without the desktop's title bar and frame: its first
+// size and its least size, the sum of the parts below.
+constexpr int kFirstWidth = 689;
+constexpr int kFirstHeight = 496;
+constexpr int kOuterMargin = 18;
 // The icon, and the room between what shows of it and of the three lines
-// beside it, at 100%.
-constexpr int kIconSize = 64;
-constexpr int kBesideTheIcon = 16;
-
-// The room between the icon with its lines and the licence, at 100%.
-constexpr int kAboveTheLicence = 16;
+// beside it.
+constexpr int kIconSize = 80;
+constexpr int kBesideTheIcon = 18;
+// The room between the icon with its lines and the licence field.
+constexpr int kAboveTheLicence = 18;
+// The licence's text box, its one-pixel border included; the room between
+// the border and the text; the gap before the scroll bar, and its width.
+constexpr int kLicenceBoxWidth = 629;
+constexpr int kLicenceBoxHeight = 302;
+constexpr int kInsideTheBox = 12;
+constexpr int kBeforeTheScrollBar = 6;
+constexpr int kScrollBarWidth = 18;
+// The room between the licence field and the buttons, and the buttons.
+constexpr int kAboveTheButtons = 24;
+constexpr int kButtonHeight = 36;
+constexpr int kCheckWidth = 150;
+constexpr int kCloseWidth = 100;
+// The check's answer: this far after its button, in a room this wide.
+constexpr int kBeforeTheAnswer = 16;
+constexpr int kAnswerWidth = 360;
+// The size of every word of the box, in points.
+constexpr double kPointsOfTheWords = 11.0;
 
 // The name and version stand this much larger than the words around them.
 constexpr double kNameLarger = 1.4;
@@ -256,23 +280,6 @@ private:
 
 namespace {
 
-// The title bar and border the desktop draws around a window. **Where the
-// desktop says how large they are only once the window is on screen** —
-// Linux — the window it was opened from is asked instead: the desktop draws
-// the same around both.
-QSize theFrameAround(const QWidget *window)
-{
-    const auto frameOf = [](const QWidget *one) {
-        const QWindow *native = one != nullptr ? one->windowHandle() : nullptr;
-        const QMargins around = native != nullptr ? native->frameMargins() : QMargins();
-        return QSize(around.left() + around.right(), around.top() + around.bottom());
-    };
-    QSize frame = frameOf(window);
-    if (frame.isNull() && window->parentWidget() != nullptr)
-        frame = frameOf(window->parentWidget()->window());
-    return frame;
-}
-
 } // namespace
 
 AboutBox::AboutBox(Settings &settings, Updater &updater, QWidget *parent)
@@ -284,10 +291,10 @@ AboutBox::AboutBox(Settings &settings, Updater &updater, QWidget *parent)
     , m_name(new QLabel)
     , m_copyright(new QLabel)
     , m_link(new QLabel)
-    , m_licence(new QTextEdit)
-    , m_check(new QPushButton)
+    , m_field(new LicenceField)
+    , m_check(new AboutButton)
     , m_answer(new QLabel)
-    , m_close(new QPushButton)
+    , m_close(new AboutButton)
     , m_scaleDrawnAt(theProgramScaleInUse())
 {
     setObjectName(QStringLiteral("the_about_box"));
@@ -301,7 +308,7 @@ AboutBox::AboutBox(Settings &settings, Updater &updater, QWidget *parent)
     m_name->setObjectName(QStringLiteral("the_about_name"));
     m_copyright->setObjectName(QStringLiteral("the_about_copyright"));
     m_link->setObjectName(QStringLiteral("the_about_link"));
-    m_licence->setObjectName(QStringLiteral("the_about_licence"));
+    m_field->text()->setObjectName(QStringLiteral("the_about_licence"));
     m_check->setObjectName(QStringLiteral("check_for_update"));
     m_answer->setObjectName(QStringLiteral("what_the_check_said"));
     m_close->setObjectName(QStringLiteral("close_the_about_box"));
@@ -322,9 +329,10 @@ AboutBox::AboutBox(Settings &settings, Updater &updater, QWidget *parent)
     }
     m_top = new AboutBoxTop(m_icon, m_name, m_copyright, m_link);
 
-    m_licence->setReadOnly(true);
-    m_licence->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);
-    m_licence->setHtml(licenceText());
+    // Selected by the mouse; the keys scroll it (LicenceField).
+    m_field->text()->setReadOnly(true);
+    m_field->text()->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    m_field->text()->setHtml(licenceText());
 
     SaidAgain::say(m_check, "MainWindow", QT_TRANSLATE_NOOP("MainWindow", "Check for update"));
     SaidAgain::say(m_close, "MainWindow", QT_TRANSLATE_NOOP("MainWindow", "Close"));
@@ -337,31 +345,60 @@ AboutBox::AboutBox(Settings &settings, Updater &updater, QWidget *parent)
     m_answer->setTextFormat(Qt::PlainText);
     m_answer->setWordWrap(true);
 
+    // Check for update and its answer at the bottom left, Close at the
+    // bottom right; the room between them is the window's to give.
     auto *buttons = new QHBoxLayout;
-    buttons->addWidget(m_check);
-    buttons->addWidget(m_answer, 1);
-    buttons->addWidget(m_close);
+    buttons->setSpacing(0);
+    buttons->addWidget(m_check, 0, Qt::AlignTop);
+    buttons->addWidget(m_answer, 0, Qt::AlignVCenter);
+    buttons->addStretch(1);
+    buttons->addWidget(m_close, 0, Qt::AlignTop);
 
-    auto *layout = new QVBoxLayout(this);
-    // The icon with its lines, then the licence, the room between them their own.
+    // The icon with its lines, then the licence field, which takes all the
+    // room the window has beyond its least size; the buttons below.
+    m_outer = new QVBoxLayout(this);
     m_upper->setContentsMargins(0, 0, 0, 0);
     m_upper->addWidget(m_top);
-    m_upper->addWidget(m_licence, 1);
-    layout->addLayout(m_upper, 1);
-    layout->addLayout(buttons);
+    m_upper->addWidget(m_field, 1);
+    m_outer->addLayout(m_upper, 1);
+    m_outer->addLayout(buttons);
 
+    takeTheLookOfTheBox();
     measureAgain();
     showAnswer();
 
-    // **It first opens at 555 by 440 for the whole window at 100%, which is
-    // also its least size** (16.5), grown with the program's own size (6.9).
-    // What is set here is the window inside its frame, so the title bar and
-    // border the desktop draws are taken off.
+    // **Its content first opens at 689 by 496 at 100%, which is also its
+    // least size** (16.5), grown with the program's own size (6.9).
     setMinimumSize(theLeastSize());
     resize(theLeastSize());
 
     // Where it was left, at the size it was left (6.6.1.1).
     RememberedWindow::putItBack(this, m_settings, QLatin1String(RememberedWindow::kTheAboutBox));
+}
+
+QTextEdit *AboutBox::licenceField() const
+{
+    return m_field->text();
+}
+
+QWidget *AboutBox::licenceBox() const
+{
+    return m_field->box();
+}
+
+QScrollBar *AboutBox::licenceScrollBar() const
+{
+    return m_field->scrollBar();
+}
+
+QPushButton *AboutBox::checkButton() const
+{
+    return m_check;
+}
+
+QPushButton *AboutBox::closeButton() const
+{
+    return m_close;
 }
 
 QSize AboutBox::firstSizeAtAHundred()
@@ -371,10 +408,8 @@ QSize AboutBox::firstSizeAtAHundred()
 
 QSize AboutBox::theLeastSize() const
 {
-    // **Only the inside scales**: the title bar and the border are the
-    // desktop's, drawn at its own size whatever this program's scale.
-    const QSize inside = (firstSizeAtAHundred() - theFrameAround(this)) * theProgramScaleInUse() / 100;
-    return inside.expandedTo(QSize(1, 1));
+    // The content alone: the title bar and the border are the desktop's.
+    return QSize(scaledByTheProgram(kFirstWidth), scaledByTheProgram(kFirstHeight));
 }
 
 QString AboutBox::licenceText() const
@@ -412,6 +447,18 @@ void AboutBox::measureAgain()
     m_icon->setPixmap(QIcon(QStringLiteral(":/chrono-viewer.svg")).pixmap(QSize(side, side), devicePixelRatioF()));
     m_top->setRoomBeside(scaledByTheProgram(kBesideTheIcon));
     m_upper->setSpacing(scaledByTheProgram(kAboveTheLicence));
+    const int margin = scaledByTheProgram(kOuterMargin);
+    m_outer->setContentsMargins(margin, margin, margin, margin);
+    m_outer->setSpacing(scaledByTheProgram(kAboveTheButtons));
+    m_field->setSizes(QSize(scaledByTheProgram(kLicenceBoxWidth), scaledByTheProgram(kLicenceBoxHeight)),
+                      scaledByTheProgram(kInsideTheBox), scaledByTheProgram(kBeforeTheScrollBar),
+                      scaledByTheProgram(kScrollBarWidth));
+    m_check->setFixedSize(scaledByTheProgram(kCheckWidth), scaledByTheProgram(kButtonHeight));
+    m_close->setFixedSize(scaledByTheProgram(kCloseWidth), scaledByTheProgram(kButtonHeight));
+    // The answer starts its room after the button and wraps within its width.
+    const int beforeTheAnswer = scaledByTheProgram(kBeforeTheAnswer);
+    m_answer->setContentsMargins(beforeTheAnswer, 0, 0, 0);
+    m_answer->setFixedWidth(beforeTheAnswer + scaledByTheProgram(kAnswerWidth));
 
     // The name and version in bold, larger than the words around them.
     QFont larger = font();
@@ -437,6 +484,31 @@ void AboutBox::scaleWithTheProgram()
     resize(scaled.expandedTo(theLeastSize()));
 }
 
+void AboutBox::takeTheLookOfTheBox()
+{
+    // **Every word at 11 points**, grown with the program's own size, and
+    // the box's own colours in both themes (16.5).
+    QFont words = QApplication::font();
+    words.setPointSizeF(kPointsOfTheWords * theProgramScaleInUse() / 100.0);
+    if (font() != words)
+        setFont(words);
+    const AboutColours colours = AboutColours::ofTheThemeInUse();
+    QPalette palette = QApplication::palette();
+    for (const auto group : {QPalette::Active, QPalette::Inactive}) {
+        palette.setColor(group, QPalette::Window, colours.window);
+        palette.setColor(group, QPalette::WindowText, colours.text);
+        palette.setColor(group, QPalette::Text, colours.text);
+        palette.setColor(group, QPalette::ButtonText, colours.buttonText);
+        palette.setColor(group, QPalette::Link, colours.link);
+        palette.setColor(group, QPalette::Highlight, colours.selectedBackground);
+        palette.setColor(group, QPalette::HighlightedText, colours.selectedText);
+    }
+    setPalette(palette);
+    m_field->setColours(colours);
+    m_check->setColours(colours);
+    m_close->setColours(colours);
+}
+
 void AboutBox::showAnswer()
 {
     using State = Updater::State;
@@ -454,12 +526,17 @@ void AboutBox::showEvent(QShowEvent *event)
     QDialog::showEvent(event);
     // The text takes the keyboard as the box opens, so the keys scroll it at
     // once.
-    m_licence->setFocus();
+    m_field->text()->setFocus();
 }
 
 void AboutBox::changeEvent(QEvent *event)
 {
     QDialog::changeEvent(event);
+
+    // **A new scale or theme**: the box's own size of words and its own
+    // colours follow it (16.5).
+    if (event->type() == QEvent::ApplicationFontChange || event->type() == QEvent::ApplicationPaletteChange)
+        takeTheLookOfTheBox();
 
     // **The program's own size has changed** (6.9.4): the icon, the name and
     // the window itself follow it, once every part has its new font.
@@ -471,7 +548,7 @@ void AboutBox::changeEvent(QEvent *event)
     // **A language has been chosen** (13.3): every word is said again in it.
     if (event->type() == QEvent::LanguageChange) {
         SaidAgain::sayEverythingAgain(this);
-        m_licence->setHtml(licenceText());
+        m_field->text()->setHtml(licenceText());
         showAnswer();
     }
 }

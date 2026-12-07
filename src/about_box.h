@@ -20,13 +20,17 @@
 #include <QDialog>
 
 // --- Version ------------------------------------------------------------
-// about_box.h 1.2.69
+// about_box.h 1.2.70
 
 // --- Version history ----------------------------------------------------
+// v1.2.70: The parts and sizes of the application requirements 6; the licence field with its own scroll bar
 // v1.2.69: The icon with its lines measured by what shows; the licence field holds only the licence file
 // v1.2.68: Initial release: the About box of the owner's Chrono Vault, with the update of Chrono IP Scanner
 
 class AboutBoxTop;
+class AboutButton;
+class LicenceField;
+class QScrollBar;
 class QVBoxLayout;
 class QLabel;
 class QPushButton;
@@ -47,8 +51,8 @@ class AboutBox : public QDialog
 public:
     AboutBox(Settings &settings, Updater &updater, QWidget *parent = nullptr);
 
-    // The whole window at 100%, title bar and frame included: its first size
-    // and its least size (16.5).
+    // The window's content at 100%, without the desktop's title bar and
+    // frame: its first size and its least size (16.5).
     static QSize firstSizeAtAHundred();
 
     // The licence as the field shows it: the whole of `LICENSE` and nothing
@@ -59,9 +63,12 @@ public:
     QLabel *nameLine() const { return m_name; }
     QLabel *copyrightLine() const { return m_copyright; }
     QLabel *linkLine() const { return m_link; }
-    QTextEdit *licenceField() const { return m_licence; }
-    QPushButton *checkButton() const { return m_check; }
-    QPushButton *closeButton() const { return m_close; }
+    QTextEdit *licenceField() const;
+    // The text box with its border, and its scroll bar beside it.
+    QWidget *licenceBox() const;
+    QScrollBar *licenceScrollBar() const;
+    QPushButton *checkButton() const;
+    QPushButton *closeButton() const;
 
     // The update check's answer: checking, up to date, GitHub not reached,
     // not installed with an installer (16.8.9).
@@ -75,20 +82,22 @@ protected:
 private:
     void showAnswer();
     void measureAgain();
+    void takeTheLookOfTheBox();
     void scaleWithTheProgram();
     QSize theLeastSize() const;
 
     Settings &m_settings;
     Updater &m_updater;
     QVBoxLayout *m_upper;
+    QVBoxLayout *m_outer = nullptr;
     AboutBoxTop *m_top = nullptr;
     QLabel *m_icon;
     QLabel *m_name;
     QLabel *m_copyright;
     QLabel *m_link;
-    QTextEdit *m_licence;
-    QPushButton *m_check;
+    LicenceField *m_field;
+    AboutButton *m_check;
     QLabel *m_answer;
-    QPushButton *m_close;
+    AboutButton *m_close;
     int m_scaleDrawnAt = 100;
 };

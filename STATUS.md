@@ -2,6 +2,13 @@
 
 ## Now
 
+**Version 1.2.70**: the About box follows section 6 of the owner's application requirements: an 80-pixel icon, 18
+pixels around and between the parts, the licence field of 629 by 302 with the text 12 pixels inside its border and
+its own scroll bar beside it, outside the border, always shown, 24 pixels down to buttons of 36 pixels high (150 and
+100 wide), the check's answer 16 pixels after its button in a room 360 wide, a content of 689 by 496, 11 points, and
+the mandatory colours of both themes. Up, Down, Page Up, Page Down, Home and End scroll the licence. `REQUIREMENTS.md`
+16.5.
+
 **Version 1.2.69**: the About box is laid out by what shows, as the owner measured it: the text starts 16 pixels after
 the icon, the three lines are together exactly as tall as the icon (the name level with its top, the link's underline
 with its bottom), and the licence field starts 16 pixels below it; the field holds only the text of `LICENSE`. The

@@ -17,12 +17,13 @@
 
 cmake_minimum_required(VERSION 3.21)
 
-project(chrono-viewer VERSION 1.2.69 LANGUAGES CXX)
+project(chrono-viewer VERSION 1.2.70 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 1.2.69
+# CMakeLists.txt 1.2.70
 
 # --- Version history ----------------------------------------------------
+# v1.2.70: The About box of the application requirements 6, with its parts in about_box_parts.cpp
 # v1.2.69: The About box measured by what shows, and only the licence file in it
 # v1.2.68: The updater of chrono-ip-scanner and the About box of chrono-vault
 # v1.2.67: Version 1.2, by the owner's word
@@ -206,6 +207,7 @@ endif()
 # compile the sources they need straight into themselves, for the same reason.
 set(CHRONO_VIEWER_SOURCES
     src/about_box.cpp
+    src/about_box_parts.cpp
     src/decode_budget.cpp
     src/display_text.cpp
     src/edge_bands.cpp

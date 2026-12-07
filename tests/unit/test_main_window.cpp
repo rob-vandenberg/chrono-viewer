@@ -16,6 +16,7 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "about_box.h"
+#include "about_box_parts.h"
 #include "image_view.h"
 #include "message_line.h"
 #include "update_available_dialog.h"
@@ -81,15 +82,19 @@
 #include <QTreeView>
 #include <QPushButton>
 #include <QTextBlock>
+#include <QScrollBar>
+#include <QTextCursor>
 #include <QTextEdit>
 
 #include <algorithm>
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// test_main_window.cpp 1.2.69
+// test_main_window.cpp 1.2.70
 
 // --- Version history ----------------------------------------------------
+// v1.2.70: The About box of the application requirements 6: every size, the scroll bar and the keys, 11 points
+//          and the colours
 // v1.2.69: The About box measured by what shows (16 beside the icon, as tall as the icon, 16 above the licence);
 //          the licence field holds only the licence file
 // v1.2.68: The About box of Chrono Vault: its three lines as tall as the icon, the licence, 555 by 440; a newer
@@ -300,8 +305,11 @@ private slots:
     void the_menus_hold_only_entries_whose_actions_exist();
     void the_about_box_shows_what_the_brief_lists_and_nothing_else();
     void the_three_lines_beside_the_icon_are_exactly_as_tall_as_the_icon();
+    void the_about_box_has_every_size_of_the_application_requirements();
     void the_about_box_holds_only_the_licence_file();
-    void the_about_box_first_opens_at_555_by_440_which_is_its_least_size();
+    void the_about_box_first_opens_at_689_by_496_which_is_its_least_size();
+    void the_licence_scroll_bar_and_the_keys_move_the_text();
+    void the_about_box_has_its_own_colours_and_11_points();
     void check_for_update_answers_in_the_about_box_itself();
     void an_update_found_by_hand_closes_the_about_box_and_comes_forward();
     void the_right_click_menu_holds_the_small_list_of_chapter_eleven();
@@ -2861,11 +2869,11 @@ QRect whatShowsOf(QWidget *part, QWidget *box)
 
 void TestMainWindow::the_three_lines_beside_the_icon_are_exactly_as_tall_as_the_icon()
 {
-    // **Measured by what shows** (16.5): the text starts 16 pixels after the
+    // **Measured by what shows** (16.5): the text starts 18 pixels after the
     // icon's last column; the name's first row is level with the icon's first
     // row and the link's underline with the icon's last row, the copyright in
-    // the middle between them; and the licence field starts 16 pixels below
-    // the icon's last row. The icon is 64 pixels at 100%.
+    // the middle between them; and the licence field starts 18 pixels below
+    // the icon's last row. The icon is 80 pixels at 100%.
     Settings settings;
     MainWindow window(settings);
     window.show();
@@ -2874,7 +2882,7 @@ void TestMainWindow::the_three_lines_beside_the_icon_are_exactly_as_tall_as_the_
     QVERIFY(box != nullptr);
     QVERIFY(QTest::qWaitForWindowExposed(box));
 
-    QCOMPARE(box->iconLine()->size(), QSize(64, 64));
+    QCOMPARE(box->iconLine()->size(), QSize(80, 80));
     QVERIFY(!box->iconLine()->pixmap().isNull());
     const QRect icon = whatShowsOf(box->iconLine(), box);
     const QRect name = whatShowsOf(box->nameLine(), box);
@@ -2884,7 +2892,7 @@ void TestMainWindow::the_three_lines_beside_the_icon_are_exactly_as_tall_as_the_
 
     QVERIFY2(name.height() + copyright.height() + link.height() <= icon.height(),
              "the lines are taller than the icon, and this test needs a font that fits");
-    QCOMPARE(std::min({name.left(), copyright.left(), link.left()}) - icon.right() - 1, 16);
+    QCOMPARE(std::min({name.left(), copyright.left(), link.left()}) - icon.right() - 1, 18);
     QCOMPARE(name.top(), icon.top());
     QCOMPARE(link.bottom(), icon.bottom());
     const double middle = (name.center().y() + link.center().y()) / 2.0;
@@ -2892,8 +2900,8 @@ void TestMainWindow::the_three_lines_beside_the_icon_are_exactly_as_tall_as_the_
     QCOMPARE(box->nameLine()->x(), box->copyrightLine()->x());
     QCOMPARE(box->nameLine()->x(), box->linkLine()->x());
 
-    const int licenceTop = box->licenceField()->mapTo(box, QPoint(0, 0)).y();
-    QCOMPARE(licenceTop - icon.bottom() - 1, 16);
+    const int licenceTop = box->licenceBox()->mapTo(box, QPoint(0, 0)).y();
+    QCOMPARE(licenceTop - icon.bottom() - 1, 18);
 
     box->close();
 }
@@ -2920,11 +2928,13 @@ void TestMainWindow::the_about_box_holds_only_the_licence_file()
     box->close();
 }
 
-void TestMainWindow::the_about_box_first_opens_at_555_by_440_which_is_its_least_size()
+void TestMainWindow::the_about_box_has_every_size_of_the_application_requirements()
 {
-    // **555 by 440 for the whole window at 100%, title bar and frame
-    // included, which is also its least size** (16.5). It can be resized,
-    // and is remembered where it was left (6.6.1.1).
+    // **Every part where the application requirements 6.1 put it, at 100%**
+    // (16.5): 18 around, the icon 80 by 80 in the top-left corner, the text
+    // box 629 by 302 with its border, a gap of 6 and a scroll bar 18 wide as
+    // tall as the box, 24 down to the buttons, which are 36 high, 150 and 100
+    // wide, and the check's answer 16 after its button in a room 360 wide.
     Settings settings;
     MainWindow window(settings);
     window.show();
@@ -2932,25 +2942,176 @@ void TestMainWindow::the_about_box_first_opens_at_555_by_440_which_is_its_least_
     AboutBox *box = theAboutBoxOf(window);
     QVERIFY(box != nullptr);
     QVERIFY(QTest::qWaitForWindowExposed(box));
-    QCOMPARE(AboutBox::firstSizeAtAHundred(), QSize(555, 440));
-    QCOMPARE(box->frameGeometry().size(), QSize(555, 440));
-    const QSize frame = box->frameGeometry().size() - box->size();
-    QCOMPARE(box->minimumSize() + frame, QSize(555, 440));
-    QVERIFY(box->maximumWidth() > 555);
-    QVERIFY(box->maximumHeight() > 440);
+    QCOMPARE(box->size(), QSize(689, 496));
+    const auto inTheBox = [box](const QWidget *part) { return QRect(part->mapTo(box, QPoint(0, 0)), part->size()); };
+
+    const QRect icon = whatShowsOf(box->iconLine(), box);
+    QCOMPARE(icon, QRect(18, 18, 80, 80));
+
+    const QRect field = inTheBox(box->licenceBox());
+    const QRect bar = inTheBox(box->licenceScrollBar());
+    QCOMPARE(field, QRect(18, 18 + 80 + 18, 629, 302));
+    QCOMPARE(bar, QRect(field.right() + 1 + 6, field.top(), 18, 302));
+    QCOMPARE(box->width() - 1 - bar.right(), 18);
+    QCOMPARE(box->licenceScrollBar()->isVisible(), true);
+
+    // The text stands 12 inside the border on every side.
+    const QRect text = inTheBox(box->licenceField());
+    QCOMPARE(text, field.adjusted(13, 13, -13, -13));
+
+    const QRect check = inTheBox(box->checkButton());
+    const QRect close = inTheBox(box->closeButton());
+    QCOMPARE(check, QRect(18, field.bottom() + 1 + 24, 150, 36));
+    QCOMPARE(close, QRect(box->width() - 18 - 100, check.top(), 100, 36));
+    QCOMPARE(box->height() - 1 - check.bottom(), 18);
+    QVERIFY(box->closeButton()->isDefault());
+
+    const QRect answer = inTheBox(box->answerLabel());
+    QCOMPARE(answer.left(), check.right() + 1);
+    QCOMPARE(box->answerLabel()->contentsMargins().left(), 16);
+    QCOMPARE(answer.width(), 16 + 360);
+    QVERIFY(box->answerLabel()->wordWrap());
+
+    // **Enlarged, the licence field takes all the room**; the icon stays
+    // top left and the buttons in the bottom corners.
+    box->resize(800, 600);
+    QTRY_COMPARE(inTheBox(box->licenceBox()).size(), QSize(629 + 111, 302 + 104));
+    QCOMPARE(whatShowsOf(box->iconLine(), box).topLeft(), QPoint(18, 18));
+    QCOMPARE(inTheBox(box->closeButton()).bottomRight(), QPoint(800 - 19, 600 - 19));
+    QCOMPARE(inTheBox(box->checkButton()).topLeft(), QPoint(18, 600 - 18 - 36));
+    box->close();
+}
+
+void TestMainWindow::the_about_box_first_opens_at_689_by_496_which_is_its_least_size()
+{
+    // **689 by 496 for the window's content at 100%, which is also its least
+    // size** (16.5): without the title bar and frame. It can be resized, and
+    // is remembered where it was left (6.6.1.1).
+    Settings settings;
+    MainWindow window(settings);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    AboutBox *box = theAboutBoxOf(window);
+    QVERIFY(box != nullptr);
+    QVERIFY(QTest::qWaitForWindowExposed(box));
+    QCOMPARE(AboutBox::firstSizeAtAHundred(), QSize(689, 496));
+    QCOMPARE(box->size(), QSize(689, 496));
+    QCOMPARE(box->minimumSize(), QSize(689, 496));
+    QVERIFY(box->maximumWidth() > 689);
+    QVERIFY(box->maximumHeight() > 496);
 
     // Made larger and closed, it comes back at that size.
-    box->resize(600, 480);
-    QCOMPARE(box->size(), QSize(600, 480));
+    box->resize(760, 540);
+    QCOMPARE(box->size(), QSize(760, 540));
     box->closeButton()->click();
     QTRY_VERIFY(window.aboutBox() == nullptr);
     box = theAboutBoxOf(window);
     QVERIFY(box != nullptr);
-    QCOMPARE(box->size(), QSize(600, 480));
+    QCOMPARE(box->size(), QSize(760, 540));
 
     // Never smaller than its least size.
     box->resize(300, 200);
-    QCOMPARE(box->size() + frame, QSize(555, 440));
+    QCOMPARE(box->size(), QSize(689, 496));
+    box->close();
+}
+
+void TestMainWindow::the_licence_scroll_bar_and_the_keys_move_the_text()
+{
+    // **The scroll bar beside the field and the text move together**, and
+    // with the text holding the keyboard: Up and Down scroll a line, Page Up
+    // and Page Down a page, Home and End go to the start and the end; Escape
+    // closes the window (16.5).
+    Settings settings;
+    MainWindow window(settings);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    AboutBox *box = theAboutBoxOf(window);
+    QVERIFY(box != nullptr);
+    QVERIFY(QTest::qWaitForWindowExposed(box));
+    QTextEdit *text = box->licenceField();
+    QScrollBar *bar = box->licenceScrollBar();
+    QScrollBar *own = text->verticalScrollBar();
+    QTRY_VERIFY(text->hasFocus());
+    QVERIFY(!own->isVisible());
+    QVERIFY(bar->maximum() > 0);
+    QCOMPARE(bar->maximum(), own->maximum());
+    QCOMPARE(bar->value(), 0);
+
+    const int line = text->fontMetrics().lineSpacing();
+    QTest::keyClick(text, Qt::Key_Down);
+    QCOMPARE(own->value(), line);
+    QCOMPARE(bar->value(), line);
+    QTest::keyClick(text, Qt::Key_Up);
+    QCOMPARE(bar->value(), 0);
+    QTest::keyClick(text, Qt::Key_PageDown);
+    QCOMPARE(bar->value(), own->pageStep());
+    QTest::keyClick(text, Qt::Key_PageUp);
+    QCOMPARE(bar->value(), 0);
+    QTest::keyClick(text, Qt::Key_End);
+    QCOMPARE(bar->value(), bar->maximum());
+    QTest::keyClick(text, Qt::Key_Home);
+    QCOMPARE(bar->value(), 0);
+
+    // The bar moves the text.
+    bar->setValue(bar->maximum() / 2);
+    QCOMPARE(own->value(), bar->maximum() / 2);
+
+    // Text selected with the mouse is copied with Ctrl+C.
+    QTextCursor selection(text->document());
+    selection.movePosition(QTextCursor::NextWord, QTextCursor::KeepAnchor);
+    text->setTextCursor(selection);
+    QGuiApplication::clipboard()->clear();
+    QTest::keyClick(text, Qt::Key_C, Qt::ControlModifier);
+    QCOMPARE(QGuiApplication::clipboard()->text(), selection.selectedText());
+    // And Ctrl+A selects the whole licence.
+    QTest::keyClick(text, Qt::Key_A, Qt::ControlModifier);
+    QCOMPARE(text->textCursor().selectedText().size(), text->document()->characterCount() - 1);
+
+    QTest::keyClick(text, Qt::Key_Escape);
+    QTRY_VERIFY(window.aboutBox() == nullptr);
+}
+
+void TestMainWindow::the_about_box_has_its_own_colours_and_11_points()
+{
+    // **11 points for every word, the name 1.4 times that and bold, and the
+    // colours of the theme in use, mandatory** (16.5).
+    Settings settings;
+    MainWindow window(settings);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    AboutBox *box = theAboutBoxOf(window);
+    QVERIFY(box != nullptr);
+    QVERIFY(QTest::qWaitForWindowExposed(box));
+    QCOMPARE(box->font().pointSizeF(), 11.0);
+    QCOMPARE(box->copyrightLine()->font().pointSizeF(), 11.0);
+    QCOMPARE(box->licenceField()->font().pointSizeF(), 11.0);
+    QCOMPARE(box->nameLine()->font().pointSizeF(), 11.0 * 1.4);
+    QVERIFY(box->nameLine()->font().bold());
+
+    const AboutColours colours = AboutColours::ofTheThemeInUse();
+    const QImage drawn = box->grab().toImage();
+    const QRect field = QRect(box->licenceBox()->mapTo(box, QPoint(0, 0)), box->licenceBox()->size());
+    const QRect bar = QRect(box->licenceScrollBar()->mapTo(box, QPoint(0, 0)), box->licenceScrollBar()->size());
+    const auto at = [&drawn](int x, int y) { return QColor(drawn.pixel(x, y)); };
+    QCOMPARE(at(4, 4), colours.window);
+    QCOMPARE(at(field.left(), field.center().y()), colours.border);
+    QCOMPARE(at(field.left() + 5, field.bottom() - 5), colours.fieldBackground);
+    QCOMPARE(at(bar.right(), bar.center().y()), colours.border);
+    QCOMPARE(box->linkLine()->palette().color(QPalette::Link), colours.link);
+    QCOMPARE(box->licenceField()->palette().color(QPalette::Highlight), colours.selectedBackground);
+    QCOMPARE(box->licenceField()->palette().color(QPalette::HighlightedText), colours.selectedText);
+    QCOMPARE(box->copyrightLine()->palette().color(QPalette::WindowText), colours.text);
+
+    // The buttons: the outline, and the gradient from top to bottom.
+    const QRect close = QRect(box->closeButton()->mapTo(box, QPoint(0, 0)), box->closeButton()->size());
+    QCOMPARE(at(close.center().x(), close.top()), colours.buttonOutline);
+    // One row inside the outline the gradient has gone a step from its end.
+    const auto near = [](const QColor &one, const QColor &other) {
+        return qAbs(one.red() - other.red()) <= 3 && qAbs(one.green() - other.green()) <= 3
+               && qAbs(one.blue() - other.blue()) <= 3;
+    };
+    QVERIFY(near(at(close.left() + 6, close.top() + 1), colours.buttonTop));
+    QVERIFY(near(at(close.left() + 6, close.bottom() - 1), colours.buttonBottom));
     box->close();
 }
 

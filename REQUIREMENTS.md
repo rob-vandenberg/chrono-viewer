@@ -2247,17 +2247,23 @@ library's — go in a folder named `licences` beside the program, in every packa
 is met honestly, and it is the only place a person can read those terms, so it is never left out. Because the packages carry Qt's libraries themselves
 (3.3), that folder is the only place a person can read those terms, so it is never left out.
 
-16.5 The About box is the one of the owner's Chrono Vault (his word of 7 December 2026), and F1 opens it:
-the program's icon, 64 pixels at 100%; beside it the name and version in bold, the copyright notice, and the link to
-`https://github.com/rob-vandenberg/chrono-viewer`, the three lines together exactly as tall as the icon; below them
-the licence text in a field that scrolls, **only the text of the `LICENSE` file**, nothing of the program's own above
-it; **Check for update** (16.8.3) with its answer at the bottom left, and
-**Close** at the bottom right. It first opens at 555 by 440 for the whole window at 100%, which is also its least size.
-The distances are measured by what shows, at 100%, and grow with UI scaling (the owner, 7 December 2026):
-16.5.1 the text starts **16 pixels** after the icon's last column;
-16.5.2 the three lines are **together exactly as tall as the icon**: the name's first row level with the icon's first
-row, the link's underline level with the icon's last row, the copyright in the middle between them;
-16.5.3 the licence field starts **16 pixels** below the icon's last row.
+16.5 The About box follows **section 6 of the owner's application requirements** for every chrono program (the
+owner, 7 December 2026), and F1 opens it. It is a window: it can be resized and is remembered where it was left.
+16.5.1 It shows the program's icon, 80 by 80 pixels at 100%, in the top-left corner; beside it the name and version in
+bold at 1.4 times 11 points, the copyright notice, and the link to `https://github.com/rob-vandenberg/chrono-viewer`,
+the three lines together exactly as tall as the icon, measured by what shows.
+16.5.2 Below them the licence field: **only the text of the `LICENSE` file**, its hard breaks taken out, in a text
+box of 629 by 302 pixels including its 1-pixel border, the text 12 pixels inside the border, and beside it, 6 pixels
+away and outside the border, a scroll bar 18 pixels wide, as tall as the box, always shown, with arrows at both ends.
+16.5.3 **Check for update** (16.8.3), 150 by 36, at the bottom left, its answer 16 pixels after it in a room 360
+pixels wide that wraps; **Close**, 100 by 36 and the default button, at the bottom right.
+16.5.4 The room: 18 pixels around the content and between the icon and the lines, 18 between the icon and the licence
+field, 24 between the licence field and the buttons. The content first opens at 689 by 496 pixels, which is also its
+least size; made larger, the licence field takes all the extra room. Every size is at 100% and grows with UI scaling.
+16.5.5 Every word is 11 points, grown with UI scaling. The colours are those of section 6 for the theme in use: the
+window, the text, the field, the borders, the scroll bar's handle, the buttons, the link and selected text.
+16.5.6 The licence text has the keyboard when the box opens: Up and Down scroll a line, Page Up and Page Down a page,
+Home and End go to the start and the end, and Escape closes the window.
 
 16.6 Credit to the project that inspired this one goes on the owner's website, in his own words. It is not in the
 source and not in the About box (0.4).
