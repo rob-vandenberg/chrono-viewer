@@ -619,6 +619,10 @@ own, and the picture area (7.6) and the line of text over the picture (10.3.1) t
 place as everything else. There are no stylesheets of our own to maintain and no further themes: three choices, no
 more.
 
+6.7.8 **The icons on buttons and in the program's own windows follow the program's theme, not the desktop's**: on a
+dark desktop with the Light theme they are drawn for a light background, and the other way round. A desktop whose
+icon set has no light and dark version keeps its own; Windows draws no icons on buttons.
+
 6.8 It is correct on a high-DPI screen and on a machine with two monitors of different scaling: no blurred icons, no
 half-size window.
 

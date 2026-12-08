@@ -21,9 +21,10 @@
 #include <QString>
 
 // --- Version ------------------------------------------------------------
-// theme.h 1.0.0
+// theme.h 1.2.73
 
 // --- Version history ----------------------------------------------------
+// v1.2.73: The icon set follows the theme too
 // v1.0.0: Initial release
 
 class QApplication;
@@ -59,4 +60,9 @@ QPalette theDarkPalette();
 // Qt 6.10.2 on X11 — asking Qt to be light or dark does nothing at all. The
 // colours are therefore ours, as they are in the owner's other chrono
 // programs, and there are no stylesheets of our own to maintain.
+//
+// **The icons follow the theme too** (6.7.8): with a desktop whose icon set
+// has a light and a dark version ("breeze" and "breeze-dark"), the version
+// that matches the program's look is put in use, so an icon on a button is
+// never near white on a light button, nor near black on a dark one.
 void putTheThemeInUse(QApplication *application, Theme chosen);

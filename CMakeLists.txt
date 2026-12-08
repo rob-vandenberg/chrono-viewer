@@ -17,12 +17,13 @@
 
 cmake_minimum_required(VERSION 3.21)
 
-project(chrono-viewer VERSION 1.2.72 LANGUAGES CXX)
+project(chrono-viewer VERSION 1.2.73 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 1.2.72
+# CMakeLists.txt 1.2.73
 
 # --- Version history ----------------------------------------------------
+# v1.2.73: Version 1.2.73; the icon set follows the program's theme
 # v1.2.72: Version 1.2.72, by the owner's word; the application icon is art/chrono-viewer.svg, the Windows icon
 #          made from it at every build
 # v1.2.71: A copy not installed from a package has no Check for update in the About box

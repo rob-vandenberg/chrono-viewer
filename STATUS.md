@@ -2,6 +2,11 @@
 
 ## Now
 
+**Version 1.2.73**: the icons on buttons and in the program's own windows follow the program's theme, not the
+desktop's: on a desktop with the dark Breeze icons and the Light theme, OK, Cancel, Retry, Ignore, Close and the file
+pickers' icons are drawn with the light Breeze set, and the other way round; a set without a light and dark version
+is left as it is. The application icon is the owner's new drawing in `art/chrono-viewer.svg`. `REQUIREMENTS.md` 6.7.8.
+
 **Version 1.2.72**: the application icon is `art/chrono-viewer.svg`, which every builder reads; the Windows icon is
 made from it at every build; every other file in `art/` is the owner's tryout and never goes into git. The licence
 file has its hard breaks inside sentences taken out. `REQUIREMENTS.md` 17.0.

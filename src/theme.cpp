@@ -19,17 +19,22 @@
 
 #include <QApplication>
 #include <QColor>
+#include <QFileInfo>
 #include <QGuiApplication>
+#include <QIcon>
 #include <QStyle>
 #include <QStyleFactory>
 
 #include "scaled_style.h"
 #include <QStyleHints>
 
+#include <algorithm>
+
 // --- Version ------------------------------------------------------------
-// theme.cpp 1.0.2
+// theme.cpp 1.2.73
 
 // --- Version history ----------------------------------------------------
+// v1.2.73: The icon set follows the program's theme, so icons on buttons are seen in both
 // v1.0.2: The style stands under a layer that scales its sizes with the program
 // v1.0.1: The style is recognised whatever letters Qt gives its name in
 // v1.0.0: Initial release
@@ -38,6 +43,60 @@ namespace {
 
 // Qt's own style, the one that can be coloured on both systems (6.7.7).
 const QLatin1String kTheStyleWeColour("Fusion");
+
+// How the dark version of an icon set is named beside its light one, as the
+// desktops' own sets do it ("breeze" and "breeze-dark").
+const QLatin1String kTheDarkEnding("-dark");
+
+// The icon set the program itself last put in use, and the one the desktop
+// gave before that. A set Qt reports that is not ours is the desktop's: the
+// desktop may change its own while the program runs.
+QString s_theSetWePut;
+QString s_theDesktopsSet;
+
+bool anIconSetIsInstalled(const QString &name)
+{
+    if (name.isEmpty())
+        return false;
+    const QStringList places = QIcon::themeSearchPaths();
+    return std::any_of(places.cbegin(), places.cend(), [&name](const QString &place) {
+        return QFileInfo::exists(place + QLatin1Char('/') + name + QLatin1String("/index.theme"));
+    });
+}
+
+// **The icons follow the program's look, not the desktop's** (6.7.8): a dark
+// desktop's icons are drawn near white, and on the program's light buttons
+// they are all but invisible. The version of the desktop's set that matches
+// the look is used when it is installed; a set without one is left as it is.
+void putTheMatchingIconSetInUse(bool dark)
+{
+    const QString now = QIcon::themeName();
+    if (now != s_theSetWePut)
+        s_theDesktopsSet = now;
+    if (s_theDesktopsSet.isEmpty())
+        return;
+
+    // Sets write the ending in either case ("breeze-dark", "Papirus-Dark").
+    QString lightOne = s_theDesktopsSet;
+    if (lightOne.endsWith(kTheDarkEnding, Qt::CaseInsensitive))
+        lightOne.chop(kTheDarkEnding.size());
+    QString chosen = s_theDesktopsSet;
+    if (!dark) {
+        if (anIconSetIsInstalled(lightOne))
+            chosen = lightOne;
+    } else if (!s_theDesktopsSet.endsWith(kTheDarkEnding, Qt::CaseInsensitive)) {
+        for (const QString &ending : {QString(kTheDarkEnding), QStringLiteral("-Dark")}) {
+            if (anIconSetIsInstalled(lightOne + ending)) {
+                chosen = lightOne + ending;
+                break;
+            }
+        }
+    }
+
+    s_theSetWePut = chosen;
+    if (chosen != now)
+        QIcon::setThemeName(chosen);
+}
 
 // Every colour of the two looks, in one place. They are built from Qt's own
 // so that nothing is garish and nothing disagrees with itself; the picture
@@ -233,5 +292,9 @@ void putTheThemeInUse(QApplication *application, Theme chosen)
             application->setStyle(new ScaledStyle(ours));
     }
 
-    application->setPalette(theLookIsDark(chosen) ? theDarkPalette() : theLightPalette());
+    const bool dark = theLookIsDark(chosen);
+    // The icons first: the change of palette that follows redraws every
+    // window, and they are drawn then with the icons of the new look.
+    putTheMatchingIconSetInUse(dark);
+    application->setPalette(dark ? theDarkPalette() : theLightPalette());
 }

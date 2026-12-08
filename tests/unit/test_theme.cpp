@@ -20,17 +20,75 @@
 #include "program_scale.h"
 
 #include <QApplication>
+#include <QDir>
+#include <QIcon>
+#include <QImage>
 #include <QStyle>
 #include <QStyleHints>
+#include <QTemporaryDir>
 #include <QTest>
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// test_theme.cpp 1.0.1
+// test_theme.cpp 1.2.73
 
 // --- Version history ----------------------------------------------------
+// v1.2.73: The icon set follows the theme
 // v1.0.1: The stored words are pinned, and Follow the system is our palette too
 // v1.0.0: Initial release
+
+namespace {
+
+// **Made-up icon sets in a folder of their own**, so what is tested never
+// depends on the icons a machine happens to have. Each holds one icon,
+// "test-mark", a square of one colour: dark in a light set, light in a dark
+// one, as the desktops draw theirs. **Every test has sets of names of its
+// own**, so none starts from what the one before it put in use.
+class IconSets
+{
+public:
+    explicit IconSets(const QStringList &names)
+        : m_searchedBefore(QIcon::themeSearchPaths())
+        , m_setBefore(QIcon::themeName())
+    {
+        for (const QString &name : names) {
+            const QString place = m_folder.path() + QLatin1Char('/') + name;
+            QDir().mkpath(place + QLatin1String("/16"));
+            QFile index(place + QLatin1String("/index.theme"));
+            if (!index.open(QIODevice::WriteOnly))
+                continue;
+            index.write("[Icon Theme]\nName=" + name.toUtf8()
+                        + "\nDirectories=16\n\n[16]\nSize=16\nType=Fixed\n");
+            QImage mark(16, 16, QImage::Format_ARGB32);
+            mark.fill(colourOf(name));
+            mark.save(place + QLatin1String("/16/test-mark.png"));
+        }
+        QIcon::setThemeSearchPaths({m_folder.path()});
+    }
+
+    ~IconSets()
+    {
+        QIcon::setThemeSearchPaths(m_searchedBefore);
+        QIcon::setThemeName(m_setBefore);
+    }
+
+    static QColor colourOf(const QString &name)
+    {
+        return name.endsWith(QLatin1String("-dark"), Qt::CaseInsensitive) ? QColor(0xfc, 0xfc, 0xfc) : QColor(0x23, 0x26, 0x29);
+    }
+
+private:
+    QTemporaryDir m_folder;
+    QStringList m_searchedBefore;
+    QString m_setBefore;
+};
+
+QColor middleOf(const QIcon &icon)
+{
+    return icon.pixmap(16, 16).toImage().pixelColor(8, 8);
+}
+
+} // namespace
 
 // The two looks the person chooses between, and the style underneath them
 // (6.7).
@@ -50,6 +108,10 @@ private slots:
     void a_theme_asked_of_nothing_does_nothing();
     void putting_a_theme_in_use_twice_keeps_the_one_style_object();
     void the_sizes_of_the_style_scale_with_the_program();
+    void a_dark_desktops_icons_are_the_light_ones_in_the_light_theme();
+    void a_light_desktops_icons_are_the_dark_ones_in_the_dark_theme();
+    void an_icon_set_without_another_version_stays_as_it_is();
+    void an_icon_already_shown_changes_with_the_theme();
 };
 
 void TestTheme::every_name_is_written_and_read_back()
@@ -265,6 +327,66 @@ void TestTheme::the_sizes_of_the_style_scale_with_the_program()
 
     putTheProgramScaleInUse(application, 100);
     QCOMPARE(style->pixelMetric(QStyle::PM_ExclusiveIndicatorWidth), circle);
+}
+
+void TestTheme::a_dark_desktops_icons_are_the_light_ones_in_the_light_theme()
+{
+    auto *application = qobject_cast<QApplication *>(QCoreApplication::instance());
+    QVERIFY(application);
+    const IconSets sets({QStringLiteral("mark"), QStringLiteral("mark-dark")});
+    QIcon::setThemeName(QStringLiteral("mark-dark"));
+
+    putTheThemeInUse(application, Theme::Light);
+    QCOMPARE(QIcon::themeName(), QStringLiteral("mark"));
+    putTheThemeInUse(application, Theme::Dark);
+    QCOMPARE(QIcon::themeName(), QStringLiteral("mark-dark"));
+    putTheThemeInUse(application, Theme::Light);
+    QCOMPARE(QIcon::themeName(), QStringLiteral("mark"));
+}
+
+void TestTheme::a_light_desktops_icons_are_the_dark_ones_in_the_dark_theme()
+{
+    auto *application = qobject_cast<QApplication *>(QCoreApplication::instance());
+    QVERIFY(application);
+    const IconSets sets({QStringLiteral("second"), QStringLiteral("second-Dark")});
+    QIcon::setThemeName(QStringLiteral("second"));
+
+    putTheThemeInUse(application, Theme::Dark);
+    QCOMPARE(QIcon::themeName(), QStringLiteral("second-Dark"));
+    putTheThemeInUse(application, Theme::Light);
+    QCOMPARE(QIcon::themeName(), QStringLiteral("second"));
+}
+
+
+void TestTheme::an_icon_set_without_another_version_stays_as_it_is()
+{
+    auto *application = qobject_cast<QApplication *>(QCoreApplication::instance());
+    QVERIFY(application);
+    const IconSets sets({QStringLiteral("lonely")});
+    QIcon::setThemeName(QStringLiteral("lonely"));
+
+    putTheThemeInUse(application, Theme::Dark);
+    QCOMPARE(QIcon::themeName(), QStringLiteral("lonely"));
+    putTheThemeInUse(application, Theme::Light);
+    QCOMPARE(QIcon::themeName(), QStringLiteral("lonely"));
+}
+
+void TestTheme::an_icon_already_shown_changes_with_the_theme()
+{
+    // The theme changes at once in every window on the screen (6.7.5): the
+    // OK of the settings window, made before the change, is drawn with the
+    // icon of the new look after it.
+    auto *application = qobject_cast<QApplication *>(QCoreApplication::instance());
+    QVERIFY(application);
+    const IconSets sets({QStringLiteral("fourth"), QStringLiteral("fourth-dark")});
+    QIcon::setThemeName(QStringLiteral("fourth-dark"));
+
+    putTheThemeInUse(application, Theme::Dark);
+    const QIcon shown = QIcon::fromTheme(QStringLiteral("test-mark"));
+    QCOMPARE(middleOf(shown), IconSets::colourOf(QStringLiteral("fourth-dark")));
+
+    putTheThemeInUse(application, Theme::Light);
+    QCOMPARE(middleOf(shown), IconSets::colourOf(QStringLiteral("fourth")));
 }
 
 QTEST_MAIN(TestTheme)
