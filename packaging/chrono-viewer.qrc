@@ -12,7 +12,7 @@
 -->
 <RCC>
     <qresource prefix="/">
-        <file alias="chrono-viewer.svg">icons/chrono-viewer.svg</file>
+        <file alias="chrono-viewer.svg">../art/chrono-viewer.svg</file>
         <file alias="LICENSE">../LICENSE</file>
     </qresource>
 </RCC>

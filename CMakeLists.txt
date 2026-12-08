@@ -17,12 +17,14 @@
 
 cmake_minimum_required(VERSION 3.21)
 
-project(chrono-viewer VERSION 1.2.71 LANGUAGES CXX)
+project(chrono-viewer VERSION 1.2.72 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 1.2.71
+# CMakeLists.txt 1.2.72
 
 # --- Version history ----------------------------------------------------
+# v1.2.72: Version 1.2.72, by the owner's word; the application icon is art/chrono-viewer.svg, the Windows icon
+#          made from it at every build
 # v1.2.71: A copy not installed from a package has no Check for update in the About box
 # v1.2.70: The About box of the application requirements 6, with its parts in about_box_parts.cpp
 # v1.2.69: The About box measured by what shows, and only the licence file in it
@@ -328,6 +330,25 @@ chrono_viewer_add_the_languages(chrono-viewer)
 
 # **On Windows the program file carries its own icon** (17.0), which is what
 # Open with, Explorer and the taskbar show.
+# **The application icon is art/chrono-viewer.svg, and only that** (the
+# owner's rule: the builders use art/<project>.svg). The Windows icon is made
+# from it at every build, so packaging/chrono-viewer.rc and the setup find
+# packaging/icons/chrono-viewer.ico, which is never kept in git.
+find_package(Qt6 6.8 REQUIRED COMPONENTS Svg)
+add_executable(chrono-viewer-icon-maker src/tools/icon_maker.cpp)
+target_link_libraries(chrono-viewer-icon-maker PRIVATE Qt6::Gui Qt6::Svg)
+if(WIN32)
+    set(THE_WINDOWS_ICON ${CMAKE_SOURCE_DIR}/packaging/icons/chrono-viewer.ico)
+    string(REPLACE ";" "$<SEMICOLON>" THE_PATH "$ENV{PATH}")
+    add_custom_command(OUTPUT ${THE_WINDOWS_ICON}
+        COMMAND ${CMAKE_COMMAND} -E env "PATH=$<TARGET_FILE_DIR:Qt6::Core>$<SEMICOLON>${THE_PATH}"
+                $<TARGET_FILE:chrono-viewer-icon-maker> ${CMAKE_SOURCE_DIR}/art/chrono-viewer.svg ${THE_WINDOWS_ICON}
+        DEPENDS chrono-viewer-icon-maker ${CMAKE_SOURCE_DIR}/art/chrono-viewer.svg
+        VERBATIM)
+    add_custom_target(the-windows-icon DEPENDS ${THE_WINDOWS_ICON})
+    add_dependencies(chrono-viewer the-windows-icon)
+endif()
+
 if(WIN32)
     target_sources(chrono-viewer PRIVATE packaging/chrono-viewer.rc)
 endif()

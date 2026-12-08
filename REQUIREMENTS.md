@@ -2393,9 +2393,12 @@ such a copy does not have (16.5.3).
 
 ## 17. Installing
 
-17.0 **The icon is in the project**, in `packaging/icons/`: the owner's own, the blue square of the chrono family,
-as `chrono-viewer.svg` for Linux, `chrono-viewer.ico` for Windows, and a background version beside them — those three
-and no more, since Linux and Windows are what this program is for (3.6). It is the
+17.0 **The application icon is `art/chrono-viewer.svg`, and every builder takes it from there and from nowhere
+else** (the owner's rule of 8 December 2026: the icon is the SVG in `art/` named after the project). The Windows
+`chrono-viewer.ico` is made from it at every build (`src/tools/icon_maker.cpp`, sizes 16 to 256) and never kept in
+git. Every other file in `art/` is the owner's tryout and never goes into git. The background version stays in
+`packaging/icons/`. It is the owner's own, the blue square of the chrono family; Linux and Windows are what this
+program is for (3.6). It is the
 icon of the program this project replaces, which is his drawing and not anybody else's, carried over on 15 November
 2026 with only its name changed. It goes into the installer, the desktop entry, the AppStream file, the packages,
 the window and the About box. **Nothing in this document waits on the owner any more.**

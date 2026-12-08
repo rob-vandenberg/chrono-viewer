@@ -2,6 +2,10 @@
 
 ## Now
 
+**Version 1.2.72**: the application icon is `art/chrono-viewer.svg`, which every builder reads; the Windows icon is
+made from it at every build; every other file in `art/` is the owner's tryout and never goes into git. The licence
+file has its hard breaks inside sentences taken out. `REQUIREMENTS.md` 17.0.
+
 **Version 1.2.71**: a copy not installed from a package has no Check for update in the About box; as the box opens it
 says that it cannot update itself, starting at the left margin where the button would stand, in a room 526 pixels
 wide. Every answer of the check stands centred on the row of buttons and never makes it taller, so the licence field

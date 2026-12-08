@@ -6,9 +6,10 @@
 # Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
 #
 # --- Version ------------------------------------------------------------
-# build_in_container.sh 1.0.1
+# build_in_container.sh 1.2.72
 #
 # --- Version history ----------------------------------------------------
+# v1.2.72: The application icon, art/chrono-viewer.svg, goes into the container; drafts in art/ never do
 # v1.0.1: The licences folder of 16.4, and no program folder without it
 # v1.0.0: Initial release
 #
@@ -35,7 +36,7 @@ stop() {
 # Only what a build needs is copied in, never the whole folder: it holds files that are for nobody else (17.1.1.3).
 rm -rf /work
 mkdir -p /work
-tar -C /src -cf - CMakeLists.txt LICENSE src packaging translations third-party | tar -C /work -xf -
+tar -C /src -cf - CMakeLists.txt LICENSE art/chrono-viewer.svg src packaging translations third-party | tar -C /work -xf -
 
 cmake -S /work -B /work/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF \
     -DCMAKE_PREFIX_PATH="$QT" -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_INSTALL_PREFIX="$OUT" >/dev/null
@@ -151,7 +152,7 @@ licence libwebp /usr/share/doc/libwebp7/copyright
 find "$LICENCES" -type f -exec chmod 0644 {} +
 
 # The program can read every format it shipped (4.1.0): the sample pictures are opened here as a first check.
-QT_QPA_PLATFORM=offscreen "$OUT/chrono-viewer" --which-can-be-read /work/src/../packaging/icons/chrono-viewer.svg \
+QT_QPA_PLATFORM=offscreen "$OUT/chrono-viewer" --which-can-be-read /work/art/chrono-viewer.svg \
     | grep -q '^yes' || stop "the built program could not read its own icon."
 
 echo "Program folder ready: $(du -sh "$OUT" | cut -f1), $(find "$OUT/plugins/imageformats" -name '*.so' | wc -l) picture readers."

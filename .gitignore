@@ -42,3 +42,5 @@ build.sh
 release.sh
 build.bat
 release.bat
+packaging/icons/chrono-viewer.ico
+packaging/icons/chrono-viewer.svg

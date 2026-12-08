@@ -4,9 +4,10 @@
 # Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
 #
 # --- Version ------------------------------------------------------------
-# nfpm.yaml 1.0.0
+# nfpm.yaml 1.2.72
 #
 # --- Version history ----------------------------------------------------
+# v1.2.72: The application icon from art/chrono-viewer.svg
 # v1.0.0: Initial release
 #
 # The .deb and the .rpm of Chrono Viewer, made by build-release.sh from the program folder the builder image made
@@ -43,7 +44,7 @@ contents:
     dst: /usr/share/applications/chrono-viewer.desktop
   - src: packaging/chrono-viewer.metainfo.xml
     dst: /usr/share/metainfo/io.github.rob_vandenberg.chrono_viewer.metainfo.xml
-  - src: packaging/icons/chrono-viewer.svg
+  - src: art/chrono-viewer.svg
     dst: /usr/share/icons/hicolor/scalable/apps/chrono-viewer.svg
   - src: LICENSE
     dst: /usr/share/doc/chrono-viewer/LICENSE
