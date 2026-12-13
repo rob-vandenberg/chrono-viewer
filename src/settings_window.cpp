@@ -68,9 +68,10 @@
 #include <QtConcurrent>
 
 // --- Version ------------------------------------------------------------
-// settings_window.cpp 2.0.74
+// settings_window.cpp 2.0.75
 
 // --- Version history ----------------------------------------------------
+// v2.0.75: Discard alone on the left of Unsaved changes; Apply lights only when a setting differs from what was saved
 // v2.0.74: The window of application-requirements.md, after Chrono IP Scanner 1.5.152's: General's five groups,
 //          the Pictures page, every page in framed groups, every change at once, OK, Apply, Cancel with its
 //          warning, Restore Defaults that asks, 760 wide and as high as General, sizes kept at 100%
@@ -310,6 +311,8 @@ SettingsWindow::SettingsWindow(Settings &settings,
     }
 
     m_filling = false;
+    m_whatTheUnchangedPagesWrite = m_saved;
+    learnWhatTheUnchangedPagesWrite();
     showApply();
 
     // **The first size: 760 wide at 100% and as high as General needs**
@@ -489,9 +492,29 @@ void SettingsWindow::writeEverything()
     m_settings.setTheKeysTheyHaveSet(m_shortcuts->theKeysNow());
 }
 
+void SettingsWindow::learnWhatTheUnchangedPagesWrite()
+{
+    // What the pages write while nothing has changed is listed, never
+    // written: opening Settings leaves the file as it was. Only what was not
+    // known yet is learnt, so a change already made is never taken for the
+    // unchanged value; the Videos page writes its player only once the
+    // players have been found (takeWhatWasFound).
+    m_settings.startListing();
+    writeEverything();
+    const QHash<QString, QVariant> listed = m_settings.whatWasListed(m_saved);
+    for (auto one = listed.constBegin(); one != listed.constEnd(); ++one) {
+        if (!m_whatTheUnchangedPagesWrite.contains(one.key()))
+            m_whatTheUnchangedPagesWrite.insert(one.key(), one.value());
+    }
+}
+
 bool SettingsWindow::hasUnsavedChanges() const
 {
-    return m_settings.everySetting() != m_saved;
+    // **A setting that differs from what was saved**, and nothing else: a
+    // setting never stored, now written at the value the page showed, is
+    // the same setting (5.3 rule 2).
+    const QHash<QString, QVariant> now = m_settings.everySetting();
+    return now != m_saved && now != m_whatTheUnchangedPagesWrite;
 }
 
 void SettingsWindow::showApply()
@@ -509,6 +532,7 @@ void SettingsWindow::apply()
 {
     writeEverything();
     m_saved = m_settings.everySetting();
+    m_whatTheUnchangedPagesWrite = m_saved;
     // What Cancel comes back to is the look shown, as when the window opened.
     if (Appearance *appearance = Appearance::inUse()) {
         m_themeSaved = appearance->theme();
@@ -554,7 +578,8 @@ void SettingsWindow::cancel()
     CMessageBox ask(CMessageBox::Warning, tr("Unsaved changes"), tr("Save the changes you made in Settings?"),
                     CMessageBox::Save | CMessageBox::Cancel, this);
     ask.setObjectName(QStringLiteral("the_unsaved_changes"));
-    QPushButton *discard = ask.addButton(tr("Discard"), CMessageBox::DestructiveRole);
+    // The reset role is the one Qt places on the left on every platform.
+    QPushButton *discard = ask.addButton(tr("Discard"), CMessageBox::ResetRole);
     ask.setDefaultButton(CMessageBox::Cancel);
     ask.setEscapeButton(CMessageBox::Cancel);
     ask.exec();
@@ -1196,6 +1221,8 @@ void SettingsWindow::takeWhatWasFound(const TheVideosHere &found)
     m_filling = true;
     buildThePlayers();
     m_filling = wasFilling;
+    if (!m_filling)
+        learnWhatTheUnchangedPagesWrite();
     for (QPushButton *each : findChildren<QPushButton *>()) {
         each->setAutoDefault(false);
         each->setDefault(false);

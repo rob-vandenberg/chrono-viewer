@@ -35,9 +35,10 @@
 #include <QVector>
 
 // --- Version ------------------------------------------------------------
-// settings_window.h 2.0.74
+// settings_window.h 2.0.75
 
 // --- Version history ----------------------------------------------------
+// v2.0.75: Apply lights only when a setting differs from what was saved; m_whatTheUnchangedPagesWrite
 // v2.0.74: The window of application-requirements.md: General's five groups, the Pictures page, every page in
 //          framed groups, every change at once, OK, Apply, Cancel with its warning, Restore Defaults that asks
 // v1.0.12: Half a line of space around the UI scaling slider
@@ -207,6 +208,7 @@ private:
     // Every field of a page, so that a change of any of them is seen.
     void watch(QWidget *page);
     void writeEverything();
+    void learnWhatTheUnchangedPagesWrite();
     void showApply();
     void putTheDefaultsBack(Page which);
 
@@ -270,6 +272,10 @@ private:
 
     // Every setting as it was saved last: what Cancel puts back (5.3).
     QHash<QString, QVariant> m_saved;
+    // The same, with every setting the pages show spelled out as they write
+    // it while nothing has changed: a setting never stored, written at the
+    // value the page shows, is no change (5.3 rule 2).
+    QHash<QString, QVariant> m_whatTheUnchangedPagesWrite;
     chrono_viewer::Theme m_themeSaved = chrono_viewer::Theme::System;
     int m_scaleSaved = 100;
     QString m_languageSaved;

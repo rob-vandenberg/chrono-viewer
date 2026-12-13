@@ -2,6 +2,12 @@
 
 ## Now
 
+**Version 2.0.75**: in Settings, the **Unsaved changes** question has Discard alone on the left and Save and Cancel
+on the right, as the application requirements say. **Apply lights only when a setting really differs** from what was
+saved: a click that changes nothing, such as one on the slider's handle that does not move it, leaves it greyed, and
+a value changed and set back greys it again. A setting never stored, written at the value its page shows, no longer
+counts as a change. `REQUIREMENTS.md` 13.1.3 and 13.3.
+
 **Version 2.0.74** (`decisions/D-038.md`): **the owner's application requirements win** (`REQUIREMENTS.md` 0.7).
 The scaling and theme code is copied whole from Chrono IP Scanner: UI scaling from 50% to 200% with Noto Sans 10
 points as 100%, the theme's 51 named colours with `--dark` and `--light`, the program's own icon sets on buttons and

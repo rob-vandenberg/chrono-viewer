@@ -59,9 +59,10 @@
 #include <QScrollBar>
 
 // --- Version ------------------------------------------------------------
-// test_settings_window.cpp 2.0.74
+// test_settings_window.cpp 2.0.75
 
 // --- Version history ----------------------------------------------------
+// v2.0.75: Discard alone on the left; a click that changes nothing, and a change set back, leave Apply greyed
 // v2.0.74: Every change at once, Apply, Unsaved changes, Enter, Pictures, 760 wide, all 31 scales
 // v1.0.20: Escape is fixed and backs out; Full screen toggle, Slideshow start/pause and Slideshow stop
 // v1.0.19: Several keys of one action stand one under the other
@@ -346,6 +347,46 @@ private slots:
         QVERIFY(settings.loopImages());
     }
 
+    void a_click_that_changes_nothing_leaves_apply_greyed()
+    {
+        // 5.3 rule 2: Apply lights only when a setting differs from what was
+        // saved. The settings come from the file, as they do at a start.
+        {
+            Settings before;
+            before.setLoopImages(false);
+            QVERIFY(before.writeOutNow());
+        }
+        Settings settings;
+        SettingsWindow window(settings, someWords());
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        QPushButton *apply = theOne<QDialogButtonBox>(&window, "the_buttons")->button(QDialogButtonBox::Apply);
+
+        // A click on the slider's handle that does not move it.
+        auto *scale = theOne<QSlider>(&window, "the_scale");
+        QStyleOptionSlider option;
+        option.initFrom(scale);
+        option.orientation = scale->orientation();
+        option.minimum = scale->minimum();
+        option.maximum = scale->maximum();
+        option.sliderPosition = scale->sliderPosition();
+        option.sliderValue = scale->value();
+        option.tickPosition = scale->tickPosition();
+        const QPoint handle = scale->style()->subControlRect(QStyle::CC_Slider, &option, QStyle::SC_SliderHandle, scale).center();
+        const int before = scale->value();
+        QTest::mouseClick(scale, Qt::LeftButton, Qt::NoModifier, handle);
+        QCOMPARE(scale->value(), before);
+        QVERIFY(!apply->isEnabled());
+
+        // A value changed and changed back.
+        auto *loop = theOne<QCheckBox>(&window, "loop_images");
+        loop->setChecked(!loop->isChecked());
+        QVERIFY(apply->isEnabled());
+        loop->setChecked(!loop->isChecked());
+        QVERIFY(!apply->isEnabled());
+        window.reject();
+    }
+
     void enter_never_presses_ok()
     {
         // 5.3 rule 5: Enter on a field does nothing to the window.
@@ -374,21 +415,39 @@ private slots:
         QVERIFY(settings.loopImages());
 
         QStringList offered;
-        QTimer::singleShot(0, &window, [&offered] {
+        bool discardStandsAloneOnTheLeft = false;
+        QTimer::singleShot(0, &window, [&offered, &discardStandsAloneOnTheLeft] {
             auto *ask = qobject_cast<QDialog *>(QApplication::activeModalWidget());
             QVERIFY(ask != nullptr);
             QPushButton *discard = nullptr;
+            QList<QPushButton *> theOthers;
             for (QPushButton *button : ask->findChildren<QPushButton *>()) {
                 offered << button->text();
                 if (button->text() == QStringLiteral("Discard"))
                     discard = button;
+                else
+                    theOthers << button;
             }
             QVERIFY(discard != nullptr);
+            // 5.3 rule 7.iv: Discard on the left, Save and Cancel on the
+            // right, with room between them.
+            const int discardEnds = discard->mapTo(ask, QPoint(discard->width(), 0)).x();
+            QVERIFY(theOthers.size() == 2);
+            const int firstEnds = qMin(theOthers[0]->mapTo(ask, QPoint(theOthers[0]->width(), 0)).x(),
+                                       theOthers[1]->mapTo(ask, QPoint(theOthers[1]->width(), 0)).x());
+            const int othersStart = qMin(theOthers[0]->mapTo(ask, QPoint(0, 0)).x(),
+                                         theOthers[1]->mapTo(ask, QPoint(0, 0)).x());
+            const int secondStarts = qMax(theOthers[0]->mapTo(ask, QPoint(0, 0)).x(),
+                                          theOthers[1]->mapTo(ask, QPoint(0, 0)).x());
+            // Left of both, and further from them than they are from each other.
+            discardStandsAloneOnTheLeft = discardEnds < othersStart
+                                          && othersStart - discardEnds > secondStarts - firstEnds;
             discard->click();
         });
         window.cancel();
         offered.sort();
         QCOMPARE(offered, QStringList({QStringLiteral("Cancel"), QStringLiteral("Discard"), QStringLiteral("Save")}));
+        QVERIFY(discardStandsAloneOnTheLeft);
         QVERIFY(!window.isVisible());
         QVERIFY(!settings.loopImages());
     }

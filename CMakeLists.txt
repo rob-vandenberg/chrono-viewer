@@ -17,12 +17,13 @@
 
 cmake_minimum_required(VERSION 3.21)
 
-project(chrono-viewer VERSION 2.0.74 LANGUAGES CXX)
+project(chrono-viewer VERSION 2.0.75 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 2.0.74
+# CMakeLists.txt 2.0.75
 
 # --- Version history ----------------------------------------------------
+# v2.0.75: Version 2.0.75: Discard alone on the left of Unsaved changes, Apply only on a real difference
 # v2.0.74: Version 2.0.74: the shared look of Chrono IP Scanner, its sources, the fonts and icon sets, the translations under /i18n, update_translations
 # v1.2.73: Version 1.2.73; the icon set follows the program's theme
 # v1.2.72: Version 1.2.72, by the owner's word; the application icon is art/chrono-viewer.svg, the Windows icon

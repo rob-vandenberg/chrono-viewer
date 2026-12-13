@@ -38,9 +38,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// settings.h 2.0.74
+// settings.h 2.0.75
 
 // --- Version history ----------------------------------------------------
+// v2.0.75: startListing and whatWasListed: what the setters would write, without writing it
 // v2.0.74: appearance/ keys, the theme of the shared code, everySetting, putTheseBack, deleteTheFile, languageIsKept
 // v1.2.68: The skipped version of the update; the first start and the newest version told about are gone
 // v1.0.17: Escape is fixed and backs out; Full screen toggle, Slideshow start/pause and Slideshow stop
@@ -127,6 +128,16 @@ public:
     // Recent list itself — is left out, so Cancel never touches it.
     QHash<QString, QVariant> everySetting() const;
     void putTheseBack(const QHash<QString, QVariant> &settings);
+
+    // **What the setters would write, without writing it**: from
+    // startListing on, every setter lists what it writes and erases instead
+    // of touching the file; whatWasListed ends that and gives the settings
+    // given to it with that listing applied. The Settings window learns
+    // from it what its pages write while nothing has changed, so that Apply
+    // lights only when a setting really differs (application-requirements.md
+    // 5.3 rule 2).
+    void startListing();
+    QHash<QString, QVariant> whatWasListed(QHash<QString, QVariant> settings);
 
     WindowState windowState() const;
     void setWindowState(const WindowState &state);
@@ -357,6 +368,11 @@ private:
     // a run, and every key this run writes is read back all the same.
     bool m_readsTheFile = true;
     QSet<QString> m_writtenThisRun;
+    // While listing (startListing): what would be written, and what erased.
+    bool m_listing = false;
+    QHash<QString, QVariant> m_listedWrites;
+    QStringList m_listedErasures;
+    QString theWholeKey(const QString &key) const;
     void moveTheAppearanceOfBefore();
     bool mayRead(const QString &key) const;
     void write(const QString &key, const QVariant &value);

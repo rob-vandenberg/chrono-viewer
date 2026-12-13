@@ -30,9 +30,10 @@
 #include <QTemporaryFile>
 
 // --- Version ------------------------------------------------------------
-// settings.cpp 2.0.74
+// settings.cpp 2.0.75
 
 // --- Version history ----------------------------------------------------
+// v2.0.75: startListing and whatWasListed: what the setters would write, without writing it
 // v2.0.74: appearance/theme, scale and language, moved once; everySetting and putTheseBack; deleteTheFile; Recent cut when written
 // v1.2.68: The skipped version of the update; the first start and the newest version told about are gone
 // v1.0.21: Escape is fixed and backs out; Full screen toggle, Slideshow start/pause and Slideshow stop
@@ -234,14 +235,35 @@ bool Settings::mayRead(const QString &key) const
 
 void Settings::write(const QString &key, const QVariant &value)
 {
+    if (m_listing) {
+        m_listedWrites.insert(theWholeKey(key), value);
+        return;
+    }
     m_settings->setValue(key, value);
     m_writtenThisRun.insert(key);
 }
 
 void Settings::erase(const QString &key)
 {
+    if (m_listing) {
+        // An erasure takes away what was listed before it under that key.
+        const QString whole = theWholeKey(key);
+        const QString below = whole + QLatin1Char('/');
+        m_listedWrites.removeIf([&](const QHash<QString, QVariant>::iterator one) {
+            return one.key() == whole || one.key().startsWith(below);
+        });
+        m_listedErasures.append(whole);
+        return;
+    }
     m_settings->remove(key);
     m_writtenThisRun.insert(key);
+}
+
+QString Settings::theWholeKey(const QString &key) const
+{
+    // A setter that writes inside a group gives the key below it.
+    const QString group = m_settings->group();
+    return group.isEmpty() ? key : group + QLatin1Char('/') + key;
 }
 
 Settings::~Settings() = default;
@@ -368,6 +390,31 @@ void Settings::putTheseBack(const QHash<QString, QVariant> &settings)
             write(one.key(), one.value());
     }
     m_settings->sync();
+}
+
+void Settings::startListing()
+{
+    m_listing = true;
+    m_listedWrites.clear();
+    m_listedErasures.clear();
+}
+
+QHash<QString, QVariant> Settings::whatWasListed(QHash<QString, QVariant> settings)
+{
+    m_listing = false;
+    for (const QString &erased : std::as_const(m_listedErasures)) {
+        const QString below = erased + QLatin1Char('/');
+        settings.removeIf([&](const QHash<QString, QVariant>::iterator one) {
+            return one.key() == erased || one.key().startsWith(below);
+        });
+    }
+    for (auto one = m_listedWrites.constBegin(); one != m_listedWrites.constEnd(); ++one) {
+        if (isASetting(one.key()))
+            settings.insert(one.key(), one.value());
+    }
+    m_listedWrites.clear();
+    m_listedErasures.clear();
+    return settings;
 }
 
 WindowState Settings::windowState() const

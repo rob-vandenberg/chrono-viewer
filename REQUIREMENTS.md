@@ -1891,8 +1891,10 @@ with the spacing of the application requirements; nothing of another page shows;
 
 13.1.3 **Restore Defaults** sits at the bottom left, under the page; **OK, Apply and Cancel** at the bottom right.
 Every change takes effect at once (13.7.2). OK saves and closes; Apply saves and stays, and is greyed until something
-changes; Cancel, Esc and the close button undo every unsaved change, and when there is one they first ask **Unsaved
-changes** with Discard, Save and Cancel. **Enter never presses OK.** Restore Defaults is 13.7;
+changes, and greyed again when every change is set back: only a setting that really differs from what was saved
+lights it, never a click that changes nothing; Cancel, Esc and the close button undo every unsaved change, and when
+there is one they first ask **Unsaved changes** with **Discard alone on the left, Save and Cancel on the right**.
+**Enter never presses OK.** Restore Defaults is 13.7;
 
 13.1.4 the window is in the theme the person chose, like every other window of the program (6.7), and changes with
 it the moment they change it on the General page. **It first opens 760 pixels wide for its content at 100%, and as
@@ -1935,7 +1937,7 @@ environment the program is started in. Nothing else uses it, and a person never 
 | **Theme** | Light, Dark, or Follow the system (6.7) | Follow the system |
 | **UI scaling** | A slider from 50% to 200% (6.9), applied when it is let go; the arrow keys apply each step at once | 100% |
 | **Check for updates** | Daily, Weekly, Monthly, Quarterly or Never, 30% wider than its longest choice, with **Check Now** to its right and its answer beside it (16.8) | Daily |
-| **Factory reset** | The application requirements' own words, and **Reset**, which asks first and then deletes the settings file and the thumbnail cache and starts the program again, as the application requirements say (12.2) | — |
+| **Factory reset** | The application requirements' own words, and **Delete All Settings**, which asks first, with **Reset** in its question, and then deletes the settings file and the thumbnail cache and starts the program again, as the application requirements say (12.2) | — |
 
 13.3.1 **Page: Pictures**, the program's own settings that stood on General before 2.0.74, under their old keys:
 
