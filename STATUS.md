@@ -2,6 +2,11 @@
 
 ## Now
 
+**Version 2.0.78**: a check for updates never counts as a pending change in Settings: an answered Check Now no longer
+makes Cancel ask Unsaved changes, and Discard no longer puts the time of the last check back. **Page Up and Page
+Down** open the previous and the next page of Settings, wherever the focus is, except in a number box or a dropdown.
+`REQUIREMENTS.md` 13.1.6 and 13.1.7.
+
 **Version 2.0.77**: Qt is given `-nograb` at every start on Linux, so no open dropdown or menu takes the keyboard
 and mouse of the whole desktop; the program reads its own arguments without it, so it is never taken for a picture.
 An unused function of the Slideshow page is gone, and the build has no warnings.

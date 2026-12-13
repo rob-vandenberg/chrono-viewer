@@ -35,9 +35,10 @@
 #include <QVector>
 
 // --- Version ------------------------------------------------------------
-// settings_window.h 2.0.76
+// settings_window.h 2.0.78
 
 // --- Version history ----------------------------------------------------
+// v2.0.78: goesToAnotherPage: Page Up and Page Down
 // v2.0.76: addThePage takes a page that scrolls itself; the Check Now answer belongs to one opening
 // v2.0.75: Apply lights only when a setting differs from what was saved; m_whatTheUnchangedPagesWrite
 // v2.0.74: The window of application-requirements.md: General's five groups, the Pictures page, every page in
@@ -213,6 +214,7 @@ private:
     void watch(QWidget *page);
     void writeEverything();
     void learnWhatTheUnchangedPagesWrite();
+    bool goesToAnotherPage(QObject *watched, const QKeyEvent *key);
     void showApply();
     void putTheDefaultsBack(Page which);
 

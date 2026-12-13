@@ -60,9 +60,10 @@
 #include <QScrollBar>
 
 // --- Version ------------------------------------------------------------
-// test_settings_window.cpp 2.0.76
+// test_settings_window.cpp 2.0.78
 
 // --- Version history ----------------------------------------------------
+// v2.0.78: A check for updates is no pending change; Page Up and Page Down go between the pages
 // v2.0.76: The keys scroll inside one whole frame; a new window shows no earlier Check Now answer
 // v2.0.75: Discard alone on the left; a click that changes nothing, and a change set back, leave Apply greyed
 // v2.0.74: Every change at once, Apply, Unsaved changes, Enter, Pictures, 760 wide, all 31 scales
@@ -442,6 +443,71 @@ private slots:
         }
         SettingsWindow again(settings, someWords(), nullptr, &updater);
         QVERIFY(theOne<QLabel>(&again, "what_check_now_said")->text().isEmpty());
+    }
+
+    void a_check_for_updates_is_never_a_pending_change()
+    {
+        // 5.3 rules 2 and 7: an answered check lights no Apply, and Cancel
+        // closes without asking and leaves the check's time as it is.
+        Settings settings;
+        Updater updater(settings);
+        updater.setInstallKindForTests(InstallKind::Deb);
+        SettingsWindow window(settings, someWords(), nullptr, &updater);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        updater.answerForTests("[]", true);
+        QVERIFY(settings.whenTheLastCheckWasAnswered().isValid());
+        QVERIFY(!window.hasUnsavedChanges());
+        QVERIFY(!theOne<QDialogButtonBox>(&window, "the_buttons")->button(QDialogButtonBox::Apply)->isEnabled());
+
+        bool asked = false;
+        QTimer::singleShot(0, &window, [&asked] {
+            if (QWidget *ask = QApplication::activeModalWidget(); ask != nullptr && ask->objectName() == QStringLiteral("the_unsaved_changes")) {
+                asked = true;
+                qobject_cast<QDialog *>(ask)->reject();
+            }
+        });
+        window.cancel();
+        QVERIFY(!asked);
+        QVERIFY(!window.isVisible());
+        QVERIFY(settings.whenTheLastCheckWasAnswered().isValid());
+    }
+
+    void page_up_and_page_down_go_to_the_previous_and_the_next_page()
+    {
+        // 13.1.6: wherever the focus is, except in a number box or a
+        // dropdown; nothing at either end.
+        Settings settings;
+        SettingsWindow window(settings, someWords());
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        QCOMPARE(window.thePageShown(), SettingsWindow::General);
+
+        auto *light = theOne<QRadioButton>(&window, "the_light_theme");
+        QTest::keyClick(light, Qt::Key_PageUp);
+        QCOMPARE(window.thePageShown(), SettingsWindow::General);
+        QTest::keyClick(light, Qt::Key_PageDown);
+        QCOMPARE(window.thePageShown(), SettingsWindow::Pictures);
+
+        // A number box keeps the keys.
+        auto *recent = theOne<QSpinBox>(&window, "how_many_recent");
+        QTest::keyClick(recent, Qt::Key_PageDown);
+        QCOMPARE(window.thePageShown(), SettingsWindow::Pictures);
+        QTest::keyClick(recent, Qt::Key_PageUp);
+        QCOMPARE(window.thePageShown(), SettingsWindow::Pictures);
+
+        // From the sidebar, on to the last page and no further.
+        auto *sidebar = window.findChild<QListWidget *>();
+        QVERIFY(sidebar != nullptr);
+        for (int press = 0; press < 20; ++press)
+            QTest::keyClick(sidebar, Qt::Key_PageDown);
+        QCOMPARE(sidebar->currentRow(), sidebar->count() - 1);
+
+        // A dropdown keeps the keys too.
+        window.showThisPage(SettingsWindow::General);
+        QTest::keyClick(theOne<QComboBox>(&window, "how_often_to_check"), Qt::Key_PageDown);
+        QCOMPARE(window.thePageShown(), SettingsWindow::General);
+        window.reject();
     }
 
     void enter_never_presses_ok()

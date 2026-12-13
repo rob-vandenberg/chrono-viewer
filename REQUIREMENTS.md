@@ -1919,6 +1919,15 @@ language keeps the window's size**, and makes it only wider where the words no l
 within a page** — the order, the grouping, the wording beside each — is the builder's to lay out sensibly, in that
 shape.
 
+13.1.6 **Page Up and Page Down open the previous and the next page** of the list on the left, wherever the focus is
+in the window (the owner, 13 December 2026, as in Chrono IP Scanner). A number box and a dropdown keep these keys
+for their own use, and so do a dropdown's open list and the box that catches a new key. At the first and the last
+page nothing happens.
+
+13.1.7 **A check for updates never counts as a pending change**: the time the last check was answered and the version
+the person chose to skip are the check's own records, not settings. They never light Apply, never make Cancel ask
+Unsaved changes, and Discard never puts them back.
+
 13.2 Everything is kept in **a file**, under the organisation `Chrono` and the program `Chrono Viewer`: on Linux
 `~/.config/Chrono/Chrono Viewer.ini`, and on Windows `%APPDATA%\Chrono\Chrono Viewer.ini`. **Never the registry**,
 which is where Windows would otherwise put them: settings nobody can see, copy, carry to the other machine or

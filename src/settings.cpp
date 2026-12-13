@@ -30,9 +30,10 @@
 #include <QTemporaryFile>
 
 // --- Version ------------------------------------------------------------
-// settings.cpp 2.0.75
+// settings.cpp 2.0.78
 
 // --- Version history ----------------------------------------------------
+// v2.0.78: The update check's own records are no settings: a check never counts as a pending change
 // v2.0.75: startListing and whatWasListed: what the setters would write, without writing it
 // v2.0.74: appearance/theme, scale and language, moved once; everySetting and putTheseBack; deleteTheFile; Recent cut when written
 // v1.2.68: The skipped version of the update; the first start and the newest version told about are gone
@@ -363,6 +364,12 @@ bool isASetting(const QString &key)
         if (key.startsWith(QLatin1String(notOne)))
             return false;
     }
+    // **A check for updates never counts as a pending change**: when the
+    // last check was answered, and the version the person chose to skip in
+    // the update window, are the check's own records. They never light
+    // Apply, never make Cancel ask, and Discard never puts them back.
+    if (key == QLatin1String(kLastAnsweredCheck) || key == QLatin1String(kSkippedVersion))
+        return false;
     return true;
 }
 

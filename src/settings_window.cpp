@@ -68,9 +68,10 @@
 #include <QtConcurrent>
 
 // --- Version ------------------------------------------------------------
-// settings_window.cpp 2.0.76
+// settings_window.cpp 2.0.78
 
 // --- Version history ----------------------------------------------------
+// v2.0.78: Page Up and Page Down open the previous and the next page
 // v2.0.76: Keyboard shortcuts scroll inside one whole frame; the Check Now answer belongs to one opening
 // v2.0.75: Discard alone on the left of Unsaved changes; Apply lights only when a setting differs from what was saved
 // v2.0.74: The window of application-requirements.md, after Chrono IP Scanner 1.5.152's: General's five groups,
@@ -335,6 +336,8 @@ SettingsWindow::SettingsWindow(Settings &settings,
     whenScaled(this, [this] { QMetaObject::invokeMethod(this, &SettingsWindow::keepTheLeastHeight, Qt::QueuedConnection); });
     setScaledWindowSize(this, QSizeF(size() * 100.0 / programScale()).toSize());
     m_general->installEventFilter(this);
+    // Page Up and Page Down are seen wherever the focus is in this window.
+    qApp->installEventFilter(this);
 }
 
 SettingsWindow::~SettingsWindow()
@@ -392,7 +395,31 @@ bool SettingsWindow::eventFilter(QObject *watched, QEvent *event)
     // height of the window follows it.
     if (watched == m_general && event->type() == QEvent::LayoutRequest)
         QMetaObject::invokeMethod(this, &SettingsWindow::keepTheLeastHeight, Qt::QueuedConnection);
+    if (event->type() == QEvent::KeyPress && goesToAnotherPage(watched, static_cast<QKeyEvent *>(event)))
+        return true;
     return QDialog::eventFilter(watched, event);
+}
+
+bool SettingsWindow::goesToAnotherPage(QObject *watched, const QKeyEvent *key)
+{
+    // **Page Up and Page Down open the previous and the next page** of the
+    // sidebar, wherever the focus is in this window (13.1.6). A number box
+    // and a dropdown keep them for their own use; a dropdown's open list and
+    // the box that catches a new key are windows of their own and keep them
+    // too. At the first and the last page nothing happens.
+    if ((key->key() != Qt::Key_PageUp && key->key() != Qt::Key_PageDown) || key->modifiers() != Qt::NoModifier)
+        return false;
+    auto *widget = qobject_cast<QWidget *>(watched);
+    if (widget == nullptr || widget->window() != this)
+        return false;
+    for (QWidget *inside = widget; inside != nullptr && inside != this; inside = inside->parentWidget()) {
+        if (qobject_cast<QAbstractSpinBox *>(inside) != nullptr || qobject_cast<QComboBox *>(inside) != nullptr)
+            return false;
+    }
+    const int row = m_pages->currentRow() + (key->key() == Qt::Key_PageDown ? 1 : -1);
+    if (row >= 0 && row < m_pages->count())
+        m_pages->setCurrentRow(row);
+    return true;
 }
 
 void SettingsWindow::changeEvent(QEvent *event)
