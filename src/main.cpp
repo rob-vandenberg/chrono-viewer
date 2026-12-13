@@ -21,6 +21,7 @@
 #include "main_window.h"
 #include "program_restart.h"
 #include "program_scale.h"
+#include "qt_arguments.h"
 #include "settings.h"
 #include "theme.h"
 #include "toolbar_icon.h"
@@ -43,9 +44,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// main.cpp 2.0.74
+// main.cpp 2.0.77
 
 // --- Version history ----------------------------------------------------
+// v2.0.77: Qt is given -nograb (C++ rule L-9), and the program reads its own arguments without it
 // v2.0.74: Noto Sans 10pt, CMessageBox's scale and icons, --dark and --light, the Appearance, and the one restart at the end
 // v1.0.11: The language is switched through the one place that can switch it at any time
 // v1.0.10: The language chosen is taken from inside the program, with Qt's own words in it
@@ -62,7 +64,9 @@
 
 int main(int argc, char *argv[])
 {
-    QApplication application(argc, argv);
+    // **No dropdown or menu ever takes the keyboard** (C++ rule L-9).
+    QtArguments forQt(argc, argv);
+    QApplication application(forQt.count(), forQt.values());
 
     // Where the settings are kept (13.2).
     QCoreApplication::setOrganizationName(QStringLiteral("Chrono"));
@@ -130,7 +134,7 @@ int main(int argc, char *argv[])
     // hands over is in one folder while the running program is in another,
     // so a half path would mean nothing by the time it arrived (5.6.2.1.1).
     QStringList paths;
-    QStringList given = QCoreApplication::arguments().mid(1);
+    QStringList given = theProgramsOwnArguments(QCoreApplication::arguments());
 
     // **The way in the release checks use** (17.1.3.3): say which of the
     // files given can be read, and stop. Nothing else of the program starts:

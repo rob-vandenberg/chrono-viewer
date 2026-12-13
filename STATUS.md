@@ -2,6 +2,10 @@
 
 ## Now
 
+**Version 2.0.77**: Qt is given `-nograb` at every start on Linux, so no open dropdown or menu takes the keyboard
+and mouse of the whole desktop; the program reads its own arguments without it, so it is never taken for a picture.
+An unused function of the Slideshow page is gone, and the build has no warnings.
+
 **Version 2.0.76**: Settings > Keyboard shortcuts is one list that scrolls inside a frame of its own, whole on all
 four sides, with the scroll bar inside it, as the example of the application requirements shows; before, the whole
 page scrolled and cut its frame off at the bottom. The answer beside Check Now belongs to one opening of Settings: a

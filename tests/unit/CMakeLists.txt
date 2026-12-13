@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# tests/unit/CMakeLists.txt 2.0.74
+# tests/unit/CMakeLists.txt 2.0.77
 
 # --- Version history ----------------------------------------------------
+# v2.0.77: test_qt_arguments
 # v2.0.74: The shared look in every test, the restart test, a screen of 1920 x 1080 for every test
 # v1.2.70: The parts of the About box built into the tests that use it
 # v1.2.68: The update of Chrono IP Scanner, its box, and the About box of Chrono Vault with the licence built in
@@ -127,6 +128,9 @@ chrono_viewer_test(test_program_scale
 
 # The keys of chapter 11, which the person can change (11.1).
 chrono_viewer_test(test_shortcuts ${CMAKE_SOURCE_DIR}/src/shortcuts.cpp)
+
+# Qt is given -nograb, and the program's own arguments are read without it (C++ rule L-9).
+chrono_viewer_test(test_qt_arguments ${CMAKE_SOURCE_DIR}/src/qt_arguments.cpp)
 
 # The line of words a player is given (12.7.3).
 chrono_viewer_test(test_player_line

@@ -17,12 +17,13 @@
 
 cmake_minimum_required(VERSION 3.21)
 
-project(chrono-viewer VERSION 2.0.76 LANGUAGES CXX)
+project(chrono-viewer VERSION 2.0.77 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 2.0.76
+# CMakeLists.txt 2.0.77
 
 # --- Version history ----------------------------------------------------
+# v2.0.77: Version 2.0.77: qt_arguments.cpp, -nograb for Qt
 # v2.0.76: Version 2.0.76: the Keyboard shortcuts list in one whole frame, the Check Now answer per opening
 # v2.0.75: Version 2.0.75: Discard alone on the left of Unsaved changes, Apply only on a real difference
 # v2.0.74: Version 2.0.74: the shared look of Chrono IP Scanner, its sources, the fonts and icon sets, the translations under /i18n, update_translations
@@ -216,6 +217,7 @@ set(CHRONO_VIEWER_SOURCES
     src/appearance.cpp
     src/c_message_box.cpp
     src/data_size.cpp
+    src/qt_arguments.cpp
     src/exact_font.cpp
     src/indented_menu_style.cpp
     src/language_switch.cpp

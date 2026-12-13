@@ -22,7 +22,6 @@
 
 #include <QAbstractButton>
 #include <QCoreApplication>
-#include <QGroupBox>
 
 #include <QCheckBox>
 #include <QColorDialog>
@@ -38,9 +37,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// slideshow_page.cpp 2.0.74
+// slideshow_page.cpp 2.0.77
 
 // --- Version history ----------------------------------------------------
+// v2.0.77: The unused said() for a group box is gone
 // v2.0.74: A page of framed groups; every change said at once
 // v1.0.2: Opacity for the three texts and the pause mark; the fit fields inside a border
 // v1.0.1: The slideshow's background color and its four fit modes
@@ -64,11 +64,6 @@ void said(QLabel *label, const char *words)
 void said(QAbstractButton *button, const char *words)
 {
     showTranslated(button, [button, words] { button->setText(inTheLanguageInUse(words)); });
-}
-
-void said(QGroupBox *box, const char *words)
-{
-    showTranslated(box, [box, words] { box->setTitle(inTheLanguageInUse(words)); });
 }
 
 void sayItem(QComboBox *box, int index, const char *words)
