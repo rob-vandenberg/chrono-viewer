@@ -16,15 +16,17 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "folder_model.h"
+#include "data_size.h"
 
 #include "display_text.h"
 
 #include <QLocale>
 
 // --- Version ------------------------------------------------------------
-// folder_model.cpp 1.0.0
+// folder_model.cpp 2.0.74
 
 // --- Version history ----------------------------------------------------
+// v2.0.74: Sizes in units of 1024, written KB, MB, GB
 // v1.0.0: Initial release
 
 namespace {
@@ -220,7 +222,7 @@ QVariant FolderModel::data(const QModelIndex &index, int role) const
         return textForDisplay(entry.ending.toUpper());
     case SizeColumn:
         // As the status bar writes it (6.3.3), so the two never disagree.
-        return QLocale::c().formattedDataSize(entry.size, 1, QLocale::DataSizeSIFormat);
+        return sizeInWords(entry.size);
     case DimensionsColumn: {
         const auto known = m_sizes.constFind(entry.path);
         if (known == m_sizes.constEnd())

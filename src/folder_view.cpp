@@ -41,9 +41,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// folder_view.cpp 1.0.2
+// folder_view.cpp 2.0.74
 
 // --- Version history ----------------------------------------------------
+// v2.0.74: Scaled through the shared program_scale
 // v1.0.2: Rows as tall as their pictures, on black or white blocks, the shapes read first
 // v1.0.1: Play video on Ctrl+Enter, Enter opens in Thumbnails, Thumbnails in the menu, Details first
 // v1.0.0: Initial release
@@ -69,7 +70,7 @@ constexpr int kDimensionsWidth = 120;
 
 int atTheProgramsScale(int pixels)
 {
-    return qMax(1, int(std::lround(pixels * theProgramScaleInUse() / 100.0)));
+    return qMax(1, int(std::lround(pixels * chrono_viewer::programScale() / 100.0)));
 }
 
 // **Only the keys of 9.4.5 that move the selection** are the grid's and the
@@ -563,7 +564,7 @@ void FolderView::measureTheSizes()
     const int edgeAtOneHundred = theEdgeAtOneHundredOf(m_shape);
     const qreal ratio = devicePixelRatioF();
     m_edgeOnTheScreen = atTheProgramsScale(edgeAtOneHundred);
-    m_realEdge = theRealEdgeFor(edgeAtOneHundred, theProgramScaleInUse(), ratio);
+    m_realEdge = theRealEdgeFor(edgeAtOneHundred, chrono_viewer::programScale(), ratio);
 
     for (QAbstractItemView *view : {static_cast<QAbstractItemView *>(m_grid),
                                     static_cast<QAbstractItemView *>(m_details)}) {

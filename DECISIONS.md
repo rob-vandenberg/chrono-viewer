@@ -58,6 +58,7 @@ description of the data behind a sheet, named below.
 | [D-035](decisions/D-035.md) | **Escape is fixed**: it backs out one level at a time and exits only if the person ticks it; Full screen toggle, Slideshow start/pause and Slideshow stop are actions of their own |
 | [D-036](decisions/D-036.md) | **A change of UI scaling scales the settings window's own size**, from the person's size kept at 100%; a new language keeps it and only widens |
 | [D-037](decisions/D-037.md) | **The public repository, the About box of Chrono Vault and the updater of Chrono IP Scanner**; private network addresses are no private data |
+| [D-038](decisions/D-038.md) | **The owner's application requirements win**; the scaling and theme code copied whole from Chrono IP Scanner; General as the master says, the rest on Pictures; every change at once |
 
 One description stands outside this table, in the project's private folder: **D-001**, the complete shape of the data
 a thumbnail sheet carries behind its picture. It is **private and never in this repository** (OR-7), because it names

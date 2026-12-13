@@ -27,9 +27,10 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// shortcuts_page.h 1.0.2
+// shortcuts_page.h 2.0.74
 
 // --- Version history ----------------------------------------------------
+// v2.0.74: changed()
 // v1.0.2: The rows are said again in the language just chosen
 // v1.0.1: The words of the page as the owner asked for them
 // v1.0.0: Initial release
@@ -91,6 +92,10 @@ public:
 
     // For the tests: the one row of this action, and what it shows.
     QString theKeysOfActionWritten(const QString &action) const;
+
+signals:
+    // A key was added or taken off, or every key was put back.
+    void changed();
 
 private:
     void buildTheRows();

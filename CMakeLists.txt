@@ -17,12 +17,13 @@
 
 cmake_minimum_required(VERSION 3.21)
 
-project(chrono-viewer VERSION 1.2.73 LANGUAGES CXX)
+project(chrono-viewer VERSION 2.0.74 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 1.2.73
+# CMakeLists.txt 2.0.74
 
 # --- Version history ----------------------------------------------------
+# v2.0.74: Version 2.0.74: the shared look of Chrono IP Scanner, its sources, the fonts and icon sets, the translations under /i18n, update_translations
 # v1.2.73: Version 1.2.73; the icon set follows the program's theme
 # v1.2.72: Version 1.2.72, by the owner's word; the application icon is art/chrono-viewer.svg, the Windows icon
 #          made from it at every build
@@ -210,6 +211,16 @@ endif()
 # The whole program is one executable: no library of its own (3.5). The tests
 # compile the sources they need straight into themselves, for the same reason.
 set(CHRONO_VIEWER_SOURCES
+    src/appearance.cpp
+    src/c_message_box.cpp
+    src/data_size.cpp
+    src/exact_font.cpp
+    src/indented_menu_style.cpp
+    src/language_switch.cpp
+    src/program_restart.cpp
+    src/scaled_sizes.cpp
+    src/theme_painter.cpp
+    src/toolbar_icon.cpp
     src/about_box.cpp
     src/about_box_parts.cpp
     src/decode_budget.cpp
@@ -229,7 +240,6 @@ set(CHRONO_VIEWER_SOURCES
     src/places_here.cpp
     src/this_pc.cpp
     src/remembered_window.cpp
-    src/said_again.cpp
     src/save_turn.cpp
     src/player_line.cpp
     src/players_here.cpp
@@ -239,11 +249,11 @@ set(CHRONO_VIEWER_SOURCES
     src/image_view.cpp
     src/slide_fit.cpp
     src/jpeg_turn.cpp
-    src/languages.cpp
     src/main_window.cpp
     src/main_window_updates.cpp
     src/message_line.cpp
     src/settings.cpp
+    src/settings_page.cpp
     src/settings_window.cpp
     src/shortcuts.cpp
     src/shortcuts_page.cpp
@@ -323,7 +333,7 @@ function(chrono_viewer_add_the_languages target)
     add_dependencies(${target} chrono_viewer_languages)
     set_source_files_properties(${CHRONO_VIEWER_LANGUAGE_FILES} PROPERTIES GENERATED TRUE)
     qt_add_resources(${target} "chrono_viewer_languages"
-        PREFIX "/translations"
+        PREFIX "/i18n"
         BASE ${CHRONO_VIEWER_LANGUAGE_FOLDER}
         FILES ${CHRONO_VIEWER_LANGUAGE_FILES})
 endfunction()
@@ -397,7 +407,7 @@ endif()
 # Poedit opens (16.7.5).
 #
 # It is run by hand and is no part of an ordinary build:
-#     cmake --build build --target translations
+#     cmake --build build --target update_translations
 #
 # The tools come with Qt and are looked up, never named by a path (17.5),
 # and the places they write into the files are relative, so that no file
@@ -407,7 +417,7 @@ if(TARGET Qt6::lupdate AND TARGET Qt6::lconvert)
     set(CHRONO_VIEWER_WORDS_QT ${CMAKE_CURRENT_SOURCE_DIR}/translations/chrono-viewer.ts)
     set(CHRONO_VIEWER_WORDS_POEDIT ${CMAKE_CURRENT_SOURCE_DIR}/translations/chrono-viewer.pot)
 
-    add_custom_target(translations
+    add_custom_target(update_translations
         COMMAND Qt6::lupdate
                 -locations relative
                 -no-obsolete

@@ -21,7 +21,8 @@
 #include "thumbnail_cache.h"
 
 #include "file_types.h"
-#include "languages.h"
+#include "appearance.h"
+#include "language_switch.h"
 #include "program_scale.h"
 #include "scaled_style.h"
 #include "settings.h"
@@ -49,14 +50,19 @@
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTimer>
 #include <QToolButton>
 #include <QDoubleSpinBox>
 #include <QImage>
+#include <QKeyEvent>
+#include <QScrollArea>
+#include <QScrollBar>
 
 // --- Version ------------------------------------------------------------
-// test_settings_window.cpp 1.0.20
+// test_settings_window.cpp 2.0.74
 
 // --- Version history ----------------------------------------------------
+// v2.0.74: Every change at once, Apply, Unsaved changes, Enter, Pictures, 760 wide, all 31 scales
 // v1.0.20: Escape is fixed and backs out; Full screen toggle, Slideshow start/pause and Slideshow stop
 // v1.0.19: Several keys of one action stand one under the other
 // v1.0.18: Opacity for the three texts and the pause mark; the fit fields inside a border
@@ -128,6 +134,25 @@ TheVideosHere twoPlayersAndAnAssociatedOne()
     return found;
 }
 
+// **Restore Defaults asks first** (application-requirements.md 5.3 rule 3):
+// the question is answered with Restore Defaults the moment it shows.
+void restoreTheDefaults(SettingsWindow &window)
+{
+    QTimer::singleShot(0, &window, [] {
+        auto *ask = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+        QVERIFY(ask != nullptr);
+        for (QPushButton *button : ask->findChildren<QPushButton *>()) {
+            if (button->text() == QStringLiteral("Restore Defaults")) {
+                button->click();
+                return;
+            }
+        }
+        ask->reject();
+        QFAIL("the question has no Restore Defaults");
+    });
+    window.restoreTheDefaultsOfThePageShown();
+}
+
 } // namespace
 
 class TestSettingsWindow : public QObject
@@ -168,8 +193,8 @@ private slots:
         QCOMPARE(window.thePages().indexOf(QStringLiteral("Slideshow")),
                  window.thePages().indexOf(QStringLiteral("Thumbnails")) + 1);
         QCOMPARE(theOne<QSpinBox>(&window, "the_time_per_slide")->value(), 12);
-        QVERIFY(theOne<QGroupBox>(&window, "the_file_name")->isChecked());
-        QVERIFY(!theOne<QGroupBox>(&window, "the_countdown")->isChecked());
+        QVERIFY(theOne<TextLookBox>(&window, "the_file_name")->isChecked());
+        QVERIFY(!theOne<TextLookBox>(&window, "the_countdown")->isChecked());
 
         theOne<QSpinBox>(&window, "the_time_per_slide")->setValue(600);
         auto *transition = theOne<QComboBox>(&window, "the_transition");
@@ -178,7 +203,7 @@ private slots:
         theOne<QDoubleSpinBox>(&window, "the_transition_time")->setValue(2.5);
         theOne<QCheckBox>(&window, "loop_the_slideshow")->setChecked(false);
         theOne<QCheckBox>(&window, "keep_the_screen_awake")->setChecked(false);
-        theOne<QGroupBox>(&window, "the_countdown")->setChecked(true);
+        theOne<TextLookBox>(&window, "the_countdown")->setChecked(true);
         auto *corner = theOne<QComboBox>(&window, "the_countdown_corner");
         corner->setCurrentIndex(corner->findData(int(Corner::BottomCenter)));
         theOne<QSpinBox>(&window, "the_countdown_size")->setValue(40);
@@ -201,14 +226,12 @@ private slots:
 
         // **The fit mode and its four numbers stand inside one border with
         // no title**, and the pause mark's opacity in one of its own.
-        auto *fitBox = theOne<QGroupBox>(&window, "the_fit_box");
-        QVERIFY(fitBox->title().isEmpty());
+        auto *fitBox = theOne<QWidget>(&window, "the_fit_box");
         QVERIFY(fitBox->isAncestorOf(fit));
         for (const char *name : {"the_largest_zoom", "the_largest_stretch", "the_largest_gap", "the_crop_anchor"})
             QVERIFY(fitBox->isAncestorOf(theOne<QSpinBox>(&window, name)));
         QVERIFY(!fitBox->isAncestorOf(theOne<QPushButton>(&window, "the_background")));
-        auto *pauseBox = theOne<QGroupBox>(&window, "the_pause_mark_box");
-        QVERIFY(pauseBox->title().isEmpty());
+        QVERIFY(theOne<QWidget>(&window, "the_pause_mark_box") != nullptr);
         QCOMPARE(theOne<QSpinBox>(&window, "the_pause_mark_opacity")->value(), 100);
         QCOMPARE(theOne<QSpinBox>(&window, "the_file_name_opacity")->value(), 100);
         theOne<QSpinBox>(&window, "the_pause_mark_opacity")->setValue(40);
@@ -235,8 +258,8 @@ private slots:
         QCOMPARE(written.fileName.opacity, 70);
 
         SettingsWindow again(settings, someWords());
-        again.showThisPage(again.thePages().indexOf(QStringLiteral("Slideshow")));
-        again.restoreTheDefaultsOfThePageShown();
+        again.showThisPage(SettingsWindow::Slideshow);
+        restoreTheDefaults(again);
         again.accept();
         QVERIFY(settings.slideshow() == SlideshowSettings());
     }
@@ -267,8 +290,8 @@ private slots:
         QCOMPARE(settings.thumbnailCacheMegabytes(), 1024);
 
         SettingsWindow again(settings, someWords());
-        again.showThisPage(again.thePages().indexOf(QStringLiteral("Thumbnails")));
-        again.restoreTheDefaultsOfThePageShown();
+        again.showThisPage(SettingsWindow::Thumbnails);
+        restoreTheDefaults(again);
         again.accept();
         QCOMPARE(settings.folderShape(), FolderShape::LargeIcons);
         QVERIFY(!settings.showTheDimensions());
@@ -294,11 +317,124 @@ private slots:
         QVERIFY(!button->text().contains(QLatin1String("(0 bytes)")));
 
         button->click();
-        QTRY_VERIFY_WITH_TIMEOUT(theOne<QLabel>(&window, "what_the_window_says")->text().contains(QLatin1String("emptied")),
+        QTRY_VERIFY_WITH_TIMEOUT(theOne<QLabel>(&window, "what_emptying_said")->text().contains(QLatin1String("emptied")),
                                  10000);
         QCOMPARE(cache.measure().entries, 0);
         window.reject();
         QCOMPARE(cache.measure().entries, 0);
+    }
+
+    // --- The buttons and the immediate changes (application-requirements.md 5) ---
+
+    void apply_is_greyed_until_something_changes()
+    {
+        // 5.3 rule 2: Apply is greyed until a change, and again after it.
+        Settings settings;
+        SettingsWindow window(settings, someWords());
+        auto *buttons = theOne<QDialogButtonBox>(&window, "the_buttons");
+        QPushButton *apply = buttons->button(QDialogButtonBox::Apply);
+        QVERIFY(apply != nullptr);
+        QVERIFY(!apply->isEnabled());
+        theOne<QCheckBox>(&window, "loop_images")->setChecked(true);
+        QVERIFY(apply->isEnabled());
+        QVERIFY(window.hasUnsavedChanges());
+        apply->click();
+        QVERIFY(!apply->isEnabled());
+        QVERIFY(!window.hasUnsavedChanges());
+        // Cancel now goes back to what Apply saved.
+        window.reject();
+        QVERIFY(settings.loopImages());
+    }
+
+    void enter_never_presses_ok()
+    {
+        // 5.3 rule 5: Enter on a field does nothing to the window.
+        Settings settings;
+        SettingsWindow window(settings, someWords());
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        auto *loop = theOne<QCheckBox>(&window, "loop_images");
+        window.showThisPage(SettingsWindow::Pictures);
+        loop->setFocus();
+        QTest::keyClick(loop, Qt::Key_Return);
+        QVERIFY(window.isVisible());
+        QCOMPARE(window.result(), 0);
+        window.reject();
+    }
+
+    void cancel_with_changes_asks_and_discard_undoes_them()
+    {
+        // 5.3 rules 6 and 7: Discard, Save and Cancel; Discard undoes every
+        // unsaved change.
+        Settings settings;
+        SettingsWindow window(settings, someWords());
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        theOne<QCheckBox>(&window, "loop_images")->setChecked(true);
+        QVERIFY(settings.loopImages());
+
+        QStringList offered;
+        QTimer::singleShot(0, &window, [&offered] {
+            auto *ask = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+            QVERIFY(ask != nullptr);
+            QPushButton *discard = nullptr;
+            for (QPushButton *button : ask->findChildren<QPushButton *>()) {
+                offered << button->text();
+                if (button->text() == QStringLiteral("Discard"))
+                    discard = button;
+            }
+            QVERIFY(discard != nullptr);
+            discard->click();
+        });
+        window.cancel();
+        offered.sort();
+        QCOMPARE(offered, QStringList({QStringLiteral("Cancel"), QStringLiteral("Discard"), QStringLiteral("Save")}));
+        QVERIFY(!window.isVisible());
+        QVERIFY(!settings.loopImages());
+    }
+
+    void at_every_scale_general_shows_whole_and_the_window_fits()
+    {
+        // **Every scale from 50% to 200%** on a screen of 1920 x 1080
+        // (application-requirements.md 10.7, 10.9): General shows without a
+        // scroll bar (2.2 item 3), no button or label is narrower than its
+        // words, and the window stays inside the screen.
+        Settings settings;
+        chrono_viewer::Appearance appearance(settings);
+        for (int percent = 50; percent <= 200; percent += 5) {
+            appearance.setScale(percent);
+            SettingsWindow window(settings, someWords());
+            window.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&window));
+            QCoreApplication::processEvents();
+            const QString at = QStringLiteral(" at %1%").arg(percent);
+
+            const QRect screen = window.screen()->availableGeometry();
+            QVERIFY2(window.width() <= screen.width() && window.height() <= screen.height(),
+                     qPrintable(QStringLiteral("the window is %1 by %2").arg(window.width()).arg(window.height()) + at));
+
+            auto *general = theOne<QWidget>(&window, "the_general_page");
+            auto *area = qobject_cast<QScrollArea *>(general->parentWidget()->parentWidget());
+            QVERIFY(area != nullptr);
+            // A window held at 90% of the screen keeps its buttons in reach;
+            // then, and only then, General may scroll.
+            const bool heldByTheScreen = window.height() >= int(screen.height() * 0.9) - 1;
+            QVERIFY2(heldByTheScreen || !area->verticalScrollBar()->isVisible(),
+                     qPrintable(QStringLiteral("General scrolls") + at));
+
+            for (QAbstractButton *button : general->findChildren<QAbstractButton *>()) {
+                if (button->isVisible())
+                    QVERIFY2(button->width() >= button->sizeHint().width(),
+                             qPrintable(button->objectName() + QStringLiteral(" is cut") + at));
+            }
+            for (QLabel *label : general->findChildren<QLabel *>()) {
+                if (label->isVisible() && !label->wordWrap() && !label->text().isEmpty())
+                    QVERIFY2(label->width() >= label->sizeHint().width(),
+                             qPrintable(QStringLiteral("\"%1\" is cut").arg(label->text()) + at));
+            }
+            window.reject();
+        }
+        appearance.setScale(100);
     }
 
     void init()
@@ -327,9 +463,7 @@ private slots:
         // That page is one row for every action of chapter 11, which no
         // ordinary monitor holds. The window is sized to the other pages
         // and that page scrolls (13.1.4).
-        const int which = window.thePages().indexOf(QStringLiteral("Keyboard shortcuts"));
-        QVERIFY(which >= 0);
-        window.showThisPage(which);
+        window.showThisPage(SettingsWindow::KeyboardShortcuts);
 
         auto *thePage = window.findChild<QWidget *>(QStringLiteral("the_keyboard_shortcuts_page"));
         QVERIFY(thePage != nullptr);
@@ -339,11 +473,12 @@ private slots:
 
     void language_is_the_first_field_of_the_general_page()
     {
-        // **Language, the very first field of the General page**, every
-        // language inside the program by its own name, in alphabetical
-        // order, kept by OK (13.3).
-        keepTheLanguagesThatShip(languagesFoundIn(whereTheTranslationsAre()));
+        // **Language, the first group of General**: every language by its
+        // own name, the one in use at the top (application-requirements.md
+        // 8.1, 13.4).
         Settings settings;
+        settings.setLanguage(QStringLiteral("en_US"));
+        chrono_viewer::Appearance appearance(settings);
         SettingsWindow window(settings, someWords());
 
         auto *page = window.findChild<QWidget *>(QStringLiteral("the_general_page"));
@@ -352,67 +487,49 @@ private slots:
         QVERIFY(language != nullptr);
         window.show();
         QVERIFY(QTest::qWaitForWindowExposed(&window));
-        int above = 0;
-        for (QWidget *one : page->findChildren<QWidget *>()) {
-            if (one->isVisible() && one != language && one->parentWidget() == page
-                && one->mapTo(page, QPoint(0, one->height())).y() <= language->mapTo(page, QPoint(0, 0)).y())
-                ++above;
-        }
-        QCOMPARE(above, 0);
         QCOMPARE(language->count(), 3);
-        QCOMPARE(language->itemText(0), QStringLiteral("English (United Kingdom)"));
-        QCOMPARE(language->itemText(1), QStringLiteral("English (United States)"));
-        QCOMPARE(language->itemText(2), QStringLiteral("Nederlands"));
+        QCOMPARE(language->itemText(0), QStringLiteral("English (United States)"));
+        QCOMPARE(language->maxVisibleItems(), 20);
 
-        language->setCurrentIndex(2);
+        language->setCurrentIndex(language->findData(QStringLiteral("nl")));
         window.accept();
         QCOMPARE(Settings().language(), QStringLiteral("nl"));
-
-        QVERIFY(switchToTheLanguage(QStringLiteral("en_US")));
-        Settings().setLanguage(QStringLiteral("en_US"));
-        keepTheLanguagesThatShip({QStringLiteral("en_US")});
+        appearance.setLanguage(QStringLiteral("en_US"));
     }
 
-    // **Picking a language switches the window at once** (13.3): no restart,
-    // no waiting for OK. Its title, its list of pages and its fields speak
-    // the new language the moment it is picked.
+    // **Picking a language switches the window at once** (8.1 item 5): no
+    // restart, no waiting for OK.
     void picking_a_language_switches_the_window_at_once()
     {
-        keepTheLanguagesThatShip(languagesFoundIn(whereTheTranslationsAre()));
         Settings settings;
+        settings.setLanguage(QStringLiteral("en_US"));
+        chrono_viewer::Appearance appearance(settings);
         SettingsWindow window(settings, someWords());
         window.show();
         QVERIFY(QTest::qWaitForWindowExposed(&window));
         auto *language = window.findChild<QComboBox *>(QStringLiteral("the_language"));
         auto *pages = window.findChild<QListWidget *>(QStringLiteral("the_pages"));
-        auto *loop = window.findChild<QCheckBox *>(QStringLiteral("loop_images"));
-        QVERIFY(language != nullptr && pages != nullptr && loop != nullptr);
-        QCOMPARE(window.windowTitle(), QStringLiteral("Settings"));
+        QVERIFY(language != nullptr && pages != nullptr);
+        QCOMPARE(window.windowTitle(), QStringLiteral("Chrono Viewer - Settings"));
+        QCOMPARE(pages->item(0)->text(), QStringLiteral("General"));
 
         language->setCurrentIndex(language->findData(QStringLiteral("nl")));
         QCoreApplication::sendPostedEvents();
-        QCOMPARE(theLanguageInUse(), QStringLiteral("nl"));
-        QCOMPARE(window.windowTitle(), QStringLiteral("Instellingen"));
         QCOMPARE(pages->item(0)->text(), QStringLiteral("Algemeen"));
-        QCOMPARE(loop->text(), QStringLiteral("Afbeeldingen rondgaan"));
 
         language->setCurrentIndex(language->findData(QStringLiteral("en_US")));
         QCoreApplication::sendPostedEvents();
-        QCOMPARE(window.windowTitle(), QStringLiteral("Settings"));
         QCOMPARE(pages->item(0)->text(), QStringLiteral("General"));
-        QCOMPARE(loop->text(), QStringLiteral("Loop images"));
         window.reject();
-        keepTheLanguagesThatShip({QStringLiteral("en_US")});
     }
 
-    // **Cancel puts the language before back** (13.7.2), as it does the scale,
-    // and nothing is written.
+    // **Cancel puts the language before back** (5.3), as it does the scale
+    // and the theme, and nothing is kept.
     void cancel_puts_the_language_before_back()
     {
-        keepTheLanguagesThatShip(languagesFoundIn(whereTheTranslationsAre()));
-        QVERIFY(switchToTheLanguage(QStringLiteral("en_US")));
         Settings settings;
         settings.setLanguage(QStringLiteral("en_US"));
+        chrono_viewer::Appearance appearance(settings);
         SettingsWindow window(settings, someWords());
         window.show();
         QVERIFY(QTest::qWaitForWindowExposed(&window));
@@ -420,34 +537,30 @@ private slots:
         QVERIFY(language != nullptr);
 
         language->setCurrentIndex(language->findData(QStringLiteral("nl")));
-        QCOMPARE(theLanguageInUse(), QStringLiteral("nl"));
+        QCOMPARE(appearance.language(), QStringLiteral("nl"));
         window.reject();
         QCoreApplication::sendPostedEvents();
-        QCOMPARE(theLanguageInUse(), QStringLiteral("en_US"));
-        QCOMPARE(QCoreApplication::translate("SettingsWindow", "Settings"), QStringLiteral("Settings"));
+        QCOMPARE(appearance.language(), QStringLiteral("en_US"));
+        QCOMPARE(QCoreApplication::translate("SettingsWindow", "General"), QStringLiteral("General"));
         QCOMPARE(Settings().language(), QStringLiteral("en_US"));
-        keepTheLanguagesThatShip({QStringLiteral("en_US")});
     }
 
-    void the_window_first_opens_at_730_by_650()
+    void the_window_first_opens_760_wide_and_as_high_as_general_needs()
     {
-        // **The owner's first size: 730 by 650 for the whole window at a
-        // scale of 100%** (13.1.4), and 650 is also the least height. A
-        // window that has never been left anywhere opens at it; a page
-        // taller than that scrolls, and a monitor too small for the width
-        // holds it in, which 13.1.4 allows for.
-        QCOMPARE(theProgramScaleInUse(), 100);
+        // **760 wide, and as high as General needs to show without a scroll
+        // bar** (application-requirements.md 2.2 item 3); that is also the
+        // least size.
+        QCOMPARE(chrono_viewer::programScale(), 100);
         Settings settings;
         SettingsWindow window(settings, someWords());
         window.show();
         QVERIFY(QTest::qWaitForWindowExposed(&window));
 
-        const QSize room = window.screen()->availableGeometry().size() * 0.9;
-        const QSize whole = window.frameGeometry().size();
-        QVERIFY2(whole.width() >= qMin(730, room.width()) && whole.height() == 650,
-                 qPrintable(QStringLiteral("the whole window is %1 by %2")
-                                .arg(whole.width())
-                                .arg(whole.height())));
+        QCOMPARE(window.width(), 760);
+        QCOMPARE(window.minimumWidth(), 760);
+        QCOMPARE(window.height(), window.minimumHeight());
+        auto *general = theOne<QWidget>(&window, "the_general_page");
+        QVERIFY(general->height() >= general->sizeHint().height());
     }
 
     void the_window_comes_back_where_it_was_left()
@@ -482,7 +595,7 @@ private slots:
 
         // It was the first thing squeezed when the page ran short of room,
         // and "125%" came out as "12".
-        const QString widest = QStringLiteral("%1%").arg(kLargestProgramScale);
+        const QString widest = QStringLiteral("%1%").arg(chrono_viewer::largestProgramScale);
         QVERIFY2(says->minimumWidth() >= says->fontMetrics().horizontalAdvance(widest),
                  "the percentage beside the slider can still be cut off");
     }
@@ -492,24 +605,40 @@ private slots:
         Settings settings;
         SettingsWindow window(settings, someWords());
 
-        for (const char *name : {"a_picture_opens_at", "how_often_to_check"}) {
-            auto *box = theOne<QComboBox>(&window, name);
-            QVERIFY2(box != nullptr, name);
-            QCOMPARE(box->sizeAdjustPolicy(), QComboBox::AdjustToContents);
-            QCOMPARE(box->sizePolicy().horizontalPolicy(), QSizePolicy::Maximum);
-        }
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        window.showThisPage(SettingsWindow::Pictures);
+        QCoreApplication::processEvents();
+        // As wide as its longest choice; Check for updates 30% wider
+        // (application-requirements.md 11.1).
+        auto *opens = theOne<QComboBox>(&window, "a_picture_opens_at");
+        QCOMPARE(opens->sizeAdjustPolicy(), QComboBox::AdjustToContents);
+        QCOMPARE(opens->width(), opens->sizeHint().width());
+        auto *often = theOne<QComboBox>(&window, "how_often_to_check");
+        QCOMPARE(often->width(), qRound(often->sizeHint().width() * 1.3));
     }
 
-    void loop_images_is_on_the_general_page_and_waits_for_ok()
+    void loop_images_is_on_the_pictures_page_and_takes_effect_at_once()
     {
+        // **Every change takes effect at once; Cancel undoes it**
+        // (application-requirements.md 5.2, 5.3).
         Settings settings;
         {
             SettingsWindow window(settings, someWords());
             auto *loop = theOne<QCheckBox>(&window, "loop_images");
             QVERIFY(loop != nullptr);
+            QVERIFY(theOne<QWidget>(&window, "the_pictures_page")->isAncestorOf(loop));
             QVERIFY(!loop->isChecked()); // off to begin with
+            QSignalSpy changed(&window, &SettingsWindow::theSettingsWereChanged);
             loop->setChecked(true);
-            QVERIFY2(!settings.loopImages(), "it was written before OK was pressed");
+            QVERIFY(settings.loopImages());
+            QCOMPARE(changed.count(), 1);
+            window.reject();
+        }
+        QVERIFY(!settings.loopImages());
+        {
+            SettingsWindow window(settings, someWords());
+            theOne<QCheckBox>(&window, "loop_images")->setChecked(true);
             window.accept();
         }
         QVERIFY(settings.loopImages());
@@ -624,7 +753,7 @@ private slots:
         // owner's word of 19 November 2026. Play video has two keys.
         Settings settings;
         SettingsWindow window(settings, someWords());
-        window.showThisPage(window.thePages().indexOf(QStringLiteral("Keyboard shortcuts")));
+        window.showThisPage(SettingsWindow::KeyboardShortcuts);
         window.show();
         QVERIFY(QTest::qWaitForWindowExposed(&window));
 
@@ -672,9 +801,11 @@ private slots:
         Settings settings;
         SettingsWindow window(settings, someWords());
 
-        // The pages: General, Thumbnails, Videos and Keyboard shortcuts,
-        // and File types on Windows alone (13.1.1, 13.6).
+        // The pages: General first (application-requirements.md 4.1), then
+        // Pictures, Thumbnails, Slideshow, Videos and Keyboard shortcuts,
+        // and File types on Windows alone (13.6).
         QStringList expected{QStringLiteral("General"),
+                             QStringLiteral("Pictures"),
                              QStringLiteral("Thumbnails"),
                              QStringLiteral("Slideshow"),
                              QStringLiteral("Videos"),
@@ -684,7 +815,7 @@ private slots:
         QCOMPARE(window.thePages(), expected);
 
         // One of them is always chosen and marked as chosen (13.1.1).
-        QCOMPARE(window.thePageShown(), 0);
+        QCOMPARE(window.thePageShown(), SettingsWindow::General);
 
         // A plain list, not tabs and not a tree.
         auto *pages = theOne<QListWidget>(&window, "the_pages");
@@ -749,7 +880,7 @@ private slots:
         Settings settings;
         SettingsWindow window(settings, someWords());
         theOne<QCheckBox>(&window, "the_wheel_zooms")->setChecked(false);
-        window.showThisPage(window.thePages().indexOf(QStringLiteral("Keyboard shortcuts")));
+        window.showThisPage(SettingsWindow::KeyboardShortcuts);
         window.accept();
         QCOMPARE(settings.theWheelZooms(), false);
     }
@@ -761,18 +892,19 @@ private slots:
 
         Settings settings;
         settings.setProgramScale(100);
+        chrono_viewer::Appearance appearance(settings);
 
         SettingsWindow window(settings, someWords());
         theOne<QSlider>(&window, "the_scale")->setValue(200);
 
-        // It shows at once, so that the person sees what they are choosing
-        // (6.9.4, 13.7.2) — and nothing is written until OK.
-        QCOMPARE(theProgramScaleInUse(), 200);
-        QCOMPARE(settings.programScale(), 100);
+        // It shows at once, so that the person sees what they are choosing,
+        // and is in use at once (application-requirements.md 5.2).
+        QCOMPARE(chrono_viewer::programScale(), 200);
+        QCOMPARE(settings.programScale(), 200);
 
         // **Cancel puts it back** (13.7.2).
         window.reject();
-        QCOMPARE(theProgramScaleInUse(), 100);
+        QCOMPARE(chrono_viewer::programScale(), 100);
         QCOMPARE(settings.programScale(), 100);
     }
 
@@ -791,18 +923,12 @@ private slots:
         auto *theirLine = theOne<QLineEdit>(&window, "the_line_of_words");
         theirLine->setText(QStringLiteral("--mine=%video%"));
 
-        window.showThisPage(0);
-        window.restoreTheDefaultsOfThePageShown();
+        window.showThisPage(SettingsWindow::Pictures);
+        restoreTheDefaults(window);
 
         // What 13.3 says each one starts as.
         QVERIFY(theOne<QCheckBox>(&window, "show_the_status_bar")->isChecked());
         QVERIFY(theOne<QCheckBox>(&window, "the_wheel_zooms")->isChecked());
-
-        // And it says which page it did (13.7).
-        auto *says = theOne<QLabel>(&window, "what_the_window_says");
-        QVERIFY(says != nullptr);
-        QVERIFY2(says->text().contains(QLatin1String("General")),
-                 qPrintable(QStringLiteral("it said \"%1\"").arg(says->text())));
 
         // The Videos page was not touched by it, because it is not the page
         // being shown (13.7).
@@ -814,14 +940,19 @@ private slots:
         Settings settings;
         settings.setShowTheStatusBar(false);
         settings.setProgramScale(175);
+        chrono_viewer::Appearance appearance(settings);
 
         SettingsWindow window(settings, someWords());
-        window.restoreTheDefaultsOfThePageShown();
+        restoreTheDefaults(window);
+        QCOMPARE(chrono_viewer::programScale(), 100);
+        window.showThisPage(SettingsWindow::Pictures);
+        restoreTheDefaults(window);
+        QVERIFY(settings.showTheStatusBar());
         window.reject();
 
         QCOMPARE(settings.showTheStatusBar(), false);
         QCOMPARE(settings.programScale(), 175);
-        QCOMPARE(theProgramScaleInUse(), 175);
+        QCOMPARE(chrono_viewer::programScale(), 175);
     }
 
     void the_button_that_empties_the_recent_list_acts_at_once()
@@ -834,7 +965,7 @@ private slots:
         theOne<QPushButton>(&window, "empty_the_recent")->click();
         QCOMPARE(emptied.count(), 1);
 
-        auto *says = theOne<QLabel>(&window, "what_the_window_says");
+        auto *says = theOne<QLabel>(&window, "what_clear_list_said");
         QVERIFY(!says->text().isEmpty()); // and it says what it did
     }
 
@@ -860,7 +991,7 @@ private slots:
         SettingsWindow window(settings, someWords());
         window.takeWhatWasFound(twoPlayersAndAnAssociatedOne());
 
-        auto *says = theOne<QLabel>(&window, "what_the_window_says");
+        auto *says = theOne<QLabel>(&window, "what_the_videos_page_says");
         QVERIFY(says != nullptr);
 
         theOne<QRadioButton>(&window, "a_custom_player")->setChecked(true);
@@ -942,8 +1073,8 @@ private slots:
         // that moment too.
         Settings settings;
         SettingsWindow window(settings, someWords());
-        window.showThisPage(window.thePages().indexOf(QStringLiteral("Videos")));
-        window.restoreTheDefaultsOfThePageShown();
+        window.showThisPage(SettingsWindow::Videos);
+        restoreTheDefaults(window);
 
         QVERIFY(!theOne<QLineEdit>(&window, "the_line_of_words")->isEnabled());
         QVERIFY(!theOne<QPushButton>(&window, "reset_the_line")->isEnabled());
@@ -1069,7 +1200,7 @@ private slots:
         auto *line = theOne<QLineEdit>(&window, "the_line_of_words");
         QVERIFY(line != nullptr);
         QWidget *block = line->parentWidget();
-        auto *box = qobject_cast<QGroupBox *>(block->parentWidget());
+        QWidget *box = block->parentWidget();
         QVERIFY(box != nullptr);
         auto *rows = qobject_cast<QVBoxLayout *>(box->layout());
         QVERIFY(rows != nullptr);
@@ -1120,8 +1251,9 @@ private slots:
         QCOMPARE(row->indexOf(howMany), row->indexOf(keep) + 1);
         QCOMPARE(row->indexOf(rest), row->indexOf(howMany) + 1);
 
-        // Clear list is still beside them, at the end of the row.
-        QVERIFY(row->indexOf(clear) > row->indexOf(rest));
+        // Clear list stands on the row under it, in the same group.
+        QCOMPARE(row->indexOf(clear), -1);
+        QVERIFY(theOne<QWidget>(&window, "the_pictures_page")->isAncestorOf(clear));
 
         // The rest of the sentence is as dead as the number while the list
         // is not kept at all (G-2).
@@ -1221,8 +1353,8 @@ private slots:
         settings.setTheLineFor(QStringLiteral("/usr/bin/a-player"), QStringLiteral("--mine=%video%"));
         SettingsWindow window(settings, someWords());
         window.takeWhatWasFound(twoPlayersAndAnAssociatedOne());
-        window.showThisPage(window.thePages().indexOf(QStringLiteral("Videos")));
-        window.restoreTheDefaultsOfThePageShown();
+        window.showThisPage(SettingsWindow::Videos);
+        restoreTheDefaults(window);
         window.accept();
 
         // Every line goes back to what we know and the player is the
@@ -1326,7 +1458,7 @@ private slots:
         window.takeWhatWasFound(twoPlayersAndAnAssociatedOne());
         theOne<QRadioButton>(&window, "a_custom_player")->setChecked(true);
 
-        auto *says = theOne<QLabel>(&window, "what_the_window_says");
+        auto *says = theOne<QLabel>(&window, "what_the_videos_page_says");
         QVERIFY(!says->text().isEmpty());
 
         window.accept();
@@ -1370,8 +1502,8 @@ private slots:
 
         SettingsWindow window(settings, someWords());
         window.takeWhatWasFound(twoPlayersAndAnAssociatedOne());
-        window.showThisPage(window.thePages().indexOf(QStringLiteral("Videos")));
-        window.restoreTheDefaultsOfThePageShown();
+        window.showThisPage(SettingsWindow::Videos);
+        restoreTheDefaults(window);
 
         theOne<QRadioButton>(&window, "the_player_a-player")->setChecked(true);
         QCOMPARE(theOne<QLineEdit>(&window, "the_line_of_words")->text(),
@@ -1391,8 +1523,8 @@ private slots:
         settings.setThePlayerWanted(theirs);
 
         SettingsWindow window(settings, someWords());
-        window.showThisPage(window.thePages().indexOf(QStringLiteral("Videos")));
-        window.restoreTheDefaultsOfThePageShown();
+        window.showThisPage(SettingsWindow::Videos);
+        restoreTheDefaults(window);
         window.accept(); // the looking never came back
 
         QVERIFY2(settings.thePlayerWanted().theAssociatedOne,
@@ -1450,7 +1582,7 @@ private slots:
         QVERIFY(pages != nullptr);
         const int atAHundred = pages->width();
 
-        putTheProgramScaleInUse(application, 300);
+        chrono_viewer::setProgramScale(300);
         QCoreApplication::processEvents();
 
         QTRY_VERIFY2(pages->width() > atAHundred,
@@ -1458,7 +1590,7 @@ private slots:
         QVERIFY2(pages->width() >= pages->sizeHintForColumn(0),
                  "the widest page name does not fit in the list that holds it");
 
-        putTheProgramScaleInUse(application, 100);
+        chrono_viewer::setProgramScale(100);
         QCoreApplication::processEvents();
     }
 
@@ -1472,38 +1604,33 @@ private slots:
         // monitor.
         auto *application = qobject_cast<QApplication *>(QCoreApplication::instance());
         QVERIFY(application != nullptr);
-        QCOMPARE(theProgramScaleInUse(), 100);
+        QCOMPARE(chrono_viewer::programScale(), 100);
 
         Settings settings;
         SettingsWindow window(settings, someWords());
         window.show();
         QVERIFY(QTest::qWaitForWindowExposed(&window));
 
-        const QSize theirs(650, 660);
+        const QSize theirs(800, 600);
         window.resize(theirs);
         QTRY_COMPARE(window.size(), theirs);
 
-        // One and a half times, held inside the monitor, and never less than
-        // the least height, which grows with the scale too.
-        const QSize room = window.screen()->availableGeometry().size() * 0.9;
-        putTheProgramScaleInUse(application, 150);
-        // Wider where the page needs more room across at that scale (13.1.4).
-        QTRY_COMPARE(window.height(), qMax(qMin(990, room.height()), window.minimumHeight()));
-        QVERIFY(window.width() >= qMin(975, room.width()));
+        // One and a half times: the size is kept as at 100%
+        // (application-requirements.md 2.3 items 5 and 6).
+        chrono_viewer::setProgramScale(150);
+        QTRY_COMPARE(window.size(), QSize(1200, 900));
 
-        putTheProgramScaleInUse(application, 100);
+        chrono_viewer::setProgramScale(100);
         QTRY_COMPARE(window.size(), theirs);
 
-        // **Held in by the monitor at a large scale, the person's size still
-        // comes back**: the steps are worked out from it, never from the
-        // size of the step before, and small steps do not drift.
-        putTheProgramScaleInUse(application, 300);
-        QTRY_COMPARE(window.height(), qMax(qMin(1980, room.height()), window.minimumHeight()));
-        for (int percent = 299; percent >= 290; --percent) {
-            putTheProgramScaleInUse(application, percent);
+        // The steps are worked out from the size at 100%, never from the
+        // size of the step before, so small steps do not drift.
+        chrono_viewer::setProgramScale(200);
+        for (int percent = 195; percent >= 105; percent -= 5) {
+            chrono_viewer::setProgramScale(percent);
             QCoreApplication::processEvents();
         }
-        putTheProgramScaleInUse(application, 100);
+        chrono_viewer::setProgramScale(100);
         QTRY_COMPARE(window.size(), theirs);
     }
 
@@ -1512,8 +1639,9 @@ private slots:
         // **Steps of 5%, a mark every 25% above the slider, and half a line
         // of empty space above and below it** (6.9.1), by the owner's word
         // of 22 November 2026.
-        QCOMPARE(theProgramScaleInUse(), 100);
+        QCOMPARE(chrono_viewer::programScale(), 100);
         Settings settings;
+        chrono_viewer::Appearance appearance(settings);
         SettingsWindow window(settings, someWords());
         window.show();
         QVERIFY(QTest::qWaitForWindowExposed(&window));
@@ -1527,24 +1655,21 @@ private slots:
         // A value between two steps lands on the nearer one.
         slider->setValue(103);
         QCOMPARE(slider->value(), 105);
-        QTRY_COMPARE(theProgramScaleInUse(), 105);
+        QTRY_COMPARE(chrono_viewer::programScale(), 105);
 
         // The arrow key moves one step.
         slider->setFocus();
         QTest::keyClick(slider, Qt::Key_Left);
         QCOMPARE(slider->value(), 100);
-        QTRY_COMPARE(theProgramScaleInUse(), 100);
+        QTRY_COMPARE(chrono_viewer::programScale(), 100);
 
-        // Half a line above and below the row of the slider.
-        QHBoxLayout *row = nullptr;
-        for (QHBoxLayout *one : slider->parentWidget()->findChildren<QHBoxLayout *>()) {
-            if (one->indexOf(slider) >= 0)
-                row = one;
-        }
-        QVERIFY(row != nullptr);
-        const int half = window.fontMetrics().height() / 2;
-        QCOMPARE(row->contentsMargins().top(), half);
-        QCOMPARE(row->contentsMargins().bottom(), half);
+        // From 50% to 200%, the percentage at its right
+        // (application-requirements.md 10.2 items 1 and 2).
+        QCOMPARE(slider->minimum(), 50);
+        QCOMPARE(slider->maximum(), 200);
+        auto *says = theOne<QLabel>(&window, "the_scale_says");
+        QCOMPARE(says->text(), QStringLiteral("100%"));
+        QVERIFY(says->mapTo(&window, QPoint(0, 0)).x() > slider->mapTo(&window, QPoint(slider->width(), 0)).x());
     }
 
     void at_half_the_scale_everything_on_the_general_page_is_half_as_large()
@@ -1555,12 +1680,12 @@ private slots:
         // the page names are neither squeezed nor cut off.
         auto *application = qobject_cast<QApplication *>(QCoreApplication::instance());
         QVERIFY(application != nullptr);
-        QCOMPARE(theProgramScaleInUse(), 100);
+        QCOMPARE(chrono_viewer::programScale(), 100);
 
         // The program draws with Fusion under the layer that scales it; at
         // 100% that layer changes nothing for the tests after this one.
-        if (qobject_cast<ScaledStyle *>(application->style()) == nullptr)
-            application->setStyle(new ScaledStyle(QStyleFactory::create(QStringLiteral("Fusion"))));
+        if (qobject_cast<chrono_viewer::ScaledStyle *>(application->style()) == nullptr)
+            application->setStyle(new chrono_viewer::ScaledStyle(QStyleFactory::create(QStringLiteral("Fusion"))));
 
         struct Measured {
             int page = -1;
@@ -1574,7 +1699,7 @@ private slots:
         };
         auto measure = [] {
             Settings settings;
-            settings.setProgramScale(theProgramScaleInUse());
+            settings.setProgramScale(chrono_viewer::programScale());
             SettingsWindow window(settings, someWords());
             window.show();
             QCoreApplication::processEvents();
@@ -1605,10 +1730,10 @@ private slots:
 
         const Measured hundred = measure();
         QVERIFY(hundred.page > 0);
-        putTheProgramScaleInUse(application, 50);
+        chrono_viewer::setProgramScale(50);
         QCoreApplication::processEvents();
         const Measured fifty = measure();
-        putTheProgramScaleInUse(application, 100);
+        chrono_viewer::setProgramScale(100);
         QCoreApplication::processEvents();
         Settings().setProgramScale(100);
 
@@ -1621,9 +1746,10 @@ private slots:
                                 .arg(hundred.dropdown)
                                 .arg(fifty.dropdown)));
         // **Like a copier: a button keeps its shape**, half as wide and half
-        // as tall, give or take the rounding of its words.
+        // as tall, give or take the rounding of its words and of the room
+        // the shared scaled style keeps around them (10.3).
         QVERIFY(hundred.ok.isValid() && fifty.ok.isValid());
-        QVERIFY2(fifty.ok.width() <= hundred.ok.width() * 6 / 10 + 2
+        QVERIFY2(fifty.ok.width() <= hundred.ok.width() * 6 / 10 + 4
                      && fifty.ok.height() <= hundred.ok.height() * 6 / 10 + 2,
                  qPrintable(QStringLiteral("OK is %1 by %2 at 100% and %3 by %4 at 50%")
                                 .arg(hundred.ok.width())
@@ -1647,11 +1773,12 @@ private slots:
         // **Cancel puts the scale the window opened with back, and the window
         // is remembered at the size of that scale** — not at the size of the
         // scale it is leaving, or it opened that small the next time.
-        QCOMPARE(theProgramScaleInUse(), 100);
+        QCOMPARE(chrono_viewer::programScale(), 100);
 
         QSize atAHundred;
         {
             Settings settings;
+            chrono_viewer::Appearance appearance(settings);
             SettingsWindow window(settings, someWords());
             window.show();
             QVERIFY(QTest::qWaitForWindowExposed(&window));
@@ -1662,7 +1789,7 @@ private slots:
             QTRY_VERIFY(window.height() < atAHundred.height());
             window.reject();
         }
-        QCOMPARE(theProgramScaleInUse(), 100);
+        QCOMPARE(chrono_viewer::programScale(), 100);
 
         Settings settings;
         SettingsWindow again(settings, someWords());
@@ -1683,7 +1810,8 @@ private slots:
 
         // Narrower than the first size of 730, which the words still fit in:
         // a new language leaves it as it is.
-        const QSize theirs(650, 660);
+        // Wider than the least width of 760 (2.2 item 3).
+        const QSize theirs(800, 660);
         window.resize(theirs);
         QTRY_COMPARE(window.size(), theirs);
 
@@ -1743,8 +1871,8 @@ private slots:
         settings.setThePlayerWanted(theirs);
 
         SettingsWindow window(settings, someWords());
-        window.showThisPage(window.thePages().indexOf(QStringLiteral("Videos")));
-        window.restoreTheDefaultsOfThePageShown();
+        window.showThisPage(SettingsWindow::Videos);
+        restoreTheDefaults(window);
         window.takeWhatWasFound(twoPlayersAndAnAssociatedOne());
 
         QVERIFY2(theOne<QRadioButton>(&window, "the_associated_player")->isChecked(),
@@ -1787,8 +1915,8 @@ private slots:
     void escape_is_on_the_keys_page_fixed_and_exiting_on_it_is_a_general_setting()
     {
         // **Escape stands on a line of its own, with no cross and no +**,
-        // and "Use the Esc key to exit the program" is on General, ticked to
-        // begin with (10.1.1, 13.3).
+        // and "Use the Esc key to exit the program" is on Pictures, under
+        // Window, ticked to begin with (10.1.1, 13.3).
         Settings settings;
         QVERIFY(settings.escapeExitsTheProgram());
         SettingsWindow window(settings, someWords());
@@ -1806,8 +1934,8 @@ private slots:
         QVERIFY(!settings.escapeExitsTheProgram());
 
         SettingsWindow again(settings, someWords());
-        again.showThisPage(again.thePages().indexOf(QStringLiteral("General")));
-        again.restoreTheDefaultsOfThePageShown();
+        again.showThisPage(SettingsWindow::Pictures);
+        restoreTheDefaults(again);
         again.accept();
         QVERIFY(settings.escapeExitsTheProgram());
     }

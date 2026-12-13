@@ -6,9 +6,10 @@
 # Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
 #
 # --- Version ------------------------------------------------------------
-# build_in_container.sh 1.2.72
+# build_in_container.sh 2.0.74
 #
 # --- Version history ----------------------------------------------------
+# v2.0.74: The icon sets, the fonts and their licence, and the desktop portal theme plugin go into the program folder
 # v1.2.72: The application icon, art/chrono-viewer.svg, goes into the container; drafts in art/ never do
 # v1.0.1: The licences folder of 16.4, and no program folder without it
 # v1.0.0: Initial release
@@ -36,7 +37,7 @@ stop() {
 # Only what a build needs is copied in, never the whole folder: it holds files that are for nobody else (17.1.1.3).
 rm -rf /work
 mkdir -p /work
-tar -C /src -cf - CMakeLists.txt LICENSE art/chrono-viewer.svg src packaging translations third-party | tar -C /work -xf -
+tar -C /src -cf - CMakeLists.txt LICENSE art/chrono-viewer.svg art/icons-dark art/icons-light fonts src packaging translations third-party | tar -C /work -xf -
 
 cmake -S /work -B /work/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF \
     -DCMAKE_PREFIX_PATH="$QT" -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_INSTALL_PREFIX="$OUT" >/dev/null
@@ -59,6 +60,9 @@ copy_plugins platforminputcontexts '*.so'
 copy_plugins xcbglintegrations '*.so'
 copy_plugins imageformats '*.so'
 copy_plugins iconengines 'libqsvgicon.so'
+# The desktop's own platform themes, so the file dialogs and the colour scheme of the desktop are known
+# (application-requirements.md 9.2).
+copy_plugins platformthemes 'libqxdgdesktopportal.so'
 copy_plugins tls '*.so'
 for kind in "$QT"/plugins/wayland-*; do
     copy_plugins "$(basename "$kind")" '*.so'
@@ -136,6 +140,7 @@ licence qt /work/packaging/licences/LGPL-3.0.txt /work/packaging/licences/GPL-3.
     "$QT"/sbom/*.spdx* "$QT"/share/qt6/wayland/protocols/MIT_LICENSE.txt \
     "$QT"/share/qt6/wayland/protocols/text-input/v2/HPND_LICENSE.txt
 licence zlib /work/third-party/zlib-1.4/LICENSE
+licence noto-fonts /work/fonts/OFL.txt
 licence libjpeg-turbo /work/third-party/libjpeg-turbo-3.2.1/LICENSE.md /work/third-party/libjpeg-turbo-3.2.1/README.ijg
 # The KDE readers, and what the readers are built with; their texts were kept when the builder image was made.
 for name in kimageformats karchive openexr imath; do

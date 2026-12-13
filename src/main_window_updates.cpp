@@ -19,15 +19,17 @@
 
 #include "about_box.h"
 #include "update_available_dialog.h"
+#include "program_restart.h"
 #include "updater.h"
 
 #include <QApplication>
 #include <QTimer>
 
 // --- Version ------------------------------------------------------------
-// main_window_updates.cpp 1.2.68
+// main_window_updates.cpp 2.0.74
 
 // --- Version history ----------------------------------------------------
+// v2.0.74: Restart through the one restart; a by-hand offer opens the window modal
 // v1.2.68: Initial release: the update of the owner's Chrono IP Scanner in the main window (16.8)
 
 namespace {
@@ -42,15 +44,20 @@ void MainWindow::makeUpdates()
     m_updater = new Updater(m_settings, this);
     connect(m_updater, &Updater::offered, this, &MainWindow::offerUpdate);
 
-    // Restart after the install, or the Windows setup started: the program
-    // closes, and the new version starts after it (16.8.7.1, 16.8.7.3). A
-    // close the person called off — Cancel on the question of 14.7 — keeps
-    // the program running.
+    // The Windows setup started: the program closes so the setup can
+    // replace it (16.8.7.3). A close the person called off keeps it running.
     connect(m_updater, &Updater::quitRequested, this, [this] {
         if (close())
             QCoreApplication::quit();
-        else
-            m_updater->restartCalledOff();
+    });
+
+    // **Restart after the install goes through the one restart**
+    // (application-requirements.md 11.5): the busy work stops, the event
+    // loop ends without asking any window, and main() starts the new version
+    // once this process is gone.
+    connect(m_updater, &Updater::restartRequested, this, [this] {
+        stopTheBusyWorkForARestart();
+        chrono_viewer::requestRestart(false);
     });
 
     // **A check never delays the window coming up** (16.8.2.3): the first
@@ -68,7 +75,8 @@ void MainWindow::offerUpdate(bool byHand)
         if (m_aboutBox != nullptr)
             m_aboutBox->close();
         m_updateWaiting = false;
-        m_updateDialog->show();
+        // Asked for by hand: in front, modal (2.5 rule 4).
+        m_updateDialog->open();
         m_updateDialog->raise();
         m_updateDialog->activateWindow();
         return;

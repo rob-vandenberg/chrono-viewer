@@ -15,54 +15,97 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
+
 #pragma once
 
+#include <QColor>
 #include <QPalette>
-#include <QString>
 
 // --- Version ------------------------------------------------------------
-// theme.h 1.2.73
+// theme.h 2.0.74
 
 // --- Version history ----------------------------------------------------
-// v1.2.73: The icon set follows the theme too
-// v1.0.0: Initial release
+// v2.0.74: Copied whole from Chrono IP Scanner 1.5.152 (application-requirements.md 9.3, 10.3)
+// v1.5.133: slider_fill, slider_handle and slider_tick: 51 named colours (changelist CQ)
+// v1.5.131: The 48 named colours of application-requirements.md (APPLICATION-REQUIREMENTS.md 3.9.2), changelist CO
+// v0.0.3: Initial release, adapted from Chrono Rename
 
-class QApplication;
+namespace chrono_viewer {
 
-// The person chooses the theme, and the program never chooses for them
-// (6.7). Three choices, and no more.
-enum class Theme
-{
-    Light,          // always light, whatever the machine is set to (6.7.1)
-    Dark,           // always dark, whatever the machine is set to (6.7.2)
-    FollowTheSystem // what the machine says it is set to, and it changes with it (6.7.3)
+enum class Theme { System, Light, Dark };
+
+QString themeName(Theme theme);
+Theme themeFromName(const QString& name);
+
+// What the choice comes to now. A system that does not say counts as light.
+bool isDark(Theme theme);
+
+// The program's own colours, the same in every Chrono program (APPLICATION-REQUIREMENTS.md, section 3.9.2), by
+// name. Every colour the program draws comes from here.
+enum class ThemeColour {
+    Window,
+    WindowText,
+    Base,
+    AlternateBase,
+    Text,
+    Placeholder,
+    DisabledText,
+    Button,
+    ButtonTop,
+    ButtonBottom,
+    ButtonPressed,
+    ButtonBorder,
+    ButtonText,
+    FieldBorder,
+    ViewBorder,
+    Frame,
+    HeaderTop,
+    HeaderBottom,
+    HeaderBorder,
+    Highlight,
+    HighlightedText,
+    Focus,
+    TooltipBase,
+    TooltipText,
+    Link,
+    LinkVisited,
+    BrightText,
+    Light,
+    Midlight,
+    Mid,
+    Dark,
+    Shadow,
+    ScrollbarGroove,
+    ScrollbarHandle,
+    ScrollbarHandleHover,
+    SliderGroove,
+    SliderFill,
+    SliderHandle,
+    SliderTick,
+    IndicatorBorder,
+    IndicatorFill,
+    IndicatorMark,
+    MenuBase,
+    Separator,
+    Icon,
+    IconFolder,
+    IconInformation,
+    IconWarning,
+    IconCritical,
+    IconOnColour,
+    Danger,
 };
 
-// The words these are kept under in the settings. A machine reads them, so
-// they are deliberately not translatable (16.7.4).
-QString nameOfTheme(Theme theme);
-Theme themeFromName(const QString &name, Theme fallback = Theme::FollowTheSystem);
+// The colour of that name in the theme in use (useDarkColours).
+QColor themeColour(ThemeColour name);
+// The colour of that name in the dark or the light theme.
+QColor themeColour(ThemeColour name, bool dark);
+// Which of the two themes themeColour() answers from: set whenever the theme is shown.
+void useDarkColours(bool dark);
+bool usesDarkColours();
 
-// Which of the two looks a choice comes to, now. With Follow the system this
-// asks the machine; a machine that does not say which it is set to means
-// light, and that is not a fault (6.7.3).
-bool theLookIsDark(Theme chosen);
+// The colors of every window, built from the named colours.
+QPalette lightPalette();
+QPalette darkPalette();
 
-// The two palettes, built for light and for dark from Qt's own (6.7.7).
-QPalette theLightPalette();
-QPalette theDarkPalette();
-
-// Puts a theme in use, at once, on every window of the program (6.7.5).
-//
-// Underneath it is **Qt's own style that can be coloured**, not the one the
-// system itself draws with: on Windows the system's style ignores colours
-// given to it, and on this machine — measured on 15 November 2026 with
-// Qt 6.10.2 on X11 — asking Qt to be light or dark does nothing at all. The
-// colours are therefore ours, as they are in the owner's other chrono
-// programs, and there are no stylesheets of our own to maintain.
-//
-// **The icons follow the theme too** (6.7.8): with a desktop whose icon set
-// has a light and a dark version ("breeze" and "breeze-dark"), the version
-// that matches the program's look is put in use, so an icon on a button is
-// never near white on a light button, nor near black on a dark one.
-void putTheThemeInUse(QApplication *application, Theme chosen);
+} // namespace chrono_viewer

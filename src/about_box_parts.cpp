@@ -19,6 +19,8 @@
 
 #include "about_box_parts.h"
 
+#include "program_scale.h"
+#include "theme.h"
 #include "scaled_style.h"
 
 #include <QApplication>
@@ -33,9 +35,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// about_box_parts.cpp 1.2.70
+// about_box_parts.cpp 2.0.74
 
 // --- Version history ----------------------------------------------------
+// v2.0.74: The colours of the theme's named table, the scroll bar's groove its own colour
 // v1.2.70: Initial release: the colours, buttons, scroll bar and licence field of the About box
 
 namespace {
@@ -47,30 +50,40 @@ constexpr int kHandleCorner = 2;
 // The handle stands this far inside the scroll bar's sides, at 100%.
 constexpr int kHandleInset = 4;
 
-QColor fromHex(const char *hex)
+} // namespace
+
+namespace {
+
+// **The colours of the program's own table** (application-requirements.md
+// 9.2), the same in every Chrono program; the About box keeps none of its own.
+AboutColours fromTheTable(bool dark)
 {
-    return QColor(QLatin1String(hex));
+    using chrono_viewer::ThemeColour;
+    const auto colour = [dark](ThemeColour name) { return chrono_viewer::themeColour(name, dark); };
+    return {colour(ThemeColour::Window),          colour(ThemeColour::WindowText),
+            colour(ThemeColour::Base),            colour(ThemeColour::FieldBorder),
+            colour(ThemeColour::ScrollbarHandle), colour(ThemeColour::ButtonTop),
+            colour(ThemeColour::ButtonBottom),    colour(ThemeColour::Link),
+            colour(ThemeColour::ButtonText),      colour(ThemeColour::ButtonBorder),
+            colour(ThemeColour::Highlight),       colour(ThemeColour::HighlightedText),
+            colour(ThemeColour::ScrollbarGroove)};
 }
 
 } // namespace
 
 AboutColours AboutColours::dark()
 {
-    return {fromHex("#2B2D30"), fromHex("#E8E8E8"), fromHex("#1F2124"), fromHex("#222427"),
-            fromHex("#707173"), fromHex("#4B4E52"), fromHex("#404347"), fromHex("#5A88B5"),
-            fromHex("#E8E8E8"), fromHex("#212224"), fromHex("#3D81C9"), fromHex("#FFFFFF")};
+    return fromTheTable(true);
 }
 
 AboutColours AboutColours::light()
 {
-    return {fromHex("#EFEFEF"), fromHex("#1C1C1C"), fromHex("#FFFFFF"), fromHex("#B8B8B8"),
-            fromHex("#A4A4A4"), fromHex("#FEFEFE"), fromHex("#E4E4E4"), fromHex("#5E8ABE"),
-            fromHex("#1C1C1C"), fromHex("#AFAFAF"), fromHex("#2D6FB8"), fromHex("#FFFFFF")};
+    return fromTheTable(false);
 }
 
 AboutColours AboutColours::ofTheThemeInUse()
 {
-    return QApplication::palette().color(QPalette::Window).lightness() < 128 ? dark() : light();
+    return chrono_viewer::usesDarkColours() ? dark() : light();
 }
 
 void AboutButton::setColours(const AboutColours &colours)
@@ -84,7 +97,7 @@ void AboutButton::paintEvent(QPaintEvent *)
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing);
     const QRectF outline = QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5);
-    const qreal corner = scaledByTheProgram(kButtonCorner);
+    const qreal corner = chrono_viewer::scaledSize(kButtonCorner);
 
     // Pressed, the gradient turns round, so the button looks pushed in.
     QLinearGradient gradient(outline.topLeft(), outline.bottomLeft());
@@ -123,7 +136,7 @@ void AboutScrollBar::paintEvent(QPaintEvent *)
     const QRect handle = style()->subControlRect(QStyle::CC_ScrollBar, &option, QStyle::SC_ScrollBarSlider, this);
 
     QPainter painter(this);
-    painter.fillRect(rect(), m_colours.fieldBackground);
+    painter.fillRect(rect(), m_colours.groove);
     painter.setPen(m_colours.border);
     painter.drawRect(rect().adjusted(0, 0, -1, -1));
 
@@ -152,9 +165,9 @@ void AboutScrollBar::paintEvent(QPaintEvent *)
 
     // The handle, only when there is something to scroll.
     if (maximum() > minimum() && handle.isValid()) {
-        const int inset = scaledByTheProgram(kHandleInset);
+        const int inset = chrono_viewer::scaledSize(kHandleInset);
         const QRectF shown = QRectF(handle).adjusted(inset, 1, -inset, -1);
-        const qreal corner = scaledByTheProgram(kHandleCorner);
+        const qreal corner = chrono_viewer::scaledSize(kHandleCorner);
         painter.drawRoundedRect(shown, corner, corner);
     }
 }

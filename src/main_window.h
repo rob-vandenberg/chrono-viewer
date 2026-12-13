@@ -42,9 +42,10 @@
 #include <QStringList>
 
 // --- Version ------------------------------------------------------------
-// main_window.h 1.2.68
+// main_window.h 2.0.74
 
 // --- Version history ----------------------------------------------------
+// v2.0.74: stopTheBusyWorkForARestart
 // v1.2.68: The update of Chrono IP Scanner and the About box of Chrono Vault; the line offering a newer version is gone
 // v1.0.27: The slideshow: Space starts, pauses and resumes it, its page, transitions, texts and details
 // v1.0.26: Play video on Ctrl+Enter, Enter opens in Thumbnails, Thumbnails in the menu, Details first
@@ -315,6 +316,8 @@ private:
 
 protected:
     void closeEvent(QCloseEvent *event) override;
+    // Before the one restart: what a close would write is written.
+    void stopTheBusyWorkForARestart();
     void contextMenuEvent(QContextMenuEvent *event) override;
     void moveEvent(QMoveEvent *event) override;
     void resizeEvent(QResizeEvent *event) override;

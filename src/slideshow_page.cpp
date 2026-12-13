@@ -17,7 +17,12 @@
 
 #include "slideshow_page.h"
 
-#include "said_again.h"
+#include "language_switch.h"
+#include "scaled_sizes.h"
+
+#include <QAbstractButton>
+#include <QCoreApplication>
+#include <QGroupBox>
 
 #include <QCheckBox>
 #include <QColorDialog>
@@ -33,24 +38,48 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// slideshow_page.cpp 1.0.2
+// slideshow_page.cpp 2.0.74
 
 // --- Version history ----------------------------------------------------
+// v2.0.74: A page of framed groups; every change said at once
 // v1.0.2: Opacity for the three texts and the pause mark; the fit fields inside a border
 // v1.0.1: The slideshow's background color and its four fit modes
 // v1.0.0: Initial release
 
+using chrono_viewer::showTranslated;
+
 namespace {
 
-void said(QObject *object, const char *words)
+QString inTheLanguageInUse(const char *words)
 {
-    SaidAgain::say(object, "SlideshowPage", words);
+    return QCoreApplication::translate("SlideshowPage", words);
+}
+
+// A lasting text, said again in whatever language is chosen next (13.3).
+void said(QLabel *label, const char *words)
+{
+    showTranslated(label, [label, words] { label->setText(inTheLanguageInUse(words)); });
+}
+
+void said(QAbstractButton *button, const char *words)
+{
+    showTranslated(button, [button, words] { button->setText(inTheLanguageInUse(words)); });
+}
+
+void said(QGroupBox *box, const char *words)
+{
+    showTranslated(box, [box, words] { box->setTitle(inTheLanguageInUse(words)); });
+}
+
+void sayItem(QComboBox *box, int index, const char *words)
+{
+    showTranslated(box, [box, index, words] { box->setItemText(index, inTheLanguageInUse(words)); });
 }
 
 void anItem(QComboBox *box, const char *words, int value)
 {
     box->addItem(QString(), value);
-    SaidAgain::sayItem(box, box->count() - 1, "SlideshowPage", words);
+    sayItem(box, box->count() - 1, words);
 }
 
 QLabel *aRowCalled(QWidget *parent, const char *words)
@@ -80,16 +109,26 @@ void choose(QComboBox *box, int value)
 // --- TextLookBox -------------------------------------------------------------
 
 TextLookBox::TextLookBox(const char *title, const QString &name, QWidget *parent)
-    : QGroupBox(parent)
+    : QWidget(parent)
 {
     setObjectName(name);
-    said(this, title);
 
     // **Its own tick says whether the text is shown at all**, and greys
     // what is below it while it is not.
-    setCheckable(true);
+    auto *oneUnderTheOther = new QVBoxLayout(this);
+    oneUnderTheOther->setContentsMargins(0, 0, 0, 0);
+    chrono_viewer::setScaledSpacing(oneUnderTheOther, settings_spacing::kBetweenControls);
+    m_shown = new QCheckBox(this);
+    m_shown->setObjectName(name + QStringLiteral("_shown"));
+    said(m_shown, title);
+    oneUnderTheOther->addWidget(m_shown);
+    auto *rest = new QWidget(this);
+    oneUnderTheOther->addWidget(rest);
+    connect(m_shown, &QCheckBox::toggled, rest, &QWidget::setEnabled);
+    rest->setEnabled(false);
 
-    auto *rows = new QFormLayout(this);
+    auto *rows = new QFormLayout(rest);
+    rows->setContentsMargins(0, 0, 0, 0);
 
     m_corner = new QComboBox(this);
     m_corner->setObjectName(name + QStringLiteral("_corner"));
@@ -107,7 +146,7 @@ TextLookBox::TextLookBox(const char *title, const QString &name, QWidget *parent
     m_typeface = new QComboBox(this);
     m_typeface->setObjectName(name + QStringLiteral("_typeface"));
     m_typeface->addItem(QString(), QString());
-    SaidAgain::sayItem(m_typeface, 0, "SlideshowPage", QT_TR_NOOP("The program's own"));
+    sayItem(m_typeface, 0, QT_TR_NOOP("The program's own"));
     for (const QString &family : QFontDatabase::families())
         m_typeface->addItem(family, family);
     rows->addRow(aRowCalled(this, QT_TR_NOOP("Typeface")), onItsOwn(m_typeface));
@@ -153,6 +192,16 @@ TextLookBox::TextLookBox(const char *title, const QString &name, QWidget *parent
     showTheColour();
 }
 
+bool TextLookBox::isChecked() const
+{
+    return m_shown->isChecked();
+}
+
+void TextLookBox::setChecked(bool shown)
+{
+    m_shown->setChecked(shown);
+}
+
 void TextLookBox::showTheLook(const TextLook &look)
 {
     setChecked(look.shown);
@@ -194,6 +243,7 @@ void TextLookBox::setTheColour(const QColor &colour)
         return;
     m_colourChosen = colour;
     showTheColour();
+    emit colourChosen();
 }
 
 void TextLookBox::pickAColour()
@@ -217,11 +267,15 @@ void TextLookBox::showTheColour()
 // --- SlideshowPage -----------------------------------------------------------
 
 SlideshowPage::SlideshowPage(QWidget *parent)
-    : QWidget(parent)
+    : SettingsPage(parent)
 {
     setObjectName(QStringLiteral("the_slideshow_page"));
-    auto *oneUnderTheOther = new QVBoxLayout(this);
+    // **A column of groups, each a heading with its frame**
+    // (application-requirements.md, section 4).
+    addHeading(QT_TRANSLATE_NOOP("SettingsWindow", "Slides"));
     auto *rows = new QFormLayout;
+    rows->setContentsMargins(0, 0, 0, 0);
+    this->rows()->addLayout(rows);
 
     m_seconds = new QSpinBox(this);
     m_seconds->setObjectName(QStringLiteral("the_time_per_slide"));
@@ -266,11 +320,12 @@ SlideshowPage::SlideshowPage(QWidget *parent)
     anItem(m_fitMode, QT_TR_NOOP("Intelligent"), int(FitMode::Intelligent));
     connect(m_fitMode, &QComboBox::currentIndexChanged, this, &SlideshowPage::greyWhatIntelligentAloneUses);
 
-    // **The fit mode and its four numbers stand together inside a border**,
-    // with no title, by the owner's word.
-    auto *fitBox = new QGroupBox(this);
+    // **The fit mode and its four numbers stand together in one group.**
+    addHeading(QT_TRANSLATE_NOOP("SettingsWindow", "Fit"));
+    auto *fitBox = new QWidget(this);
     fitBox->setObjectName(QStringLiteral("the_fit_box"));
     auto *fitRows = new QFormLayout(fitBox);
+    fitRows->setContentsMargins(0, 0, 0, 0);
     fitRows->addRow(aRowCalled(fitBox, QT_TR_NOOP("Fit mode")), onItsOwn(m_fitMode));
 
     const auto aPercentage = [this](const char *name, int most) {
@@ -288,9 +343,10 @@ SlideshowPage::SlideshowPage(QWidget *parent)
     fitRows->addRow(aRowCalled(fitBox, QT_TR_NOOP("Largest stretch")), onItsOwn(m_maxStretch));
     fitRows->addRow(aRowCalled(fitBox, QT_TR_NOOP("Largest gap left")), onItsOwn(m_maxGap));
     fitRows->addRow(aRowCalled(fitBox, QT_TR_NOOP("Crop anchor from the top")), onItsOwn(m_anchor));
-    oneUnderTheOther->addLayout(rows);
-    oneUnderTheOther->addWidget(fitBox);
+    this->rows()->addWidget(fitBox);
     showTheBackground();
+
+    addHeading(QT_TRANSLATE_NOOP("SettingsWindow", "Playing"));
 
     m_loop = new QCheckBox(this);
     m_loop->setObjectName(QStringLiteral("loop_the_slideshow"));
@@ -301,26 +357,30 @@ SlideshowPage::SlideshowPage(QWidget *parent)
     m_keepAwake = new QCheckBox(this);
     m_keepAwake->setObjectName(QStringLiteral("keep_the_screen_awake"));
     said(m_keepAwake, QT_TR_NOOP("Keep the screen awake"));
-    oneUnderTheOther->addWidget(m_loop);
-    oneUnderTheOther->addWidget(m_fullScreen);
-    oneUnderTheOther->addWidget(m_keepAwake);
+    for (QCheckBox *one : {m_loop, m_fullScreen, m_keepAwake})
+        this->rows()->addWidget(one);
 
+    addHeading(QT_TRANSLATE_NOOP("SettingsWindow", "Countdown"));
     m_countdown = new TextLookBox(QT_TR_NOOP("Show the countdown"), QStringLiteral("the_countdown"), this);
+    this->rows()->addWidget(m_countdown);
+    addHeading(QT_TRANSLATE_NOOP("SettingsWindow", "File name"));
     m_fileName = new TextLookBox(QT_TR_NOOP("Show the file name"), QStringLiteral("the_file_name"), this);
+    this->rows()->addWidget(m_fileName);
+    addHeading(QT_TRANSLATE_NOOP("SettingsWindow", "Picture details"));
     m_details = new TextLookBox(QT_TR_NOOP("Show the picture details"), QStringLiteral("the_picture_details"), this);
-    oneUnderTheOther->addWidget(m_countdown);
-    oneUnderTheOther->addWidget(m_fileName);
-    oneUnderTheOther->addWidget(m_details);
+    this->rows()->addWidget(m_details);
+    for (TextLookBox *box : {m_countdown, m_fileName, m_details})
+        connect(box, &TextLookBox::colourChosen, this, &SlideshowPage::changed);
 
-    // **The pause mark's opacity**, in a border of its own with no title
-    // (10.7.2).
-    auto *pauseBox = new QGroupBox(this);
+    // **The pause mark's opacity** (10.7.2).
+    addHeading(QT_TRANSLATE_NOOP("SettingsWindow", "Pause mark"));
+    auto *pauseBox = new QWidget(this);
     pauseBox->setObjectName(QStringLiteral("the_pause_mark_box"));
     auto *pauseRows = new QFormLayout(pauseBox);
+    pauseRows->setContentsMargins(0, 0, 0, 0);
     m_pauseMarkOpacity = aPercentage("the_pause_mark_opacity", 100);
     pauseRows->addRow(aRowCalled(pauseBox, QT_TR_NOOP("Pause mark opacity")), onItsOwn(m_pauseMarkOpacity));
-    oneUnderTheOther->addWidget(pauseBox);
-    oneUnderTheOther->addStretch(1);
+    this->rows()->addWidget(pauseBox);
 }
 
 void SlideshowPage::showTheSettings(const SlideshowSettings &settings)
@@ -377,6 +437,7 @@ void SlideshowPage::setTheBackground(const QColor &colour)
         return;
     m_backgroundChosen = colour;
     showTheBackground();
+    emit changed();
 }
 
 void SlideshowPage::pickTheBackground()

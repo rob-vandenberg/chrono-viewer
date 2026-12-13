@@ -26,7 +26,9 @@
 #include "update_check.h"
 #include "view_scale.h"
 
+#include <QHash>
 #include <QSet>
+#include <QVariant>
 #include <QDateTime>
 #include <QRect>
 #include <QString>
@@ -36,9 +38,10 @@
 #include <memory>
 
 // --- Version ------------------------------------------------------------
-// settings.h 1.2.68
+// settings.h 2.0.74
 
 // --- Version history ----------------------------------------------------
+// v2.0.74: appearance/ keys, the theme of the shared code, everySetting, putTheseBack, deleteTheFile, languageIsKept
 // v1.2.68: The skipped version of the update; the first start and the newest version told about are gone
 // v1.0.17: Escape is fixed and backs out; Full screen toggle, Slideshow start/pause and Slideshow stop
 // v1.0.16: The slideshow: Space starts, pauses and resumes it, its page, transitions, texts and details
@@ -114,6 +117,17 @@ public:
     // not say. Qt itself only says that it failed, so the file is asked.
     QString whyItCouldNotBeWritten() const;
 
+    // **The factory reset** (application-requirements.md 12.2): every value
+    // goes and the file itself is deleted. Nothing is written after it.
+    void deleteTheFile();
+
+    // **Every setting as it stands**, for the Settings window: what Cancel
+    // puts back (application-requirements.md 5.3). What is remembered and
+    // is no setting — the places and sizes of windows, the pickers, the
+    // Recent list itself — is left out, so Cancel never touches it.
+    QHash<QString, QVariant> everySetting() const;
+    void putTheseBack(const QHash<QString, QVariant> &settings);
+
     WindowState windowState() const;
     void setWindowState(const WindowState &state);
 
@@ -133,8 +147,8 @@ public:
     // The theme the person chose: Light, Dark or Follow the system (6.7).
     // A setting of the General page (13.3), and Follow the system is what a
     // machine that has never run this program starts with.
-    Theme theme() const;
-    void setTheme(Theme chosen);
+    chrono_viewer::Theme theme() const;
+    void setTheme(chrono_viewer::Theme chosen);
 
     // **How many pictures File > Recent holds** (6.5.9.2), in the one place
     // that says so: the window keeps its own list while the program runs
@@ -185,6 +199,8 @@ public:
     // we ship it, and English otherwise, and it takes effect at the next
     // start.
     QString language() const;
+    // Whether a language was ever kept: not at a first start.
+    bool languageIsKept() const;
     void setLanguage(const QString &code);
 
     // Whether the window's place and size are remembered at all (13.3).
@@ -341,6 +357,7 @@ private:
     // a run, and every key this run writes is read back all the same.
     bool m_readsTheFile = true;
     QSet<QString> m_writtenThisRun;
+    void moveTheAppearanceOfBefore();
     bool mayRead(const QString &key) const;
     void write(const QString &key, const QVariant &value);
     void erase(const QString &key);

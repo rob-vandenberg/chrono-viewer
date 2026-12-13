@@ -4,9 +4,10 @@
 ; Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
 ;
 ; --- Version ------------------------------------------------------------
-; chrono-viewer.iss 1.0.5
+; chrono-viewer.iss 2.0.74
 ;
 ; --- Version history ----------------------------------------------------
+; v2.0.74: The setup ends in -x64-setup.exe, and chooses the language of the person who installs
 ; v1.0.5: Microsoft's C++ runtime is brought along and installed, silently, where the machine's is missing or older
 ; v1.0.4: The icon entries of 1.0.3 are removed again: the blank icon was only Windows' cache
 ; v1.0.3: Each kind of picture carries the program's own icon, so Open with shows it
@@ -48,7 +49,7 @@ DefaultGroupName=Chrono Viewer
 DisableProgramGroupPage=yes
 LicenseFile={#ProjectRoot}\LICENSE
 OutputDir={#OutDir}
-OutputBaseFilename=chrono-viewer-{#ChronoVersion}-setup
+OutputBaseFilename=chrono-viewer-{#ChronoVersion}-x64-setup
 SetupIconFile={#ProjectRoot}\packaging\icons\chrono-viewer.ico
 Compression=lzma2/max
 SolidCompression=yes
@@ -206,6 +207,11 @@ Root: HKA; Subkey: "Software\Classes\ChronoViewer.AssocFile.XPM\DefaultIcon"; Va
 Root: HKA; Subkey: "Software\Classes\.xpm\OpenWithProgids"; ValueType: string; ValueName: "ChronoViewer.AssocFile.XPM"; ValueData: ""; Flags: uninsdeletevalue
 Root: HKA; Subkey: "Software\Chrono Viewer\Capabilities\FileAssociations"; ValueType: string; ValueName: ".xpm"; ValueData: "ChronoViewer.AssocFile.XPM"
 
+[INI]
+; The language is chosen at the install, before the program is first seen: the computer's language when the program
+; has it, else US English (application-requirements.md 8.1 item 8). A language chosen before is never changed.
+Filename: "{userappdata}\Chrono\Chrono Viewer.ini"; Section: "appearance"; Key: "language"; String: "{code:TheLanguage}"; Flags: createkeyifdoesntexist
+
 [Icons]
 Name: "{group}\Chrono Viewer"; Filename: "{app}\chrono-viewer.exe"; IconFilename: "{app}\chrono-viewer.ico"
 Name: "{autodesktop}\Chrono Viewer"; Filename: "{app}\chrono-viewer.exe"; IconFilename: "{app}\chrono-viewer.ico"; Tasks: desktopicon
@@ -214,6 +220,20 @@ Name: "{autodesktop}\Chrono Viewer"; Filename: "{app}\chrono-viewer.exe"; IconFi
 Filename: "{app}\chrono-viewer.exe"; Description: "Start Chrono Viewer"; Flags: nowait postinstall skipifsilent
 
 [Code]
+// The program's language for this computer's: UK English, Dutch, else US English.
+function TheLanguage(Param: String): String;
+var
+  Language: Integer;
+begin
+  Language := GetUILanguage;
+  if Language = $0809 then
+    Result := 'en_GB'
+  else if (Language and $3FF) = $13 then
+    Result := 'nl'
+  else
+    Result := 'en_US';
+end;
+
 // **The C++ runtime** (17.2.4). The program needs Microsoft's C++ runtime of the version it was built with, or a
 // newer one; against an older one it crashes as it starts, without a word. So the setup looks at the runtime's own
 // libraries in the machine's system folder, and where one is missing or older, it runs Microsoft's installer of the

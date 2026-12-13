@@ -17,9 +17,11 @@
 
 #include "settings.h"
 
-#include "languages.h"
+#include "appearance.h"
 
 #include "program_scale.h"
+
+#include <QLocale>
 
 #include <QFile>
 #include <QFileInfo>
@@ -28,9 +30,10 @@
 #include <QTemporaryFile>
 
 // --- Version ------------------------------------------------------------
-// settings.cpp 1.2.68
+// settings.cpp 2.0.74
 
 // --- Version history ----------------------------------------------------
+// v2.0.74: appearance/theme, scale and language, moved once; everySetting and putTheseBack; deleteTheFile; Recent cut when written
 // v1.2.68: The skipped version of the update; the first start and the newest version told about are gone
 // v1.0.21: Escape is fixed and backs out; Full screen toggle, Slideshow start/pause and Slideshow stop
 // v1.0.20: Opacity for the three texts and the pause mark; the fit fields inside a border
@@ -55,6 +58,8 @@
 // v1.0.1: What the folder is sorted on, and the edges that step through it
 // v1.0.0: Initial release
 
+using namespace chrono_viewer;
+
 namespace {
 
 // The keys a machine reads are deliberately not translatable (16.7.4).
@@ -70,7 +75,11 @@ constexpr auto kStepByEdges = "view/step_by_clicking_the_edges";
 constexpr auto kHowPicturesOpen = "view/a_picture_opens_at";
 constexpr auto kTheirPercentage = "view/a_picture_opens_at_percentage";
 constexpr auto kTheWheelZooms = "view/the_wheel_zooms";
-constexpr auto kTheme = "view/theme";
+// The theme, the scale and the language stand in the group "appearance" of
+// every Chrono program (application-requirements.md 13.2); the keys of
+// before 2.0.74 are moved there once, so nobody loses a choice.
+constexpr auto kTheme = "appearance/theme";
+constexpr auto kThemeOfBefore = "view/theme";
 constexpr auto kShowTheStatusBar = "view/show_the_status_bar";
 constexpr auto kRecentPictures = "recent/pictures";
 
@@ -85,8 +94,10 @@ QStringList theLastOfThem(QStringList paths, int howMany)
     return paths;
 }
 constexpr auto kKeepTheRecent = "view/keep_the_recent_pictures";
-constexpr auto kProgramScale = "view/how_large_the_program_draws_itself";
-constexpr auto kLanguage = "general/language";
+constexpr auto kProgramScale = "appearance/scale";
+constexpr auto kProgramScaleOfBefore = "view/how_large_the_program_draws_itself";
+constexpr auto kLanguage = "appearance/language";
+constexpr auto kLanguageOfBefore = "general/language";
 constexpr auto kRememberTheWindow = "window/remember_where_it_was";
 constexpr auto kHowOftenToCheck = "update/how_often_to_check";
 constexpr auto kLastAnsweredCheck = "update/when_the_last_check_was_answered";
@@ -171,6 +182,34 @@ Settings::Settings(Reading reading)
     // default for this run — the same thing a damaged file does (13.8) —
     // while the file on the disk is left exactly as it was.
     m_readsTheFile = reading == Reading::TheFile;
+
+    // `--reset` leaves the file exactly as it was (5.9).
+    if (m_theFileCouldBeRead && m_readsTheFile)
+        moveTheAppearanceOfBefore();
+}
+
+void Settings::moveTheAppearanceOfBefore()
+{
+    // Once: a value under its old key goes to its new one, unless the new
+    // one was written already, and the old key is taken away.
+    const std::pair<const char *, const char *> moves[] = {
+        {kThemeOfBefore, kTheme}, {kProgramScaleOfBefore, kProgramScale}, {kLanguageOfBefore, kLanguage}};
+    bool moved = false;
+    for (const auto &[before, now] : moves) {
+        if (!m_settings->contains(QLatin1String(before)))
+            continue;
+        QString value = m_settings->value(QLatin1String(before)).toString();
+        if (before == kThemeOfBefore && value == QLatin1String("follow_the_system"))
+            value = themeName(Theme::System);
+        if (before == kLanguageOfBefore && value == QLatin1String("en"))
+            value = QStringLiteral("en_US"); // plain English of before 1.1.38 was US English
+        if (!m_settings->contains(QLatin1String(now)))
+            m_settings->setValue(QLatin1String(now), value);
+        m_settings->remove(QLatin1String(before));
+        moved = true;
+    }
+    if (moved)
+        m_settings->sync();
 }
 
 bool Settings::mayRead(const QString &key) const
@@ -285,6 +324,52 @@ QString Settings::whyItCouldNotBeWritten() const
     return QString();
 }
 
+void Settings::deleteTheFile()
+{
+    const QString file = m_settings->fileName();
+    m_settings->clear();
+    m_settings->sync();
+    // A file that cannot be deleted is skipped: it holds no value any more.
+    QFile::remove(file);
+}
+
+namespace {
+
+bool isASetting(const QString &key)
+{
+    for (const char *notOne : {"window/", "windows/", "pickers/", "recent/"}) {
+        if (key.startsWith(QLatin1String(notOne)))
+            return false;
+    }
+    return true;
+}
+
+} // namespace
+
+QHash<QString, QVariant> Settings::everySetting() const
+{
+    QHash<QString, QVariant> every;
+    for (const QString &key : m_settings->allKeys()) {
+        if (isASetting(key) && mayRead(key))
+            every.insert(key, m_settings->value(key));
+    }
+    return every;
+}
+
+void Settings::putTheseBack(const QHash<QString, QVariant> &settings)
+{
+    const QHash<QString, QVariant> now = everySetting();
+    for (auto one = now.constBegin(); one != now.constEnd(); ++one) {
+        if (!settings.contains(one.key()))
+            m_settings->remove(one.key());
+    }
+    for (auto one = settings.constBegin(); one != settings.constEnd(); ++one) {
+        if (now.value(one.key()) != one.value())
+            write(one.key(), one.value());
+    }
+    m_settings->sync();
+}
+
 WindowState Settings::windowState() const
 {
     WindowState state;
@@ -350,7 +435,7 @@ QStringList Settings::recentPictures() const
     // A damaged value is no list at all, and that is not a fault: the list
     // is a convenience, never something the program needs (13.8).
     const QVariant value = m_settings->value(QLatin1String(kRecentPictures));
-    return theLastOfThem(value.toStringList(), howManyRecentAreKept());
+    return theLastOfThem(value.toStringList(), kMostRecentKept);
 }
 
 void Settings::setRecentPictures(const QStringList &paths)
@@ -384,14 +469,13 @@ void Settings::setKeepTheRecentPictures(bool keeping)
 Theme Settings::theme() const
 {
     if (!mayRead(QLatin1String(kTheme)))
-        return Theme::FollowTheSystem;
-    return themeFromName(m_settings->value(QLatin1String(kTheme)).toString(),
-                         Theme::FollowTheSystem);
+        return Theme::System;
+    return themeFromName(m_settings->value(QLatin1String(kTheme)).toString());
 }
 
 void Settings::setTheme(Theme chosen)
 {
-    write(QLatin1String(kTheme), nameOfTheme(chosen));
+    write(QLatin1String(kTheme), themeName(chosen));
     m_settings->sync();
 }
 
@@ -461,19 +545,19 @@ void Settings::setWindowState(const WindowState &state)
 
 QString Settings::language() const
 {
-    // **The system's own language when we ship it, English otherwise**, and
-    // the same for a file that names a language this copy does not ship.
-    const QStringList shipped = theLanguagesThatShip();
-    const QString toBeginWith = theLanguageToBeginWith(shipped, QLocale::system());
+    // The computer's language when the program has it, US English otherwise,
+    // and US English for a language this copy does not have (8.1 item 8).
     if (!mayRead(QLatin1String(kLanguage)))
-        return toBeginWith;
-    const QString written = m_settings->value(QLatin1String(kLanguage)).toString();
+        return Appearance::defaultLanguage(QLocale::system().name());
+    return Appearance::knownLanguage(m_settings->value(QLatin1String(kLanguage)).toString());
+}
 
-    // **A file of before 1.1.38 wrote plain English**, which is the program's
-    // own, US English (2.12).
-    if (written == QLatin1String(kEnglishOfBefore))
-        return QString::fromLatin1(kEnglish);
-    return shipped.contains(written) ? written : toBeginWith;
+bool Settings::languageIsKept() const
+{
+    // A `--reset` run is no first start, and writes nothing unasked (5.9).
+    if (!m_readsTheFile)
+        return true;
+    return mayRead(QLatin1String(kLanguage)) && m_settings->contains(QLatin1String(kLanguage));
 }
 
 void Settings::setLanguage(const QString &code)
@@ -484,22 +568,19 @@ void Settings::setLanguage(const QString &code)
 
 int Settings::programScale() const
 {
+    constexpr int standardScale = 100;
     if (!mayRead(QLatin1String(kProgramScale)))
-        return kProgramScaleToBeginWith;
+        return standardScale;
 
+    // A value that is not a number gives the standard size, never the smallest.
     bool ok = false;
-    const int written = m_settings->value(QLatin1String(kProgramScale), kProgramScaleToBeginWith).toInt(&ok);
-    if (!ok)
-        return kProgramScaleToBeginWith;
-
-    // A file written by hand may say anything at all; the limits of 6.9.1
-    // are what the program draws itself at (13.8).
-    return programScaleHeldToItsLimits(written);
+    const int written = m_settings->value(QLatin1String(kProgramScale), standardScale).toInt(&ok);
+    return ok ? validProgramScale(written) : standardScale;
 }
 
 void Settings::setProgramScale(int percent)
 {
-    write(QLatin1String(kProgramScale), programScaleHeldToItsLimits(percent));
+    write(QLatin1String(kProgramScale), validProgramScale(percent));
     m_settings->sync();
 }
 
@@ -766,11 +847,9 @@ void Settings::setHowManyRecentAreKept(int howMany)
 {
     howMany = qBound(kFewestRecentKept, howMany, kMostRecentKept);
     write(QLatin1String(kHowManyRecent), howMany);
-
-    // The list already written is cut to the new length at once, so that
-    // turning it down takes effect now and not at the next picture.
-    const QStringList kept = recentPictures();
-    write(QLatin1String(kRecentPictures), theLastOfThem(kept, howMany));
+    // The list already written is cut when it is written next, at the close:
+    // a number tried in the Settings window and cancelled loses nothing
+    // (application-requirements.md 5.2).
     m_settings->sync();
 }
 

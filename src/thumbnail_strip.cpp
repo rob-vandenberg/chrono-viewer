@@ -37,9 +37,10 @@
 #include <cmath>
 
 // --- Version ------------------------------------------------------------
-// thumbnail_strip.cpp 1.0.1
+// thumbnail_strip.cpp 2.0.74
 
 // --- Version history ----------------------------------------------------
+// v2.0.74: Scaled through the shared program_scale
 // v1.0.1: Placed before it appears; the marked picture kept in sight when the width or the size changes
 // v1.0.0: Initial release
 
@@ -61,7 +62,7 @@ constexpr int kSeeThroughInFullScreen = 160;
 
 int atTheProgramsScale(int pixels)
 {
-    return qMax(1, int(std::lround(pixels * theProgramScaleInUse() / 100.0)));
+    return qMax(1, int(std::lround(pixels * chrono_viewer::programScale() / 100.0)));
 }
 
 // **Draws one thumbnail in its square**: the thumbnail, a plain grey square
@@ -200,7 +201,7 @@ ThumbnailStrip::~ThumbnailStrip() = default;
 void ThumbnailStrip::measureTheSizes()
 {
     m_edgeOnTheScreen = atTheProgramsScale(kSmallIconsEdge);
-    m_realEdge = theRealEdgeFor(kSmallIconsEdge, theProgramScaleInUse(), devicePixelRatioF());
+    m_realEdge = theRealEdgeFor(kSmallIconsEdge, chrono_viewer::programScale(), devicePixelRatioF());
     const int room = atTheProgramsScale(kRoomAround);
     m_cellEdge = m_edgeOnTheScreen + 2 * room;
 

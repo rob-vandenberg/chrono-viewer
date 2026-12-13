@@ -2,6 +2,21 @@
 
 ## Now
 
+**Version 2.0.74** (`decisions/D-038.md`): **the owner's application requirements win** (`REQUIREMENTS.md` 0.7).
+The scaling and theme code is copied whole from Chrono IP Scanner: UI scaling from 50% to 200% with Noto Sans 10
+points as 100%, the theme's 51 named colours with `--dark` and `--light`, the program's own icon sets on buttons and
+in its own message boxes (none on Windows buttons), every message box the shared one. **Settings** is "Chrono Viewer
+- Settings", 760 wide and as high as General needs, in framed groups; General holds Language, Theme, UI scaling,
+Check for updates (with Quarterly and Check Now) and Factory reset; the other settings of General moved to the new
+page **Pictures**. Every change takes effect at once; OK, Apply (greyed until a change) and Cancel at the right,
+Restore Defaults at the left, which asks first; Cancel with changes asks Discard, Save or Cancel; Enter never presses
+OK. The theme, scale and language are kept under `appearance/`, moved once from their old keys. **One restart** for
+the update and the factory reset, which deletes the settings file and the thumbnail cache. The update window has the
+master's texts, titles and buttons, and the Windows setup is `-x64-setup.exe` and writes the machine's language. The
+About box is 640 by 480 with a minimize button. File sizes are counted in 1024s and written KB, MB, GB. The tests
+run offscreen on a screen of 1920 by 1080, and General is checked at all 31 scales. `REQUIREMENTS.md` 6.7, 6.9, 13,
+16.5, 16.7 and 16.8.
+
 **Version 1.2.73**: the icons on buttons and in the program's own windows follow the program's theme, not the
 desktop's: on a desktop with the dark Breeze icons and the Light theme, OK, Cancel, Retry, Ignore, Close and the file
 pickers' icons are drawn with the light Breeze set, and the other way round; a set without a light and dark version

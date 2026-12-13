@@ -44,3 +44,8 @@ build.bat
 release.bat
 packaging/icons/chrono-viewer.ico
 packaging/icons/chrono-viewer.svg
+
+# The program's own icon sets (application-requirements.md 9.4.3): the program uses them, so they are in git, while
+# every other file in art/ is a tryout kept out of it.
+!/art/icons-dark/
+!/art/icons-light/

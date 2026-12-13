@@ -19,13 +19,16 @@
 
 #include "slideshow_settings.h"
 
+#include "settings_page.h"
+
 #include <QGroupBox>
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// slideshow_page.h 1.0.2
+// slideshow_page.h 2.0.74
 
 // --- Version history ----------------------------------------------------
+// v2.0.74: A SettingsPage; TextLookBox a tick box and its colours; changed()
 // v1.0.2: Opacity for the three texts and the pause mark; the fit fields inside a border
 // v1.0.1: The slideshow's background color and its four fit modes
 // v1.0.0: Initial release
@@ -39,12 +42,16 @@ class QSpinBox;
 // **How one text over the picture looks** (10.7.8): shown or not — the box's
 // own tick — and where, in what typeface, colour, size and weight, with or
 // without a shadow and an outline.
-class TextLookBox : public QGroupBox
+class TextLookBox : public QWidget
 {
     Q_OBJECT
 
 public:
     TextLookBox(const char *title, const QString &name, QWidget *parent = nullptr);
+
+    // Whether the text is shown at all: its own tick, first in its group.
+    bool isChecked() const;
+    void setChecked(bool shown);
 
     void showTheLook(const TextLook &look);
     TextLook theLookNow() const;
@@ -66,10 +73,14 @@ private:
     QCheckBox *m_outline = nullptr;
     QSpinBox *m_opacity = nullptr;
     QColor m_colourChosen = Qt::white;
+    QCheckBox *m_shown = nullptr;
+
+signals:
+    void colourChosen();
 };
 
 // **The Slideshow page of the settings** (13.4.1).
-class SlideshowPage : public QWidget
+class SlideshowPage : public SettingsPage
 {
     Q_OBJECT
 
@@ -85,6 +96,10 @@ public:
     // The background color chosen, as the picker would give it: a test sets
     // it here without opening the picker.
     void setTheBackground(const QColor &colour);
+
+signals:
+    // A colour was chosen; every other field says so itself.
+    void changed();
 
 private:
     void pickTheBackground();

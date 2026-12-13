@@ -17,11 +17,16 @@
 
 #include "update_available_dialog.h"
 
-#include "said_again.h"
+#include "c_message_box.h"
+#include "language_switch.h"
+#include "program_scale.h"
 #include "scaled_style.h"
 #include "updater.h"
 
+#include <QCloseEvent>
 #include <QDesktopServices>
+#include <QHBoxLayout>
+#include <QKeyEvent>
 #include <QDialogButtonBox>
 #include <QEvent>
 #include <QGuiApplication>
@@ -36,9 +41,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// update_available_dialog.cpp 1.2.68
+// update_available_dialog.cpp 2.0.74
 
 // --- Version history ----------------------------------------------------
+// v2.0.74: The texts, titles and buttons of application-requirements.md 11; Stop and Cancel ask first
 // v1.2.68: Initial release: the update's box of the owner's Chrono IP Scanner
 
 namespace {
@@ -55,9 +61,11 @@ QString link(const QString &address, const QString &text)
 
 // A lasting text of this box, said again in whatever language is chosen
 // next (13.3).
-void said(QObject *object, const char *words)
+void said(QPushButton *button, const char *words)
 {
-    SaidAgain::say(object, "UpdateAvailableDialog", words);
+    chrono_viewer::showTranslated(button, [button, words] {
+        button->setText(QCoreApplication::translate("UpdateAvailableDialog", words));
+    });
 }
 
 } // namespace
@@ -76,6 +84,7 @@ UpdateAvailableDialog::UpdateAvailableDialog(Updater &updater, QWidget *parent)
     , m_stop(new QPushButton)
     , m_install(new QPushButton)
     , m_restart(new QPushButton)
+    , m_cancelInstall(new QPushButton)
     , m_close(nullptr)
 {
     setObjectName(QStringLiteral("the_update_box"));
@@ -100,24 +109,37 @@ UpdateAvailableDialog::UpdateAvailableDialog(Updater &updater, QWidget *parent)
     m_problem->setObjectName(QStringLiteral("the_update_problem"));
     m_progress->setRange(0, kProgressSteps);
 
-    m_buttons->addButton(m_skip, QDialogButtonBox::ResetRole);
+    // **Skip This Update alone at the left**; the others at the right
+    // (application-requirements.md 11.4, 11.8 mistake 9).
     m_buttons->addButton(m_download, QDialogButtonBox::AcceptRole);
     m_buttons->addButton(m_stop, QDialogButtonBox::ActionRole);
     m_buttons->addButton(m_install, QDialogButtonBox::AcceptRole);
     m_buttons->addButton(m_restart, QDialogButtonBox::AcceptRole);
-    m_close = m_buttons->addButton(QDialogButtonBox::Cancel);
-    said(m_skip, QT_TR_NOOP("Skip this update"));
-    said(m_download, QT_TR_NOOP("Download"));
+    m_buttons->addButton(m_cancelInstall, QDialogButtonBox::RejectRole);
+    m_close = m_buttons->addButton(QDialogButtonBox::Close);
+    said(m_skip, QT_TR_NOOP("Skip This Update"));
+    said(m_download, QT_TR_NOOP("Update"));
     said(m_stop, QT_TR_NOOP("Stop"));
     said(m_install, QT_TR_NOOP("Install"));
     said(m_restart, QT_TR_NOOP("Restart"));
+    said(m_cancelInstall, QT_TR_NOOP("Cancel"));
+    m_cancelInstall->setObjectName(QStringLiteral("cancel_the_install"));
     connect(m_skip, &QPushButton::clicked, this, [this] {
         m_updater.skipThisVersion();
         hide();
     });
-    connect(m_download, &QPushButton::clicked, &m_updater, &Updater::download);
-    connect(m_stop, &QPushButton::clicked, &m_updater, &Updater::stopDownload);
-    connect(m_install, &QPushButton::clicked, &m_updater, &Updater::install);
+    // **The next step is modal** (2.5 rule 4): an offer that came unasked
+    // stops waiting quietly the moment one of its buttons is clicked.
+    connect(m_download, &QPushButton::clicked, this, [this] {
+        becomeModal();
+        m_updater.download();
+    });
+    connect(m_stop, &QPushButton::clicked, this, &UpdateAvailableDialog::stopTheDownload);
+    connect(m_install, &QPushButton::clicked, this, [this] {
+        becomeModal();
+        m_updater.install();
+    });
+    connect(m_cancelInstall, &QPushButton::clicked, this, &UpdateAvailableDialog::cancelTheInstall);
     connect(m_restart, &QPushButton::clicked, this, [this] { m_updater.restart(); });
     connect(m_close, &QPushButton::clicked, this, &UpdateAvailableDialog::reject);
 
@@ -127,7 +149,11 @@ UpdateAvailableDialog::UpdateAvailableDialog(Updater &updater, QWidget *parent)
     layout->addWidget(m_folder);
     layout->addWidget(m_progress);
     layout->addWidget(m_problem);
-    layout->addWidget(m_buttons);
+    auto *buttonRow = new QHBoxLayout;
+    buttonRow->addWidget(m_skip);
+    buttonRow->addStretch(1);
+    buttonRow->addWidget(m_buttons);
+    layout->addLayout(buttonRow);
 
     connect(&m_updater, &Updater::stateChanged, this, &UpdateAvailableDialog::showState);
     connect(&m_updater, &Updater::progressChanged, this,
@@ -138,6 +164,10 @@ UpdateAvailableDialog::UpdateAvailableDialog(Updater &updater, QWidget *parent)
 
 void UpdateAvailableDialog::showQuietly()
 {
+    // **Unasked, it waits without blocking and without taking the keyboard**
+    // (application-requirements.md 2.5 rule 4) until one of its buttons is
+    // clicked.
+    setWindowModality(Qt::NonModal);
     setAttribute(Qt::WA_ShowWithoutActivating, true);
     show();
     setAttribute(Qt::WA_ShowWithoutActivating, false);
@@ -153,16 +183,18 @@ void UpdateAvailableDialog::showState()
         return;
     }
     const QString version = m_updater.newVersion();
-    setWindowTitle(state == State::Installed ? tr("Chrono Viewer was updated")
-                   : state == State::Downloaded || state == State::Installing ? tr("Update downloaded")
-                                                                              : tr("Update available"));
+    setWindowTitle(state == State::Installed    ? tr("Update complete")
+                   : state == State::Installing ? tr("Installing update")
+                   : state == State::Downloaded ? tr("Update downloaded")
+                                                : tr("Update available"));
     m_message->setText(m_updater.message());
     const QString page = m_updater.releasePage();
-    m_notes->setText(page.isEmpty() ? QString() : link(page, tr("What is new in Chrono Viewer %1 (on GitHub)").arg(version)));
-    m_notes->setVisible(!page.isEmpty() && (state == State::Available || state == State::Downloading));
+    m_notes->setText(page.isEmpty() ? QString() : link(page, tr("What is new in version %1 (on GitHub)").arg(version)));
+    m_notes->setVisible(!page.isEmpty() && state == State::Available);
     const QString folder = m_updater.downloadFolder();
     m_folder->setText(link(folder, tr("Saved in %1").arg(folder)));
-    m_folder->setVisible(!folder.isEmpty() && (state == State::Downloaded || state == State::Installing));
+    // Never while it installs (11.4 step 3 item 2).
+    m_folder->setVisible(!folder.isEmpty() && state == State::Downloaded);
     m_progress->setVisible(state == State::Downloading);
     m_problem->setText(m_updater.problem());
     m_problem->setVisible(!m_updater.problem().isEmpty());
@@ -170,15 +202,13 @@ void UpdateAvailableDialog::showState()
     m_skip->setVisible(state == State::Available);
     m_download->setVisible(state == State::Available);
     m_stop->setVisible(state == State::Downloading);
-    m_install->setVisible(state == State::Downloaded || state == State::Installing);
-    m_install->setEnabled(state == State::Downloaded);
+    m_install->setVisible(state == State::Downloaded);
     m_restart->setVisible(state == State::Installed);
-    // Cancel before the download is done, Close after; nothing to close
-    // while the system installs.
-    const bool cancel = state == State::Available || state == State::Downloading;
-    m_close->setText(cancel ? tr("Cancel") : tr("Close"));
-    m_close->setIcon(style()->standardIcon(cancel ? QStyle::SP_DialogCancelButton : QStyle::SP_DialogCloseButton));
-    m_close->setEnabled(state != State::Installing);
+    m_cancelInstall->setVisible(state == State::Installing);
+    // **Only Stop while it downloads, only Cancel while it installs**; Close
+    // on the offer and when downloaded, Later at the end (11.4).
+    m_close->setVisible(state == State::Available || state == State::Downloaded || state == State::Installed);
+    m_close->setText(state == State::Installed ? tr("Later") : tr("Close"));
     QPushButton *first = state == State::Available    ? m_download
                          : state == State::Downloaded ? m_install
                          : state == State::Installed  ? m_restart
@@ -197,7 +227,7 @@ void UpdateAvailableDialog::measureAgain()
     // The words keep their width from step to step, as large as the program
     // draws itself (6.9).
     for (QLabel *label : {m_message, m_problem})
-        label->setFixedWidth(scaledByTheProgram(kTextWidth));
+        label->setFixedWidth(chrono_viewer::scaledSize(kTextWidth));
 }
 
 void UpdateAvailableDialog::refit()
@@ -252,16 +282,77 @@ void UpdateAvailableDialog::changeEvent(QEvent *event)
 
     // **A language has been chosen** (13.3): every word is said again in it.
     if (event->type() == QEvent::LanguageChange) {
-        SaidAgain::sayEverythingAgain(this);
         showState();
     }
+}
+
+void UpdateAvailableDialog::becomeModal()
+{
+    if (isModal())
+        return;
+    hide();
+    open();
+    activateWindow();
+}
+
+void UpdateAvailableDialog::stopTheDownload()
+{
+    // **Stop removes the part and closes the box; a confirmation says so**
+    // (11.4 step 2 item 3).
+    m_updater.stopDownload();
+    hide();
+    CMessageBox said(CMessageBox::Information, tr("Download stopped"),
+                     tr("The download has been stopped.\nThe partially downloaded file has been removed."),
+                     CMessageBox::Close, parentWidget());
+    said.setObjectName(QStringLiteral("the_download_stopped"));
+    said.exec();
+}
+
+void UpdateAvailableDialog::cancelTheInstall()
+{
+    // **Gone too far to be cancelled: the click does nothing** (11.4 step 3
+    // item 4).
+    if (!m_updater.cancelInstall())
+        return;
+    hide();
+    CMessageBox said(CMessageBox::Information, tr("Installation cancelled"),
+                     tr("The installation has been cancelled.\nThe update has not been installed."),
+                     CMessageBox::Close, parentWidget());
+    said.setObjectName(QStringLiteral("the_install_cancelled"));
+    said.exec();
+}
+
+void UpdateAvailableDialog::keyPressEvent(QKeyEvent *event)
+{
+    // **Esc does nothing while it downloads or installs** (11.4 steps 2 and
+    // 3).
+    const Updater::State state = m_updater.state();
+    if (event->key() == Qt::Key_Escape
+        && (state == Updater::State::Downloading || state == Updater::State::Installing)) {
+        event->accept();
+        return;
+    }
+    QDialog::keyPressEvent(event);
+}
+
+void UpdateAvailableDialog::closeEvent(QCloseEvent *event)
+{
+    // **The close button does nothing while it downloads or installs**; at
+    // the end it does what Later does (11.4).
+    const Updater::State state = m_updater.state();
+    if (state == Updater::State::Downloading || state == Updater::State::Installing) {
+        event->ignore();
+        return;
+    }
+    QDialog::closeEvent(event);
 }
 
 void UpdateAvailableDialog::reject()
 {
     switch (m_updater.state()) {
     case Updater::State::Installing:
-        return; // the system's installer is at work
+    case Updater::State::Downloading:
+        return; // Stop or Cancel only (11.4)
     case Updater::State::Installed:
         break; // the new version runs after a restart; until then this one goes on
     default:

@@ -18,50 +18,52 @@
 
 #pragma once
 
+#include <QFont>
+#include <QObject>
+
+#include <functional>
+
 // --- Version ------------------------------------------------------------
-// program_scale.h 1.0.1
+// program_scale.h 2.0.74
 
 // --- Version history ----------------------------------------------------
-// v1.0.1: Steps of 5%, marks every 25%, and a click on the groove still 50%
-// v1.0.0: Initial release
+// v2.0.74: Copied whole from Chrono IP Scanner 1.5.152 (application-requirements.md 9.3, 10.3)
+// v0.0.3: Initial release, adapted from Chrono Rename
 
-class QApplication;
+namespace chrono_viewer {
 
-// **How large the program draws itself** (6.9): the person's own choice,
-// from 50% to 400%, with 100% meaning the size the desktop itself uses. A
-// machine already scaling everything by 150% is therefore followed at 100%
-// here, and nothing is doubled (6.9.1).
-constexpr int kSmallestProgramScale = 50;
-constexpr int kLargestProgramScale = 400;
+// How large the program draws itself, in percent of the size the desktop uses.
+inline constexpr int smallestProgramScale = 50;
+inline constexpr int largestProgramScale = 200;
+inline constexpr int programScaleStep = 5;
 
-// **The slider goes in steps of 5%**, and shows a mark every 25% (6.9.1),
-// by the owner's word of 22 November 2026. A click on the groove goes 50%.
-constexpr int kProgramScaleStep = 5;
-constexpr int kProgramScaleMarkEvery = 25;
-constexpr int kProgramScalePageStep = 50;
+// Within the limits and on a step.
+int validProgramScale(int percent);
+// Puts it in use at once, on every window.
+void setProgramScale(int percent);
+int programScale();
 
-// What a machine that has never run this program starts with.
-constexpr int kProgramScaleToBeginWith = 100;
+// A size at 100%, as large as the scale in use draws it: rounded once, and never less than one pixel where it was
+// something at all.
+int scaledSize(double size);
+// A font at 100%, as large as the scale in use draws it: the size it is drawn in at 100%, times the scale, exactly.
+QFont scaledFont(const QFont& atFullSize);
+// The font of the program at 100%.
+QFont programFontAtFullSize();
 
-// Nothing beyond the two ends of 6.9.1, and always a step of 5%: a value
-// between two steps goes to the nearer one (133% is 135%).
-int programScaleHeldToItsLimits(int percent);
+// Tells what is not told by the fonts and the style that the scale changed.
+class ProgramScaleNotifier : public QObject
+{
+    Q_OBJECT
 
-// Puts a scale in use, at once, on every window of the program (6.9.4).
-//
-// **What scales is the size of the program's own words and controls**, and
-// what never scales is the picture (6.9.3): the picture is drawn in the real
-// pixels of the screen, which this does not touch, so "actual size" stays
-// true and a double-click still lands where the person clicked.
-//
-// Underneath it is the size of the program's font: Qt lays menus, bars,
-// buttons and dialogs out from the font's own metrics, so a font a half
-// larger makes all of them a half larger, with no window reopened and
-// nothing restarted. **The desktop's own size is remembered on the first
-// call** and every later call works from that, so putting 150% in use twice
-// does not make 225%.
-void putTheProgramScaleInUse(QApplication *application, int percent);
+public:
+    static ProgramScaleNotifier& instance();
 
-// The scale that is in use now, as a percentage. For the window, which must
-// measure some of its own places again when it changes (6.9.3.1).
-int theProgramScaleInUse();
+signals:
+    void changed();
+};
+
+// Runs apply now, and again at every change of the scale for as long as owner lives.
+void whenScaled(QObject* owner, const std::function<void()>& apply);
+
+} // namespace chrono_viewer

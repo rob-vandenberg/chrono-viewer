@@ -24,9 +24,10 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// about_box_parts.h 1.2.70
+// about_box_parts.h 2.0.74
 
 // --- Version history ----------------------------------------------------
+// v2.0.74: The scroll bar's groove colour
 // v1.2.70: Initial release: the colours, buttons, scroll bar and licence field of the About box
 
 class QTextEdit;
@@ -47,6 +48,7 @@ struct AboutColours
     QColor buttonOutline;
     QColor selectedBackground;
     QColor selectedText;
+    QColor groove;
 
     // The colours of the theme in use: dark when the program's own window
     // colour is dark.

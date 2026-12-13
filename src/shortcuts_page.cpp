@@ -18,19 +18,23 @@
 
 #include "shortcuts_page.h"
 
+#include "c_message_box.h"
+#include "program_scale.h"
+#include "scaled_sizes.h"
+
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QLabel>
-#include <QMessageBox>
 #include <QPushButton>
 #include <QToolButton>
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// shortcuts_page.cpp 1.0.8
+// shortcuts_page.cpp 2.0.74
 
 // --- Version history ----------------------------------------------------
+// v2.0.74: changed(), CMessageBox, a fixed-size key catcher, names that wrap, 24 pixels between the columns
 // v1.0.8: Escape on the first line, greyed, in the owner's words
 // v1.0.7: Escape is fixed and backs out; Full screen toggle, Slideshow start/pause and Slideshow stop
 // v1.0.6: Several keys of one action stand one under the other
@@ -68,8 +72,15 @@ CatchAKey::CatchAKey(const QString &forThisAction, QWidget *parent)
     : QDialog(parent)
 {
     setWindowTitle(tr("Press the new key"));
+    // **A dialog box**: a fixed size, only a close button, and modal
+    // (application-requirements.md 2.5); the spacing standard of 2.6.
+    setWindowFlags(Qt::Dialog | Qt::WindowTitleHint | Qt::WindowCloseButtonHint);
+    setModal(true);
 
     auto *oneUnderTheOther = new QVBoxLayout(this);
+    oneUnderTheOther->setSizeConstraint(QLayout::SetFixedSize);
+    chrono_viewer::setScaledMargins(oneUnderTheOther, QMargins(12, 12, 12, 12));
+    chrono_viewer::setScaledSpacing(oneUnderTheOther, 24);
     auto *says = new QLabel(tr("Press a key for “%1”").arg(forThisAction), this);
     says->setTextFormat(Qt::PlainText);
     says->setWordWrap(true);
@@ -152,6 +163,7 @@ void ShortcutsPage::putEveryKeyBack()
     m_keys = theDefaultsOfChapterEleven();
     for (const KeysOfAnAction &one : m_keys)
         showTheKeysOf(one.action);
+    emit changed();
 }
 
 QString ShortcutsPage::theKeysOfActionWritten(const QString &action) const
@@ -201,8 +213,11 @@ void ShortcutsPage::buildTheRows()
         if (words.isEmpty())
             continue; // an action this version has not got, or one with no entry of its own
 
+        // **A long name wraps onto more lines** (application-requirements.md
+        // 19.2).
         auto *says = new QLabel(words, this);
         says->setTextFormat(Qt::PlainText);
+        says->setWordWrap(true);
         m_rows->addWidget(says, row, 0, Qt::AlignTop);
 
         // The keys of this action stand together in one place, so that the
@@ -215,6 +230,10 @@ void ShortcutsPage::buildTheRows()
         auto *oneUnderTheOther = new QGridLayout(keys);
         oneUnderTheOther->setContentsMargins(0, 0, 0, 0);
         oneUnderTheOther->setColumnStretch(0, 1);
+        // **24 pixels between the key and its buttons** (19.2 item 7).
+        chrono_viewer::whenScaled(keys, [oneUnderTheOther] {
+            oneUnderTheOther->setHorizontalSpacing(chrono_viewer::scaledSize(24));
+        });
         m_rows->addWidget(keys, row, 1, Qt::AlignTop);
         m_keysOf.insert(one.action, keys);
 
@@ -301,6 +320,7 @@ void ShortcutsPage::addAKeyTo(const QString &action)
         break;
     }
     showTheKeysOf(action);
+    emit changed();
 }
 
 void ShortcutsPage::takeThisKeyOff(const QString &action, const QKeySequence &key)
@@ -312,6 +332,7 @@ void ShortcutsPage::takeThisKeyOff(const QString &action, const QKeySequence &ke
         break;
     }
     showTheKeysOf(action);
+    emit changed();
 }
 
 bool ShortcutsPage::theKeyMayBeGivenTo(const QString &action, const QKeySequence &key)
@@ -323,18 +344,18 @@ bool ShortcutsPage::theKeyMayBeGivenTo(const QString &action, const QKeySequence
     // **A key that is already taken is said so** (11.1.2), with OK and
     // Cancel. OK gives the key to the new action and takes that one key
     // from the old one, which keeps its other keys.
-    QMessageBox asking(this);
+    CMessageBox asking(this);
     asking.setObjectName(QStringLiteral("the_key_is_already_taken"));
-    asking.setIcon(QMessageBox::Question);
+    asking.setIcon(CMessageBox::Question);
     asking.setWindowTitle(tr("Keyboard shortcuts"));
     asking.setText(tr("This key has already been assigned"));
     asking.setInformativeText(tr("%1 is assigned to “%2”. Reassign it to “%3”?")
                                   .arg(key.toString(QKeySequence::NativeText),
                                        m_words.value(taken, taken),
                                        m_words.value(action, action)));
-    asking.setStandardButtons(QMessageBox::Ok | QMessageBox::Cancel);
-    asking.setDefaultButton(QMessageBox::Cancel);
-    if (asking.exec() != QMessageBox::Ok)
+    asking.setStandardButtons(CMessageBox::Ok | CMessageBox::Cancel);
+    asking.setDefaultButton(CMessageBox::Cancel);
+    if (asking.exec() != CMessageBox::Ok)
         return false; // Cancel changes nothing
 
     for (KeysOfAnAction &one : m_keys) {

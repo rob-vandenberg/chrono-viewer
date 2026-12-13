@@ -28,9 +28,10 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// test_remembered_window.cpp 1.0.0
+// test_remembered_window.cpp 2.0.74
 
 // --- Version history ----------------------------------------------------
+// v2.0.74: A window left maximized comes back maximized
 // v1.0.0: Initial release
 
 // **Every window of the program comes back where it was left**, and never
@@ -90,6 +91,27 @@ private slots:
         again.resize(100, 100);
         RememberedWindow::putItBack(&again, settings, QStringLiteral("a_window"));
         QCOMPARE(again.size(), QSize(420, 260));
+    }
+
+    void a_window_left_maximized_comes_back_maximized_over_its_normal_size()
+    {
+        // As the format before 2.0.74 did (application-requirements.md 2.3).
+        Settings settings;
+
+        QWidget first;
+        first.resize(420, 260);
+        first.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&first));
+        first.showMaximized();
+        QTRY_VERIFY(first.isMaximized());
+        RememberedWindow::rememberIt(&first, settings, QStringLiteral("maximized"));
+
+        QWidget again;
+        again.resize(100, 100);
+        RememberedWindow::putItBack(&again, settings, QStringLiteral("maximized"));
+        QVERIFY(again.windowState() & Qt::WindowMaximized);
+        QCOMPARE(again.normalGeometry().size().isEmpty() ? again.size() : again.normalGeometry().size(),
+                 QSize(420, 260));
     }
 
     void one_window_never_reads_another_windows_place()

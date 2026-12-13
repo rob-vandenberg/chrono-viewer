@@ -27,9 +27,10 @@
 #include <QTimeZone>
 
 // --- Version ------------------------------------------------------------
-// test_update_check.cpp 1.2.68
+// test_update_check.cpp 2.0.74
 
 // --- Version history ----------------------------------------------------
+// v2.0.74: Quarterly, -x64-setup.exe, a cancelled install, texts without the program's name
 // v1.2.68: The update of Chrono IP Scanner: the releases read, the package of this install, the skipped version,
 //          the check that is due, and a changed file that is never installed
 // v1.0.1: A redirection is judged before it is followed
@@ -93,6 +94,8 @@ private slots:
     void the_install_is_known_from_the_package_folder_only();
     void a_changed_file_is_never_installed();
     void a_refused_install_keeps_the_file_and_restart_closes_the_program();
+    void a_cancelled_install_offers_the_install_again_without_a_problem();
+    void no_text_names_the_program();
 
 private:
     QTemporaryDir m_folder;
@@ -121,7 +124,7 @@ void TestUpdateCheck::cleanup()
 void TestUpdateCheck::how_often_is_written_and_read_back()
 {
     for (const HowOftenToCheck how : {HowOftenToCheck::Daily, HowOftenToCheck::Weekly, HowOftenToCheck::Monthly,
-                                      HowOftenToCheck::Never}) {
+                                      HowOftenToCheck::Quarterly, HowOftenToCheck::Never}) {
         QCOMPARE(howOftenFromName(nameOfHowOften(how)), how);
     }
     // Anything else falls back to what the caller says (13.8).
@@ -176,7 +179,7 @@ void TestUpdateCheck::the_windows_setup_is_found_and_other_names_are_not()
                                                                      asset(QStringLiteral("chrono-viewer_1.2.72_setup.exe"))})
                             + "," + release(QStringLiteral("1.2.71"), {asset(QStringLiteral("chrono-viewer-1.2.71-amd64.deb")),
                                                                        asset(QStringLiteral("chrono-viewer-1.2.71-x86_64.rpm")),
-                                                                       asset(QStringLiteral("chrono-viewer-1.2.71-setup.exe"))})
+                                                                       asset(QStringLiteral("chrono-viewer-1.2.71-x64-setup.exe"))})
                             + "]";
     const QList<Release> releases = parseReleases(json);
     const Version running{1, 2, 68};
@@ -184,7 +187,7 @@ void TestUpdateCheck::the_windows_setup_is_found_and_other_names_are_not()
     // is taken, so 1.2.71 is offered (16.8.4.1).
     const auto setup = newestUpdate(releases, InstallKind::Setup, running, {});
     QVERIFY(setup);
-    QCOMPARE(setup->file.name, QStringLiteral("chrono-viewer-1.2.71-setup.exe"));
+    QCOMPARE(setup->file.name, QStringLiteral("chrono-viewer-1.2.71-x64-setup.exe"));
     QCOMPARE(newestUpdate(releases, InstallKind::Deb, running, {})->file.name,
              QStringLiteral("chrono-viewer-1.2.71-amd64.deb"));
     QCOMPARE(newestUpdate(releases, InstallKind::Rpm, running, {})->file.name,
@@ -235,6 +238,9 @@ void TestUpdateCheck::an_automatic_check_is_due_as_the_setting_says()
     QVERIFY(isCheckDue(HowOftenToCheck::Weekly, now.addDays(-7), now));
     QVERIFY(!isCheckDue(HowOftenToCheck::Monthly, now.addDays(-20), now));
     QVERIFY(isCheckDue(HowOftenToCheck::Monthly, now.addMonths(-1), now));
+    // Quarterly: three calendar months (application-requirements.md 11.1).
+    QVERIFY(!isCheckDue(HowOftenToCheck::Quarterly, now.addMonths(-2), now));
+    QVERIFY(isCheckDue(HowOftenToCheck::Quarterly, now.addMonths(-3), now));
     // Answered "in the future": the clock was turned back, so it checks.
     QVERIFY(isCheckDue(HowOftenToCheck::Monthly, now.addDays(5), now));
 }
@@ -321,7 +327,7 @@ void TestUpdateCheck::the_install_is_known_from_the_package_folder_only()
     QCOMPARE(Updater::installKindFrom(QStringLiteral("/home/someone/build"), true, false), InstallKind::None);
     QCOMPARE(packageEnding(InstallKind::Deb), QStringLiteral("-amd64.deb"));
     QCOMPARE(packageEnding(InstallKind::Rpm), QStringLiteral("-x86_64.rpm"));
-    QCOMPARE(packageEnding(InstallKind::Setup), QStringLiteral("-setup.exe"));
+    QCOMPARE(packageEnding(InstallKind::Setup), QStringLiteral("-x64-setup.exe"));
     QVERIFY(packageEnding(InstallKind::None).isEmpty());
 }
 
@@ -359,12 +365,11 @@ void TestUpdateCheck::a_refused_install_keeps_the_file_and_restart_closes_the_pr
     QVERIFY(updater.problem().contains(QStringLiteral("Not authorized")));
 
     // Installed: nothing closes until Restart (16.8.7.1, 16.8.7.2).
-    QSignalSpy quit(&updater, &Updater::quitRequested);
+    QSignalSpy restart(&updater, &Updater::restartRequested);
     updater.installAnsweredForTests(true, QString());
     QCOMPARE(updater.state(), Updater::State::Installed);
-    QVERIFY(updater.message().contains(QStringLiteral("99.0.0")));
-    QCOMPARE(quit.count(), 0);
-    QVERIFY(!updater.restartArmedForTests());
+    QCOMPARE(updater.message(), QStringLiteral("Version 99.0.0 has been installed.\nRestart to use the new version."));
+    QCOMPARE(restart.count(), 0);
     updater.putAside(); // Close: the update stays installed
     QCOMPARE(updater.state(), Updater::State::Installed);
 
@@ -373,11 +378,37 @@ void TestUpdateCheck::a_refused_install_keeps_the_file_and_restart_closes_the_pr
     updater.checkNow();
     QCOMPARE(offered.count(), 1);
 
+    // Restart goes through the one restart (application-requirements.md 11.5).
     updater.restart();
-    QCOMPARE(quit.count(), 1);
-    QVERIFY(updater.restartArmedForTests());
-    updater.restartCalledOff(); // the close was called off: a later quit starts nothing
-    QVERIFY(!updater.restartArmedForTests());
+    QCOMPARE(restart.count(), 1);
+}
+
+void TestUpdateCheck::a_cancelled_install_offers_the_install_again_without_a_problem()
+{
+    // Cancel while it installs: its own box says so, so the update box has
+    // nothing more to say (application-requirements.md 11.4 step 3).
+    Settings settings;
+    Updater updater(settings);
+    updater.setInstallKindForTests(InstallKind::Deb);
+    updater.answerForTests(aNewerRelease(), true);
+    updater.installCancelledForTests();
+    QCOMPARE(updater.state(), Updater::State::Downloaded);
+    QCOMPARE(updater.message(), QStringLiteral("Version 99.0.0 was downloaded and verified."));
+    QVERIFY(updater.problem().isEmpty());
+}
+
+void TestUpdateCheck::no_text_names_the_program()
+{
+    // The texts of 11.7 never name the program.
+    Settings settings;
+    Updater updater(settings);
+    updater.setInstallKindForTests(InstallKind::Deb);
+    updater.answerForTests(aNewerRelease(), true);
+    QCOMPARE(updater.message(), QStringLiteral("Version 99.0.0 is available. You have version %1.")
+                                    .arg(QStringLiteral(CHRONO_VIEWER_VERSION)));
+    QVERIFY(!Updater::notInstalledText().contains(QStringLiteral("Chrono")));
+    updater.installAnsweredForTests(false, QString());
+    QCOMPARE(updater.problem(), QStringLiteral("The update was not installed. Choose Install to try again."));
 }
 
 QTEST_MAIN(TestUpdateCheck)

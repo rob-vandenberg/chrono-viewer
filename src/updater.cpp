@@ -24,6 +24,7 @@
 #ifndef Q_OS_WIN
 #include <QDBusConnection>
 #include <QDBusInterface>
+#include <QDBusMessage>
 #include <QDBusObjectPath>
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
@@ -41,9 +42,10 @@
 #include <QtConcurrent/QtConcurrentRun>
 
 // --- Version ------------------------------------------------------------
-// updater.cpp 1.2.71
+// updater.cpp 2.0.74
 
 // --- Version history ----------------------------------------------------
+// v2.0.74: The texts of application-requirements.md 11.7, Cancel while installing, Restart through the one restart
 // v1.2.71: Whether this copy can update itself, and the words when it cannot, for the About box; the package
 //          records' answer is told when it comes
 // v1.2.68: Initial release: the update of the owner's Chrono IP Scanner
@@ -62,13 +64,6 @@ const QString kProgramFolder = QStringLiteral("/opt/chrono-viewer");
 const QString kProgramFile = kProgramFolder + QStringLiteral("/chrono-viewer");
 const QString kDebRecord = QStringLiteral("/var/lib/dpkg/info/chrono-viewer.list");
 const QString kPackageName = QStringLiteral("chrono-viewer");
-
-// After the update: wait until this program has ended (at most two minutes),
-// then start the new version; a second copy started earlier would only bring
-// this one to the front (5.6.2). The program's path and number are handed to
-// the shell as words of their own, never written into the line it reads.
-const QString kRestartScript = QStringLiteral(
-    "i=0; while kill -0 \"$1\" 2>/dev/null; do i=$((i+1)); [ \"$i\" -gt 600 ] && exit 0; sleep 0.2; done; exec \"$2\"");
 
 QString theRunningVersion()
 {
@@ -95,8 +90,6 @@ Updater::Updater(Settings &settings, QObject *parent)
     connect(&m_fingerprinting, &QFutureWatcher<QString>::finished, this, &Updater::installTheCheckedFile);
     m_hourly.setInterval(kHourMilliseconds);
     connect(&m_hourly, &QTimer::timeout, this, [this] { check(false); });
-    if (QCoreApplication::instance() != nullptr)
-        connect(QCoreApplication::instance(), &QCoreApplication::aboutToQuit, this, &Updater::afterQuit);
 }
 
 Updater::~Updater()
@@ -145,13 +138,13 @@ void Updater::checkNow()
 
 Updater::Text Updater::availableText() const
 {
-    return [this] { return tr("Chrono Viewer %1 is available. You have version %2.").arg(newVersion(), theRunningVersion()); };
+    return [this] { return tr("Version %1 is available. You have version %2.").arg(newVersion(), theRunningVersion()); };
 }
 
 Updater::Text Updater::downloadedText() const
 {
     return [this] {
-        return tr("The update to Chrono Viewer %1 was downloaded and checked: it is complete and unchanged.")
+        return tr("Version %1 was downloaded and verified.")
             .arg(newVersion());
     };
 }
@@ -279,7 +272,7 @@ void Updater::download()
     m_brokenOff = false;
     m_progress = 0;
     emit progressChanged();
-    setState(State::Downloading, [this] { return tr("Downloading Chrono Viewer %1…").arg(newVersion()); });
+    setState(State::Downloading, [this] { return tr("Downloading version %1").arg(newVersion()); });
 
     QNetworkReply *file = m_network.get(githubRequest(QUrl(m_offer->file.address)));
     m_reply = file;
@@ -324,7 +317,8 @@ void Updater::finishDownload()
         QFile::remove(m_partFile.fileName());
         // The offer stays: Download can be tried again.
         const Text problem = [stopped, brokenOff = m_brokenOff] {
-            return stopped     ? tr("The download was stopped. Nothing was installed.")
+            // A download stopped by the person is said in its own box (11.4 step 2).
+            return stopped     ? QString()
                    : brokenOff ? tr("The download did not complete: the update could not be written, so check the free "
                                     "space in your Downloads folder. Nothing was installed. Choose Download to try again.")
                                : tr("The download did not complete. Nothing was installed. Choose Download to try again.");
@@ -337,7 +331,7 @@ void Updater::finishDownload()
         QFile::remove(m_partFile.fileName());
         setState(State::Available, offered, [] {
             return tr("The downloaded file does not match GitHub's fingerprint, so it was not kept and nothing was "
-                      "installed. Choose Download to try again.");
+                      "installed.");
         });
         return;
     }
@@ -391,7 +385,7 @@ void Updater::installTheCheckedFile()
         return;
     }
     setState(State::Installing,
-             [this] { return tr("Closing Chrono Viewer so the setup of %1 can install it…").arg(newVersion()); });
+             [this] { return tr("The program closes so that the setup of version %1 can install it…").arg(newVersion()); });
     emit quitRequested();
 #else
     QDBusInterface service(kPackageKit, QStringLiteral("/org/freedesktop/PackageKit"), kPackageKit,
@@ -411,7 +405,9 @@ void Updater::installTheCheckedFile()
     QDBusInterface work(kPackageKit, path, kPackageKit + QStringLiteral(".Transaction"), QDBusConnection::systemBus());
     work.call(QStringLiteral("SetHints"), QStringList{QStringLiteral("interactive=true")});
     m_packageKitDetails.clear();
-    setState(State::Installing, [] { return tr("Installing the update… your system may ask for its password."); });
+    m_transaction = path;
+    m_installCancelled = false;
+    setState(State::Installing, [this] { return tr("Installing version %1.").arg(newVersion()); });
     // The installer reports the outcome with its Finished signal; a request
     // it refuses outright is answered with an error instead, which ends it
     // too.
@@ -462,33 +458,56 @@ void Updater::installed(bool succeeded, const QString &details)
     if (!succeeded) {
         // A cancelled password prompt is a normal event: the checked file
         // stays, and Install can be tried again.
+        // Cancel was clicked: its own box says so (11.4 step 3).
+        if (m_installCancelled) {
+            m_installCancelled = false;
+            setState(State::Downloaded, downloadedText());
+            return;
+        }
         setState(State::Downloaded, downloadedText(), [details] {
-            return details.isEmpty()
-                       ? tr("The update was not installed. It is still in its folder; choose Install to try again.")
-                       : tr("The update was not installed: %1. It is still in its folder; choose Install to try again.")
-                             .arg(details);
+            return details.isEmpty() ? tr("The update was not installed. Choose Install to try again.")
+                                     : tr("The update was not installed: %1. Choose Install to try again.").arg(details);
         });
         return;
     }
     setState(State::Installed,
-             [this] { return tr("Chrono Viewer was updated to %1. Restart it to use the new version.").arg(newVersion()); });
+             [this] { return tr("Version %1 has been installed.\nRestart to use the new version.").arg(newVersion()); });
+}
+
+bool Updater::cancelInstall()
+{
+#ifndef Q_OS_WIN
+    if (m_state != State::Installing || m_transaction.isEmpty())
+        return false;
+    // **Gone too far to be cancelled**: the system's installer refuses, and
+    // the click does nothing (11.4 step 3 item 4).
+    QDBusInterface work(kPackageKit, m_transaction, kPackageKit + QStringLiteral(".Transaction"),
+                        QDBusConnection::systemBus());
+    const QDBusMessage answer = work.call(QStringLiteral("Cancel"));
+    if (answer.type() == QDBusMessage::ErrorMessage)
+        return false;
+    m_installCancelled = true;
+    return true;
+#else
+    return false;
+#endif
+}
+
+void Updater::installCancelledForTests()
+{
+    m_state = State::Installing;
+    m_installCancelled = true;
+    installed(false, QString());
 }
 
 void Updater::restart()
 {
     if (m_state != State::Installed)
         return;
-    m_restartAfterQuit = true;
-    emit quitRequested();
-}
-
-void Updater::afterQuit()
-{
-    if (m_restartAfterQuit) {
-        QProcess::startDetached(QStringLiteral("/bin/sh"),
-                                {QStringLiteral("-c"), kRestartScript, QStringLiteral("chrono-viewer-restart"),
-                                 QString::number(QCoreApplication::applicationPid()), kProgramFile});
-    }
+    // **The one restart** (application-requirements.md 11.5): the main
+    // window stops its busy work and ends the event loop; main() starts the
+    // new version once this process is gone.
+    emit restartRequested();
 }
 
 InstallKind Updater::installKindFrom(const QString &folder, bool debRecordExists, bool rpmRecordExists)
@@ -503,8 +522,7 @@ InstallKind Updater::installKindFrom(const QString &folder, bool debRecordExists
 
 QString Updater::notInstalledText()
 {
-    return tr("This copy of Chrono Viewer was not installed from a package, so it cannot update itself. "
-              "It is version %1.")
+    return tr("This copy was not installed from a package, so it cannot update itself. It is version %1.")
         .arg(theRunningVersion());
 }
 

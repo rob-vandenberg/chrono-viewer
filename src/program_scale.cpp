@@ -18,103 +18,114 @@
 
 #include "program_scale.h"
 
+#include "exact_font.h"
+#include "scaled_style.h"
+
 #include <QApplication>
+#include <QFontInfo>
+#include <QTimer>
 #include <QEvent>
 #include <QFont>
 #include <QWidget>
 
+#include <algorithm>
+
 // --- Version ------------------------------------------------------------
-// program_scale.cpp 1.0.2
+// program_scale.cpp 2.0.74
 
 // --- Version history ----------------------------------------------------
-// v1.0.2: Every window and control is told the style's sizes changed
-// v1.0.1: A scale is always a step of 5%
-// v1.0.0: Initial release
+// v2.0.74: Copied whole from Chrono IP Scanner 1.5.152 (application-requirements.md 9.3, 10.3)
+// v0.0.3: Initial release, adapted from Chrono Rename
+
+namespace chrono_viewer {
 
 namespace {
 
-// **The desktop's own size, remembered once.** Everything is worked out
-// from this and never from the font that is in use, so that putting a scale
-// in use twice does not scale what was already scaled.
-QFont &theDesktopsOwnFont()
+constexpr int cleaningMilliseconds = 3000;
+
+int scaleInUse = 100;
+
+// The size the program started with. Every scale is worked out from it, so none is scaled twice.
+const QFont& unscaledFont()
 {
-    static QFont font;
+    static const QFont font = QApplication::font();
     return font;
-}
-
-bool &theDesktopsOwnFontIsKnown()
-{
-    static bool known = false;
-    return known;
-}
-
-int &theScaleInUse()
-{
-    static int percent = kProgramScaleToBeginWith;
-    return percent;
 }
 
 } // namespace
 
-int programScaleHeldToItsLimits(int percent)
+int validProgramScale(int percent)
 {
-    if (percent < kSmallestProgramScale)
-        return kSmallestProgramScale;
-    if (percent > kLargestProgramScale)
-        return kLargestProgramScale;
-    return (percent + kProgramScaleStep / 2) / kProgramScaleStep * kProgramScaleStep;
+    const int limited = std::clamp(percent, smallestProgramScale, largestProgramScale);
+    return (limited + programScaleStep / 2) / programScaleStep * programScaleStep;
 }
 
-void putTheProgramScaleInUse(QApplication *application, int percent)
+void setProgramScale(int percent)
 {
-    if (application == nullptr)
+    const QFont& atFullSize = unscaledFont();
+    const int valid = validProgramScale(percent);
+    if (valid == scaleInUse) {
         return;
-
-    const int held = programScaleHeldToItsLimits(percent);
-
-    if (!theDesktopsOwnFontIsKnown()) {
-        theDesktopsOwnFont() = application->font();
-        theDesktopsOwnFontIsKnown() = true;
     }
-
-    const QFont &desktops = theDesktopsOwnFont();
-    QFont ours = desktops;
-
-    // A font says its size either in points or in pixels, and which of the
-    // two it is kept in is the desktop's business. Both are scaled the same
-    // way, and a size that is no size at all is left alone rather than
-    // guessed at.
-    if (desktops.pointSizeF() > 0.0) {
-        ours.setPointSizeF(desktops.pointSizeF() * held / 100.0);
-    } else if (desktops.pixelSize() > 0) {
-        // At least one pixel: a font of no height at all would leave the
-        // program with nothing on the screen to read.
-        const int pixels = qMax(1, int(desktops.pixelSize() * held / 100.0 + 0.5));
-        ours.setPixelSize(pixels);
-    }
-
-    theScaleInUse() = held;
-
-    if (ours == application->font())
-        return; // nothing to tell the windows, and no relayout for nothing
-
-    application->setFont(ours);
-
-    // **The style's own sizes have changed with the scale** (6.9.2): the
-    // circles, the padding, the spacing. Every window and control is told
-    // so, as it is when the style itself changes, and measures itself
-    // again. A new font alone did not do that everywhere: a dropdown kept
-    // the least size it had worked out at the old scale, and stood as tall
-    // at 50% as at 100%. **The word goes behind the new font in the queue**,
-    // which Qt delivers to each control a moment later: told at once, a
-    // dropdown measured itself with the new sizes and the old font, and kept
-    // that.
-    const QWidgetList everyOne = QApplication::allWidgets();
-    for (QWidget *widget : everyOne)
+    scaleInUse = valid;
+    startNewExactFonts();
+    QApplication::setFont(scaledFont(atFullSize));
+    // The sizes of the style have changed with the font, and only this makes every widget measure itself again.
+    // Queued behind the new font, or they would measure with the old one.
+    const QWidgetList widgets = QApplication::allWidgets();
+    for (QWidget* widget : widgets) {
         QCoreApplication::postEvent(widget, new QEvent(QEvent::StyleChange));
+    }
+    emit ProgramScaleNotifier::instance().changed();
+    // Once the person is done with the slider.
+    static QTimer* cleaning = nullptr;
+    if (cleaning == nullptr) {
+        cleaning = new QTimer(qApp);
+        cleaning->setSingleShot(true);
+        cleaning->setInterval(cleaningMilliseconds);
+        QObject::connect(cleaning, &QTimer::timeout, qApp, forgetUnusedExactFonts);
+        QObject::connect(cleaning, &QObject::destroyed, [] { cleaning = nullptr; });
+    }
+    cleaning->start();
 }
 
-int theProgramScaleInUse()
+int programScale()
 {
-    return theScaleInUse();
+    return scaleInUse;
 }
+
+int scaledSize(double size)
+{
+    const double scaled = isMeasuringAtFullSize() ? size : size * scaleInUse / 100.0;
+    if (size <= 0) {
+        return qRound(scaled);
+    }
+    return std::max(1, qRound(scaled));
+}
+
+QFont scaledFont(const QFont& atFullSize)
+{
+    if (scaleInUse == 100) {
+        return plainFont(atFullSize);
+    }
+    return exactFont(atFullSize, QFontInfo(plainFont(atFullSize)).pixelSize() * scaleInUse / 100.0);
+}
+
+QFont programFontAtFullSize()
+{
+    return unscaledFont();
+}
+
+ProgramScaleNotifier& ProgramScaleNotifier::instance()
+{
+    static ProgramScaleNotifier notifier;
+    return notifier;
+}
+
+void whenScaled(QObject* owner, const std::function<void()>& apply)
+{
+    apply();
+    QObject::connect(&ProgramScaleNotifier::instance(), &ProgramScaleNotifier::changed, owner, apply);
+}
+
+} // namespace chrono_viewer

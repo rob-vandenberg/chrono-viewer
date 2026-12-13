@@ -33,7 +33,9 @@
 #include "folder_model.h"
 #include "folder_view.h"
 #include "thumbnail_strip.h"
-#include "languages.h"
+#include "appearance.h"
+#include "c_message_box.h"
+#include "language_switch.h"
 #include "video_start.h"
 
 #include "message_line.h"
@@ -71,7 +73,6 @@
 #include <QGuiApplication>
 #include <QMenu>
 #include <QMenuBar>
-#include <QMessageBox>
 #include <QTest>
 #include <QStandardPaths>
 #include <QTimer>
@@ -90,9 +91,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// test_main_window.cpp 1.2.71
+// test_main_window.cpp 2.0.74
 
 // --- Version history ----------------------------------------------------
+// v2.0.74: CMessageBox, sizes in KB, the About box of 640 by 480 with its minimize button, the shared theme and language
 // v1.2.71: A copy not installed from a package has no Check for update, its warning where the button was
 // v1.2.70: The About box of the application requirements 6: every size, the scroll bar and the keys, 11 points
 //          and the colours
@@ -144,7 +146,7 @@ namespace {
 class AnswersTheQuestion
 {
 public:
-    explicit AnswersTheQuestion(QMessageBox::StandardButton with,
+    explicit AnswersTheQuestion(CMessageBox::StandardButton with,
                                 std::function<void()> firstDoThis = {},
                                 int pressItThisManyTimes = 1)
         : m_with(with)
@@ -157,8 +159,8 @@ public:
     }
 
     int howManyTimes() const { return m_answered; }
-    QMessageBox::StandardButtons theButtonsItOffered() const { return m_offered; }
-    QMessageBox::StandardButton whichItPressed() const { return m_pressed; }
+    CMessageBox::StandardButtons theButtonsItOffered() const { return m_offered; }
+    CMessageBox::StandardButton whichItPressed() const { return m_pressed; }
 
     // The words the person reads: the program's own sentence, and the
     // system's words under it (14.4).
@@ -168,7 +170,7 @@ public:
 private:
     void look()
     {
-        auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+        auto *box = qobject_cast<CMessageBox *>(QApplication::activeModalWidget());
         if (!box)
             return;
 
@@ -181,23 +183,23 @@ private:
             m_firstDoThis = {};
         }
         QAbstractButton *button = box->button(m_with);
-        if (m_pressed == QMessageBox::NoButton)
-            m_pressed = button ? m_with : QMessageBox::Ignore;
+        if (m_pressed == CMessageBox::NoButton)
+            m_pressed = button ? m_with : CMessageBox::Ignore;
         if (--m_pressesLeft <= 0)
-            m_with = QMessageBox::Ignore; // never ask for ever
+            m_with = CMessageBox::Ignore; // never ask for ever
         if (!button)
-            button = box->button(QMessageBox::Ignore);
+            button = box->button(CMessageBox::Ignore);
         if (button)
             button->click();
     }
 
     QTimer m_timer;
-    QMessageBox::StandardButton m_with;
+    CMessageBox::StandardButton m_with;
     std::function<void()> m_firstDoThis;
-    QMessageBox::StandardButtons m_offered = QMessageBox::NoButton;
+    CMessageBox::StandardButtons m_offered = CMessageBox::NoButton;
     QString m_sentence;
     QString m_reason;
-    QMessageBox::StandardButton m_pressed = QMessageBox::NoButton;
+    CMessageBox::StandardButton m_pressed = CMessageBox::NoButton;
     int m_pressesLeft = 1;
     int m_answered = 0;
 };
@@ -308,7 +310,7 @@ private slots:
     void the_three_lines_beside_the_icon_are_exactly_as_tall_as_the_icon();
     void the_about_box_has_every_size_of_the_application_requirements();
     void the_about_box_holds_only_the_licence_file();
-    void the_about_box_first_opens_at_689_by_496_which_is_its_least_size();
+    void the_about_box_first_opens_at_640_by_480_which_is_its_least_size();
     void the_licence_scroll_bar_and_the_keys_move_the_text();
     void the_about_box_has_its_own_colours_and_11_points();
     void check_for_update_answers_in_the_about_box_itself();
@@ -1467,11 +1469,11 @@ void TestMainWindow::a_language_chosen_changes_the_menus_at_once()
     QVERIFY(!menus.isEmpty());
     QCOMPARE(menus.first()->text(), QStringLiteral("&File"));
 
-    QVERIFY(switchToTheLanguage(QStringLiteral("nl")));
+    chrono_viewer::showLanguage(QStringLiteral("nl"));
     QCoreApplication::sendPostedEvents();
     QCOMPARE(menus.first()->text(), QStringLiteral("&Bestand"));
 
-    QVERIFY(switchToTheLanguage(QStringLiteral("en_US")));
+    chrono_viewer::showLanguage(QStringLiteral("en_US"));
     QCoreApplication::sendPostedEvents();
     QCOMPARE(menus.first()->text(), QStringLiteral("&File"));
 }
@@ -2524,12 +2526,12 @@ void TestMainWindow::the_size_on_disk_is_written_as_the_brief_writes_it()
     window.show();
     window.openFromStart(requestFromPaths({path}));
 
-    // 6.3.3 writes it as `2.4 MB`: thousand-based, with one figure after the
-    // point. Qt's own default would say `2.3 MiB`, so what the **window**
-    // shows is read here, and the units are what is looked at.
+    // **Units of 1024, written KB, MB and GB** (application-requirements.md
+    // 3), with one figure after the point. Qt's own default would say
+    // `KiB`, so what the **window** shows is read here.
     QTRY_VERIFY(!fieldCalled(window, QStringLiteral("the_size_on_disk")).isEmpty());
     const QString shown = fieldCalled(window, QStringLiteral("the_size_on_disk"));
-    QVERIFY2(shown.endsWith(QStringLiteral(" kB")) || shown.endsWith(QStringLiteral(" MB")),
+    QVERIFY2(shown.endsWith(QStringLiteral(" KB")) || shown.endsWith(QStringLiteral(" MB")),
              qPrintable(QStringLiteral("the size on disk reads \"%1\"").arg(shown)));
     QVERIFY2(!shown.contains(QStringLiteral("iB")),
              qPrintable(QStringLiteral("the size on disk reads \"%1\"").arg(shown)));
@@ -2539,21 +2541,20 @@ void TestMainWindow::the_size_on_disk_is_written_as_the_brief_writes_it()
     QVERIFY2(shown.contains(QLatin1Char('.')), qPrintable(shown));
     QCOMPARE(shown.section(QLatin1Char('.'), 1, 1).section(QLatin1Char(' '), 0, 0).size(), 1);
 
-    // And it is really the file's size: dividing by 1024 and calling it kB
-    // would otherwise pass, since the shape of the text would be the same.
-    // The number is read back and compared, with room for the last figure,
-    // because this test is about the units and not about rounding.
+    // And it is really counted in 1024s: dividing by 1000 would give the
+    // same shape of text. The number is read back and compared, with room
+    // for the last figure, because this test is about the units.
     bool aNumber = false;
     const double saidToBe = shown.section(QLatin1Char(' '), 0, 0).toDouble(&aNumber);
     QVERIFY(aNumber);
-    const double thousands = double(bytes) / 1000.0;
+    const double thousands = double(bytes) / 1024.0;
     QVERIFY2(qAbs(saidToBe - thousands) <= 0.06,
              qPrintable(QStringLiteral("%1 kB was said of %2 bytes")
                             .arg(saidToBe)
                             .arg(bytes)));
 
-    // And the brief's own example, through the same call the window makes.
-    QCOMPARE(QLocale::c().formattedDataSize(2'400'000, 1, QLocale::DataSizeSIFormat),
+    // And an example, through the same call the window makes.
+    QCOMPARE(QLocale::c().formattedDataSize(2'516'582, 1, QLocale::DataSizeTraditionalFormat),
              QStringLiteral("2.4 MB"));
 }
 
@@ -2777,7 +2778,7 @@ QByteArray aNewerRelease()
 // measures it (16.5).
 AboutBox *theAboutBoxOf(MainWindow &window)
 {
-    putTheProgramScaleInUse(qApp, 100);
+    chrono_viewer::setProgramScale(100);
     for (QAction *entry : window.findChildren<QAction *>()) {
         if (entry->shortcut() == QKeySequence(Qt::Key_F1)) {
             entry->trigger();
@@ -2827,7 +2828,7 @@ void TestMainWindow::the_about_box_shows_what_the_brief_lists_and_nothing_else()
     QCOMPARE(box->copyrightLine()->text(), QStringLiteral("Copyright © 2026 Rob Vandenberg"));
     QVERIFY(box->linkLine()->text().contains(QStringLiteral("https://github.com/rob-vandenberg/chrono-viewer")));
     QVERIFY(box->linkLine()->openExternalLinks());
-    QCOMPARE(box->checkButton()->text(), QStringLiteral("Check for update"));
+    QCOMPARE(box->checkButton()->text(), QStringLiteral("Check for Update"));
     QCOMPARE(box->closeButton()->text(), QStringLiteral("Close"));
 
     // Check for update at the left, Close at the right.
@@ -2934,9 +2935,9 @@ void TestMainWindow::the_about_box_has_every_size_of_the_application_requirement
 {
     // **Every part where the application requirements 6.1 put it, at 100%**
     // (16.5): 18 around, the icon 80 by 80 in the top-left corner, the text
-    // box 629 by 302 with its border, a gap of 6 and a scroll bar 18 wide as
+    // box 580 by 286 with its border, a gap of 6 and a scroll bar 18 wide as
     // tall as the box, 24 down to the buttons, which are 36 high, 150 and 100
-    // wide, and the check's answer 16 after its button in a room 360 wide.
+    // wide, and the check's answer 16 after its button in a room 320 wide.
     Settings settings;
     MainWindow window(settings);
     window.show();
@@ -2945,7 +2946,7 @@ void TestMainWindow::the_about_box_has_every_size_of_the_application_requirement
     AboutBox *box = theAboutBoxOf(window);
     QVERIFY(box != nullptr);
     QVERIFY(QTest::qWaitForWindowExposed(box));
-    QCOMPARE(box->size(), QSize(689, 496));
+    QCOMPARE(box->size(), QSize(640, 480));
     const auto inTheBox = [box](const QWidget *part) { return QRect(part->mapTo(box, QPoint(0, 0)), part->size()); };
 
     const QRect icon = whatShowsOf(box->iconLine(), box);
@@ -2953,8 +2954,8 @@ void TestMainWindow::the_about_box_has_every_size_of_the_application_requirement
 
     const QRect field = inTheBox(box->licenceBox());
     const QRect bar = inTheBox(box->licenceScrollBar());
-    QCOMPARE(field, QRect(18, 18 + 80 + 18, 629, 302));
-    QCOMPARE(bar, QRect(field.right() + 1 + 6, field.top(), 18, 302));
+    QCOMPARE(field, QRect(18, 18 + 80 + 18, 580, 286));
+    QCOMPARE(bar, QRect(field.right() + 1 + 6, field.top(), 18, 286));
     QCOMPARE(box->width() - 1 - bar.right(), 18);
     QCOMPARE(box->licenceScrollBar()->isVisible(), true);
 
@@ -2972,22 +2973,22 @@ void TestMainWindow::the_about_box_has_every_size_of_the_application_requirement
     const QRect answer = inTheBox(box->answerLabel());
     QCOMPARE(answer.left(), check.right() + 1);
     QCOMPARE(box->answerLabel()->contentsMargins().left(), 16);
-    QCOMPARE(answer.width(), 16 + 360);
+    QCOMPARE(answer.width(), 16 + 320);
     QVERIFY(box->answerLabel()->wordWrap());
 
     // **Enlarged, the licence field takes all the room**; the icon stays
     // top left and the buttons in the bottom corners.
     box->resize(800, 600);
-    QTRY_COMPARE(inTheBox(box->licenceBox()).size(), QSize(629 + 111, 302 + 104));
+    QTRY_COMPARE(inTheBox(box->licenceBox()).size(), QSize(580 + 800 - 640, 286 + 600 - 480));
     QCOMPARE(whatShowsOf(box->iconLine(), box).topLeft(), QPoint(18, 18));
     QCOMPARE(inTheBox(box->closeButton()).bottomRight(), QPoint(800 - 19, 600 - 19));
     QCOMPARE(inTheBox(box->checkButton()).topLeft(), QPoint(18, 600 - 18 - 36));
     box->close();
 }
 
-void TestMainWindow::the_about_box_first_opens_at_689_by_496_which_is_its_least_size()
+void TestMainWindow::the_about_box_first_opens_at_640_by_480_which_is_its_least_size()
 {
-    // **689 by 496 for the window's content at 100%, which is also its least
+    // **640 by 480 for the window's content at 100%, which is also its least
     // size** (16.5): without the title bar and frame. It can be resized, and
     // is remembered where it was left (6.6.1.1).
     Settings settings;
@@ -2997,11 +2998,13 @@ void TestMainWindow::the_about_box_first_opens_at_689_by_496_which_is_its_least_
     AboutBox *box = theAboutBoxOf(window);
     QVERIFY(box != nullptr);
     QVERIFY(QTest::qWaitForWindowExposed(box));
-    QCOMPARE(AboutBox::firstSizeAtAHundred(), QSize(689, 496));
-    QCOMPARE(box->size(), QSize(689, 496));
-    QCOMPARE(box->minimumSize(), QSize(689, 496));
-    QVERIFY(box->maximumWidth() > 689);
-    QVERIFY(box->maximumHeight() > 496);
+    QCOMPARE(AboutBox::firstSizeAtAHundred(), QSize(640, 480));
+    QCOMPARE(box->size(), QSize(640, 480));
+    // A window that can be minimized (application-requirements.md 2.1).
+    QVERIFY(box->windowFlags() & Qt::WindowMinimizeButtonHint);
+    QCOMPARE(box->minimumSize(), QSize(640, 480));
+    QVERIFY(box->maximumWidth() > 640);
+    QVERIFY(box->maximumHeight() > 480);
 
     // Made larger and closed, it comes back at that size.
     box->resize(760, 540);
@@ -3014,7 +3017,7 @@ void TestMainWindow::the_about_box_first_opens_at_689_by_496_which_is_its_least_
 
     // Never smaller than its least size.
     box->resize(300, 200);
-    QCOMPARE(box->size(), QSize(689, 496));
+    QCOMPARE(box->size(), QSize(640, 480));
     box->close();
 }
 
@@ -3142,7 +3145,7 @@ void TestMainWindow::check_for_update_answers_in_the_about_box_itself()
     const QRect answer(box->answerLabel()->mapTo(box, QPoint(0, 0)), box->answerLabel()->size());
     QCOMPARE(answer.left(), 18);
     QCOMPARE(box->answerLabel()->contentsMargins().left(), 0);
-    QCOMPARE(answer.width(), 150 + 16 + 360);
+    QCOMPARE(answer.width(), 150 + 16 + 320);
     QVERIFY(box->closeButton()->isVisible());
 
     // Its two or three lines stand centred on the row of buttons, and take
@@ -3150,7 +3153,7 @@ void TestMainWindow::check_for_update_answers_in_the_about_box_itself()
     const QRect close(box->closeButton()->mapTo(box, QPoint(0, 0)), box->closeButton()->size());
     QVERIFY(qAbs(answer.center().y() - close.center().y()) <= 1);
     QCOMPARE(close.height(), 36);
-    QCOMPARE(box->licenceBox()->height(), 302);
+    QCOMPARE(box->licenceBox()->height(), 286);
 
     // Should the system's package records answer later that it is
     // installed after all, the button comes back, its answer after it.
@@ -3178,7 +3181,7 @@ void TestMainWindow::an_installed_copy_shows_check_for_update_and_its_answer_bes
     QVERIFY(box->checkButton()->isEnabled());
     QVERIFY(box->answerLabel()->text().isEmpty());
     QCOMPARE(box->answerLabel()->contentsMargins().left(), 16);
-    QCOMPARE(box->answerLabel()->width(), 16 + 360);
+    QCOMPARE(box->answerLabel()->width(), 16 + 320);
     box->close();
 }
 
@@ -3283,11 +3286,12 @@ void TestMainWindow::a_chosen_theme_does_not_follow_the_desktop()
     const Qt::ColorScheme was = hints->colorScheme();
 
     Settings settings;
-    settings.setTheme(Theme::Light);
+    settings.setTheme(chrono_viewer::Theme::Light);
+    chrono_viewer::Appearance appearance(settings);
     MainWindow window(settings);
     window.show();
 
-    const QColor light = theLightPalette().color(QPalette::Window);
+    const QColor light = chrono_viewer::themeColour(chrono_viewer::ThemeColour::Window, false);
     QCOMPARE(QApplication::palette().color(QPalette::Window), light);
 
     // The desktop changes its mind, and the person's choice stands (6.7.1):
@@ -4301,13 +4305,13 @@ void TestMainWindow::the_settings_question_while_closing_offers_three_answers()
     if (!lockTheSettingsFolder())
         QSKIP("This account may write whatever the permissions say");
 
-    AnswersTheQuestion answering(QMessageBox::Ignore);
+    AnswersTheQuestion answering(CMessageBox::Ignore);
     window.close();
 
     QCOMPARE(answering.howManyTimes(), 1);
-    QVERIFY(answering.theButtonsItOffered() & QMessageBox::Retry);
-    QVERIFY(answering.theButtonsItOffered() & QMessageBox::Ignore);
-    QVERIFY(answering.theButtonsItOffered() & QMessageBox::Cancel);
+    QVERIFY(answering.theButtonsItOffered() & CMessageBox::Retry);
+    QVERIFY(answering.theButtonsItOffered() & CMessageBox::Ignore);
+    QVERIFY(answering.theButtonsItOffered() & CMessageBox::Cancel);
 
     // **And the words the person reads**: the program's own sentence, always
     // the same, and the system's own words under it as a second string, so
@@ -4335,7 +4339,7 @@ void TestMainWindow::cancel_means_the_close_never_happened()
     if (!lockTheSettingsFolder())
         QSKIP("This account may write whatever the permissions say");
 
-    AnswersTheQuestion answering(QMessageBox::Cancel);
+    AnswersTheQuestion answering(CMessageBox::Cancel);
 
     // The settings are written while the window is still there, so there is
     // somewhere to put the question, and Cancel leaves the person exactly
@@ -4368,11 +4372,11 @@ void TestMainWindow::ignore_closes_the_window_and_loses_the_settings()
     const QString file = m_settingsFile;
     settings.setShowTheStatusBar(false);
 
-    AnswersTheQuestion answering(QMessageBox::Ignore);
+    AnswersTheQuestion answering(CMessageBox::Ignore);
 
     QVERIFY(window.close());
     QCOMPARE(answering.howManyTimes(), 1);
-    QCOMPARE(answering.whichItPressed(), QMessageBox::Ignore);
+    QCOMPARE(answering.whichItPressed(), CMessageBox::Ignore);
     QVERIFY(!window.isVisible());
 
     // **Ignore goes on as though the writing had worked**, so the window is
@@ -4409,11 +4413,11 @@ void TestMainWindow::retry_writes_again_and_the_window_closes()
     const QString file = m_settingsFile;
     settings.setShowTheStatusBar(false);
 
-    AnswersTheQuestion answering(QMessageBox::Retry, [this] { unlockTheSettingsFolder(); });
+    AnswersTheQuestion answering(CMessageBox::Retry, [this] { unlockTheSettingsFolder(); });
 
     QVERIFY(window.close());
     QCOMPARE(answering.howManyTimes(), 1);
-    QCOMPARE(answering.whichItPressed(), QMessageBox::Retry);
+    QCOMPARE(answering.whichItPressed(), CMessageBox::Retry);
     QVERIFY(!window.isVisible());
 
     // **Retry really wrote**, which is the whole point of it: the value is
@@ -4440,13 +4444,13 @@ void TestMainWindow::the_question_outside_closing_offers_no_cancel()
     if (!lockTheSettingsFolder())
         QSKIP("This account may write whatever the permissions say");
 
-    AnswersTheQuestion answering(QMessageBox::Ignore);
+    AnswersTheQuestion answering(CMessageBox::Ignore);
     window.showOrHideTheStatusBar();
 
     QCOMPARE(answering.howManyTimes(), 1);
-    QVERIFY(answering.theButtonsItOffered() & QMessageBox::Retry);
-    QVERIFY(answering.theButtonsItOffered() & QMessageBox::Ignore);
-    QVERIFY(!(answering.theButtonsItOffered() & QMessageBox::Cancel));
+    QVERIFY(answering.theButtonsItOffered() & CMessageBox::Retry);
+    QVERIFY(answering.theButtonsItOffered() & CMessageBox::Ignore);
+    QVERIFY(!(answering.theButtonsItOffered() & CMessageBox::Cancel));
 
     unlockTheSettingsFolder();
 #endif
@@ -4531,11 +4535,11 @@ void TestMainWindow::retry_that_fails_again_asks_again()
     settings.setShowTheStatusBar(false);
 
     // Retry once, with nothing put right in between, and then Ignore.
-    AnswersTheQuestion answering(QMessageBox::Retry);
+    AnswersTheQuestion answering(CMessageBox::Retry);
 
     QVERIFY(window.close());
     QCOMPARE(answering.howManyTimes(), 2);
-    QCOMPARE(answering.whichItPressed(), QMessageBox::Retry);
+    QCOMPARE(answering.whichItPressed(), CMessageBox::Retry);
     QVERIFY(!window.isVisible());
 
     // Nothing was written, because nothing could be.
@@ -4566,7 +4570,7 @@ void TestMainWindow::a_damaged_settings_file_asks_nothing_at_all()
     MainWindow window(settings);
     window.show();
 
-    AnswersTheQuestion answering(QMessageBox::Ignore);
+    AnswersTheQuestion answering(CMessageBox::Ignore);
     QVERIFY(window.close());
 
     QCOMPARE(answering.howManyTimes(), 0);
@@ -4624,7 +4628,7 @@ void TestMainWindow::after_ignore_the_next_change_is_written_once_it_can_be()
     const QString file = m_settingsFile;
     settings.setShowTheStatusBar(false);
 
-    AnswersTheQuestion answering(QMessageBox::Ignore);
+    AnswersTheQuestion answering(CMessageBox::Ignore);
     window.showOrHideTheStatusBar();
     QCOMPARE(answering.howManyTimes(), 1);
 
@@ -6473,16 +6477,16 @@ void TestMainWindow::ctrl_i_in_full_screen_puts_a_failed_write_to_the_person_too
     if (!lockTheSettingsFolder())
         QSKIP("This account may write whatever the permissions say");
 
-    AnswersTheQuestion answering(QMessageBox::Ignore);
+    AnswersTheQuestion answering(CMessageBox::Ignore);
     window.showOrHideTheStatusBar();
 
     QCOMPARE(answering.howManyTimes(), 1);
-    QVERIFY(answering.theButtonsItOffered() & QMessageBox::Retry);
-    QVERIFY(answering.theButtonsItOffered() & QMessageBox::Ignore);
+    QVERIFY(answering.theButtonsItOffered() & CMessageBox::Retry);
+    QVERIFY(answering.theButtonsItOffered() & CMessageBox::Ignore);
 
     // Cancel means "the close never happened", so it is not offered here
     // (14.7.1).
-    QVERIFY(!(answering.theButtonsItOffered() & QMessageBox::Cancel));
+    QVERIFY(!(answering.theButtonsItOffered() & CMessageBox::Cancel));
 
     // And the status bar still did not come over the picture.
     QVERIFY(!window.statusBar()->isVisible());
@@ -6754,12 +6758,12 @@ void TestMainWindow::the_busy_marks_place_is_measured_again_when_the_scale_chang
     // At another size the mark is another size, and the place it stands in
     // has to be measured again, or the details would slide sideways at
     // every picture (6.9.4, 7.7).
-    putTheProgramScaleInUse(application, 300);
+    chrono_viewer::setProgramScale(300);
     QCoreApplication::processEvents();
     QVERIFY2(place->width() > atAHundred,
              "the busy mark's place was still the width it was measured at");
 
-    putTheProgramScaleInUse(application, 100);
+    chrono_viewer::setProgramScale(100);
     QCoreApplication::processEvents();
 }
 

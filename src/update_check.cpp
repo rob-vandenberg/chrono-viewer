@@ -26,9 +26,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// update_check.cpp 1.2.68
+// update_check.cpp 2.0.74
 
 // --- Version history ----------------------------------------------------
+// v2.0.74: Quarterly; the setup named -x64-setup.exe
 // v1.2.68: The update check of the owner's Chrono IP Scanner: every release read, the newest above this version that
 //          carries this install's package, with its SHA-256 fingerprint; when an automatic check is due; a file
 //          whose name is a path is left out
@@ -83,6 +84,8 @@ QString nameOfHowOften(HowOftenToCheck how)
         return QStringLiteral("weekly");
     case HowOftenToCheck::Monthly:
         return QStringLiteral("monthly");
+    case HowOftenToCheck::Quarterly:
+        return QStringLiteral("quarterly");
     case HowOftenToCheck::Never:
         return QStringLiteral("never");
     case HowOftenToCheck::Daily:
@@ -100,6 +103,8 @@ HowOftenToCheck howOftenFromName(const QString &name, HowOftenToCheck fallback)
         return HowOftenToCheck::Weekly;
     if (written == QLatin1String("monthly"))
         return HowOftenToCheck::Monthly;
+    if (written == QLatin1String("quarterly"))
+        return HowOftenToCheck::Quarterly;
     if (written == QLatin1String("never"))
         return HowOftenToCheck::Never;
     return fallback;
@@ -119,6 +124,8 @@ bool isCheckDue(HowOftenToCheck how, const QDateTime &lastAnswered, const QDateT
         return lastAnswered.addDays(7) <= now;
     case HowOftenToCheck::Monthly:
         return lastAnswered.addMonths(1) <= now;
+    case HowOftenToCheck::Quarterly:
+        return lastAnswered.addMonths(3) <= now; // three calendar months (application-requirements.md 11.1)
     case HowOftenToCheck::Never:
         break;
     }
@@ -160,7 +167,7 @@ QString packageEnding(InstallKind kind)
     case InstallKind::Rpm:
         return QStringLiteral("-x86_64.rpm");
     case InstallKind::Setup:
-        return QStringLiteral("-setup.exe");
+        return QStringLiteral("-x64-setup.exe");
     case InstallKind::None:
         break;
     }

@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# tests/unit/CMakeLists.txt 1.2.70
+# tests/unit/CMakeLists.txt 2.0.74
 
 # --- Version history ----------------------------------------------------
+# v2.0.74: The shared look in every test, the restart test, a screen of 1920 x 1080 for every test
 # v1.2.70: The parts of the About box built into the tests that use it
 # v1.2.68: The update of Chrono IP Scanner, its box, and the About box of Chrono Vault with the licence built in
 # v1.0.20: The slideshow's background color and its four fit modes
@@ -50,6 +51,22 @@ endif()
 
 # **The folder view and what it stands on** (chapter 9), which every test
 # of a window that holds it compiles in.
+# The look of every Chrono program: its scale, theme, icons, language switch
+# and message box (application-requirements.md 9.3, 10.3).
+set(CHRONO_VIEWER_LOOK_SOURCES
+    ${CMAKE_SOURCE_DIR}/src/c_message_box.cpp
+    ${CMAKE_SOURCE_DIR}/src/exact_font.cpp
+    ${CMAKE_SOURCE_DIR}/src/indented_menu_style.cpp
+    ${CMAKE_SOURCE_DIR}/src/language_switch.cpp
+    ${CMAKE_SOURCE_DIR}/src/program_scale.cpp
+    ${CMAKE_SOURCE_DIR}/src/scaled_sizes.cpp
+    ${CMAKE_SOURCE_DIR}/src/scaled_style.cpp
+    ${CMAKE_SOURCE_DIR}/src/theme.cpp
+    ${CMAKE_SOURCE_DIR}/src/theme_painter.cpp
+    ${CMAKE_SOURCE_DIR}/src/toolbar_icon.cpp
+    ${CMAKE_SOURCE_DIR}/src/settings_page.cpp
+)
+
 set(CHRONO_VIEWER_FOLDER_VIEW_SOURCES
     ${CMAKE_SOURCE_DIR}/src/folder_model.cpp
     ${CMAKE_SOURCE_DIR}/src/folder_view.cpp
@@ -58,6 +75,7 @@ set(CHRONO_VIEWER_FOLDER_VIEW_SOURCES
     ${CMAKE_SOURCE_DIR}/src/thumbnail_cache.cpp
     ${CMAKE_SOURCE_DIR}/src/thumbnail_maker.cpp
     ${CMAKE_SOURCE_DIR}/src/thumbnail_strip.cpp
+    ${CMAKE_SOURCE_DIR}/src/data_size.cpp
 )
 
 # No test takes longer than twenty seconds, and none of them needs a screen
@@ -83,27 +101,29 @@ function(chrono_viewer_test name)
     add_test(NAME ${name} COMMAND ${name})
     set_tests_properties(${name} PROPERTIES
         TIMEOUT 20
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+        # A screen of 1920 x 1080, so that no window is held back by a
+        # small screen (application-requirements.md 10.8).
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen:configfile=${CMAKE_CURRENT_SOURCE_DIR}/screen-1920x1080.json;CHRONO_VIEWER_CONNECTION_NAME=chrono-viewer-test"
     )
 endfunction()
 
 chrono_viewer_test(test_settings
     ${CMAKE_SOURCE_DIR}/src/settings.cpp
+    ${CMAKE_SOURCE_DIR}/src/appearance.cpp
     ${CMAKE_SOURCE_DIR}/src/slideshow_settings.cpp
-    ${CMAKE_SOURCE_DIR}/src/languages.cpp
     ${CMAKE_SOURCE_DIR}/src/folder_order.cpp
     ${CMAKE_SOURCE_DIR}/src/view_scale.cpp
-    ${CMAKE_SOURCE_DIR}/src/theme.cpp
-    ${CMAKE_SOURCE_DIR}/src/scaled_style.cpp
-    ${CMAKE_SOURCE_DIR}/src/program_scale.cpp
     ${CMAKE_SOURCE_DIR}/src/player_line.cpp
     ${CMAKE_SOURCE_DIR}/src/video_player.cpp
     ${CMAKE_SOURCE_DIR}/src/shortcuts.cpp
     ${CMAKE_SOURCE_DIR}/src/update_check.cpp
+    ${CHRONO_VIEWER_LOOK_SOURCES}
 )
 
 # How large the program draws itself (6.9).
-chrono_viewer_test(test_program_scale ${CMAKE_SOURCE_DIR}/src/program_scale.cpp)
+chrono_viewer_test(test_program_scale
+    ${CHRONO_VIEWER_LOOK_SOURCES}
+)
 
 # The keys of chapter 11, which the person can change (11.1).
 chrono_viewer_test(test_shortcuts ${CMAKE_SOURCE_DIR}/src/shortcuts.cpp)
@@ -120,25 +140,50 @@ set(CHRONO_VIEWER_UPDATE_SOURCES
     ${CMAKE_SOURCE_DIR}/src/update_check.cpp
     ${CMAKE_SOURCE_DIR}/src/updater.cpp
     ${CMAKE_SOURCE_DIR}/src/settings.cpp
+    ${CMAKE_SOURCE_DIR}/src/appearance.cpp
     ${CMAKE_SOURCE_DIR}/src/slideshow_settings.cpp
-    ${CMAKE_SOURCE_DIR}/src/languages.cpp
     ${CMAKE_SOURCE_DIR}/src/folder_order.cpp
     ${CMAKE_SOURCE_DIR}/src/view_scale.cpp
-    ${CMAKE_SOURCE_DIR}/src/theme.cpp
-    ${CMAKE_SOURCE_DIR}/src/scaled_style.cpp
-    ${CMAKE_SOURCE_DIR}/src/program_scale.cpp
     ${CMAKE_SOURCE_DIR}/src/player_line.cpp
     ${CMAKE_SOURCE_DIR}/src/video_player.cpp
     ${CMAKE_SOURCE_DIR}/src/shortcuts.cpp
+    ${CHRONO_VIEWER_LOOK_SOURCES}
 )
 chrono_viewer_test(test_update_check ${CHRONO_VIEWER_UPDATE_SOURCES})
 chrono_viewer_test(test_update_available_dialog
     ${CHRONO_VIEWER_UPDATE_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/update_available_dialog.cpp
-    ${CMAKE_SOURCE_DIR}/src/said_again.cpp
+    ${CHRONO_VIEWER_LOOK_SOURCES}
 )
 
-chrono_viewer_test(test_theme ${CMAKE_SOURCE_DIR}/src/theme.cpp ${CMAKE_SOURCE_DIR}/src/scaled_style.cpp ${CMAKE_SOURCE_DIR}/src/program_scale.cpp)
+chrono_viewer_test(test_theme
+    ${CMAKE_SOURCE_DIR}/src/settings.cpp
+    ${CMAKE_SOURCE_DIR}/src/appearance.cpp
+    ${CMAKE_SOURCE_DIR}/src/slideshow_settings.cpp
+    ${CMAKE_SOURCE_DIR}/src/folder_order.cpp
+    ${CMAKE_SOURCE_DIR}/src/view_scale.cpp
+    ${CMAKE_SOURCE_DIR}/src/player_line.cpp
+    ${CMAKE_SOURCE_DIR}/src/video_player.cpp
+    ${CMAKE_SOURCE_DIR}/src/shortcuts.cpp
+    ${CMAKE_SOURCE_DIR}/src/update_check.cpp
+    ${CHRONO_VIEWER_LOOK_SOURCES}
+)
+
+# The one restart, its helper and the factory reset (application-requirements.md 11.5, 12.2).
+chrono_viewer_test(test_program_restart
+    ${CMAKE_SOURCE_DIR}/src/program_restart.cpp
+    ${CMAKE_SOURCE_DIR}/src/thumbnail_cache.cpp
+    ${CMAKE_SOURCE_DIR}/src/settings.cpp
+    ${CMAKE_SOURCE_DIR}/src/appearance.cpp
+    ${CMAKE_SOURCE_DIR}/src/slideshow_settings.cpp
+    ${CMAKE_SOURCE_DIR}/src/folder_order.cpp
+    ${CMAKE_SOURCE_DIR}/src/view_scale.cpp
+    ${CMAKE_SOURCE_DIR}/src/player_line.cpp
+    ${CMAKE_SOURCE_DIR}/src/video_player.cpp
+    ${CMAKE_SOURCE_DIR}/src/shortcuts.cpp
+    ${CMAKE_SOURCE_DIR}/src/update_check.cpp
+    ${CHRONO_VIEWER_LOOK_SOURCES}
+)
 
 chrono_viewer_test(test_window_geometry ${CMAKE_SOURCE_DIR}/src/window_geometry.cpp)
 
@@ -178,10 +223,10 @@ chrono_viewer_test(test_pixel_sizes
 chrono_viewer_test(test_folder_view
     ${CHRONO_VIEWER_FOLDER_VIEW_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/folder_order.cpp
-    ${CMAKE_SOURCE_DIR}/src/program_scale.cpp
     ${CMAKE_SOURCE_DIR}/src/display_text.cpp
     ${CMAKE_SOURCE_DIR}/src/image_limits.cpp
     ${CMAKE_SOURCE_DIR}/src/decode_budget.cpp
+    ${CHRONO_VIEWER_LOOK_SOURCES}
 )
 
 # The grid of the three icon views, rows of their own height (9.2.1).
@@ -191,10 +236,10 @@ chrono_viewer_test(test_thumbnail_rows ${CMAKE_SOURCE_DIR}/src/thumbnail_rows.cp
 chrono_viewer_test(test_thumbnail_strip
     ${CHRONO_VIEWER_FOLDER_VIEW_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/folder_order.cpp
-    ${CMAKE_SOURCE_DIR}/src/program_scale.cpp
     ${CMAKE_SOURCE_DIR}/src/display_text.cpp
     ${CMAKE_SOURCE_DIR}/src/image_limits.cpp
     ${CMAKE_SOURCE_DIR}/src/decode_budget.cpp
+    ${CHRONO_VIEWER_LOOK_SOURCES}
 )
 
 chrono_viewer_test(test_folder
@@ -250,7 +295,6 @@ chrono_viewer_test(test_settings_window
     ${CMAKE_SOURCE_DIR}/src/settings_window.cpp
     ${CMAKE_SOURCE_DIR}/src/slideshow_page.cpp
     ${CMAKE_SOURCE_DIR}/src/thumbnail_cache.cpp
-    ${CMAKE_SOURCE_DIR}/src/said_again.cpp
     ${CMAKE_SOURCE_DIR}/src/players_here.cpp
     ${CMAKE_SOURCE_DIR}/src/file_pickers.cpp
     ${CMAKE_SOURCE_DIR}/src/places_here.cpp
@@ -258,18 +302,19 @@ chrono_viewer_test(test_settings_window
     ${CMAKE_SOURCE_DIR}/src/shortcuts_page.cpp
     ${CMAKE_SOURCE_DIR}/src/shortcuts.cpp
     ${CMAKE_SOURCE_DIR}/src/settings.cpp
+    ${CMAKE_SOURCE_DIR}/src/appearance.cpp
     ${CMAKE_SOURCE_DIR}/src/slideshow_settings.cpp
-    ${CMAKE_SOURCE_DIR}/src/languages.cpp
     ${CMAKE_SOURCE_DIR}/src/file_types.cpp
     ${CMAKE_SOURCE_DIR}/src/folder_lister.cpp
     ${CMAKE_SOURCE_DIR}/src/folder_order.cpp
     ${CMAKE_SOURCE_DIR}/src/video_player.cpp
     ${CMAKE_SOURCE_DIR}/src/player_line.cpp
-    ${CMAKE_SOURCE_DIR}/src/program_scale.cpp
-    ${CMAKE_SOURCE_DIR}/src/theme.cpp
-    ${CMAKE_SOURCE_DIR}/src/scaled_style.cpp
     ${CMAKE_SOURCE_DIR}/src/update_check.cpp
     ${CMAKE_SOURCE_DIR}/src/view_scale.cpp
+    ${CHRONO_VIEWER_LOOK_SOURCES}
+    ${CMAKE_SOURCE_DIR}/src/program_restart.cpp
+    ${CMAKE_SOURCE_DIR}/src/updater.cpp
+    ${CMAKE_SOURCE_DIR}/src/data_size.cpp
 )
 
 chrono_viewer_test(test_places_here
@@ -280,6 +325,7 @@ chrono_viewer_test(test_places_here
 chrono_viewer_test(test_message_line
     ${CMAKE_SOURCE_DIR}/src/message_line.cpp
     ${CMAKE_SOURCE_DIR}/src/display_text.cpp
+    ${CHRONO_VIEWER_LOOK_SOURCES}
 )
 
 chrono_viewer_test(test_main_window
@@ -297,12 +343,10 @@ chrono_viewer_test(test_main_window
     ${CMAKE_SOURCE_DIR}/src/jpeg_turn.cpp
     ${CMAKE_SOURCE_DIR}/src/settings_window.cpp
     ${CMAKE_SOURCE_DIR}/src/slideshow_page.cpp
-    ${CMAKE_SOURCE_DIR}/src/said_again.cpp
     ${CMAKE_SOURCE_DIR}/src/shortcuts_page.cpp
     ${CMAKE_SOURCE_DIR}/src/shortcuts.cpp
     ${CMAKE_SOURCE_DIR}/src/file_types.cpp
     ${CMAKE_SOURCE_DIR}/src/player_line.cpp
-    ${CMAKE_SOURCE_DIR}/src/program_scale.cpp
     ${CMAKE_SOURCE_DIR}/src/update_check.cpp
     ${CMAKE_SOURCE_DIR}/src/updater.cpp
     ${CMAKE_SOURCE_DIR}/src/update_available_dialog.cpp
@@ -326,13 +370,14 @@ chrono_viewer_test(test_main_window
     ${CMAKE_SOURCE_DIR}/src/image_limits.cpp
     ${CMAKE_SOURCE_DIR}/src/display_text.cpp
     ${CMAKE_SOURCE_DIR}/src/settings.cpp
+    ${CMAKE_SOURCE_DIR}/src/appearance.cpp
     ${CMAKE_SOURCE_DIR}/src/slideshow_settings.cpp
-    ${CMAKE_SOURCE_DIR}/src/languages.cpp
     ${CMAKE_SOURCE_DIR}/src/start_request.cpp
     ${CMAKE_SOURCE_DIR}/src/window_geometry.cpp
     ${CMAKE_SOURCE_DIR}/src/view_scale.cpp
-    ${CMAKE_SOURCE_DIR}/src/theme.cpp
-    ${CMAKE_SOURCE_DIR}/src/scaled_style.cpp
+    ${CHRONO_VIEWER_LOOK_SOURCES}
+    ${CMAKE_SOURCE_DIR}/src/program_restart.cpp
+    ${CMAKE_SOURCE_DIR}/src/data_size.cpp
 )
 # The window now reads the block behind a sheet, which is packed (3.2.1).
 target_link_libraries(test_main_window PRIVATE ZLIB::ZLIB)
@@ -353,17 +398,15 @@ chrono_viewer_test(test_remembered_window
     ${CMAKE_SOURCE_DIR}/src/file_pickers.cpp
     ${CMAKE_SOURCE_DIR}/src/places_here.cpp
     ${CMAKE_SOURCE_DIR}/src/settings.cpp
+    ${CMAKE_SOURCE_DIR}/src/appearance.cpp
     ${CMAKE_SOURCE_DIR}/src/slideshow_settings.cpp
-    ${CMAKE_SOURCE_DIR}/src/languages.cpp
     ${CMAKE_SOURCE_DIR}/src/folder_order.cpp
     ${CMAKE_SOURCE_DIR}/src/view_scale.cpp
-    ${CMAKE_SOURCE_DIR}/src/theme.cpp
-    ${CMAKE_SOURCE_DIR}/src/scaled_style.cpp
-    ${CMAKE_SOURCE_DIR}/src/program_scale.cpp
     ${CMAKE_SOURCE_DIR}/src/player_line.cpp
     ${CMAKE_SOURCE_DIR}/src/video_player.cpp
     ${CMAKE_SOURCE_DIR}/src/shortcuts.cpp
     ${CMAKE_SOURCE_DIR}/src/update_check.cpp
+    ${CHRONO_VIEWER_LOOK_SOURCES}
 )
 chrono_viewer_test(test_which_can_be_read ${CMAKE_SOURCE_DIR}/src/which_can_be_read.cpp)
 
@@ -383,12 +426,10 @@ chrono_viewer_test(test_every_string_translatable
     ${CMAKE_SOURCE_DIR}/src/jpeg_turn.cpp
     ${CMAKE_SOURCE_DIR}/src/settings_window.cpp
     ${CMAKE_SOURCE_DIR}/src/slideshow_page.cpp
-    ${CMAKE_SOURCE_DIR}/src/said_again.cpp
     ${CMAKE_SOURCE_DIR}/src/shortcuts_page.cpp
     ${CMAKE_SOURCE_DIR}/src/shortcuts.cpp
     ${CMAKE_SOURCE_DIR}/src/file_types.cpp
     ${CMAKE_SOURCE_DIR}/src/player_line.cpp
-    ${CMAKE_SOURCE_DIR}/src/program_scale.cpp
     ${CMAKE_SOURCE_DIR}/src/update_check.cpp
     ${CMAKE_SOURCE_DIR}/src/updater.cpp
     ${CMAKE_SOURCE_DIR}/src/update_available_dialog.cpp
@@ -412,13 +453,14 @@ chrono_viewer_test(test_every_string_translatable
     ${CMAKE_SOURCE_DIR}/src/image_limits.cpp
     ${CMAKE_SOURCE_DIR}/src/display_text.cpp
     ${CMAKE_SOURCE_DIR}/src/settings.cpp
+    ${CMAKE_SOURCE_DIR}/src/appearance.cpp
     ${CMAKE_SOURCE_DIR}/src/slideshow_settings.cpp
-    ${CMAKE_SOURCE_DIR}/src/languages.cpp
     ${CMAKE_SOURCE_DIR}/src/start_request.cpp
     ${CMAKE_SOURCE_DIR}/src/window_geometry.cpp
     ${CMAKE_SOURCE_DIR}/src/view_scale.cpp
-    ${CMAKE_SOURCE_DIR}/src/theme.cpp
-    ${CMAKE_SOURCE_DIR}/src/scaled_style.cpp
+    ${CHRONO_VIEWER_LOOK_SOURCES}
+    ${CMAKE_SOURCE_DIR}/src/program_restart.cpp
+    ${CMAKE_SOURCE_DIR}/src/data_size.cpp
 )
 target_link_libraries(test_every_string_translatable PRIVATE ZLIB::ZLIB)
 # The words gathered for the translator, which the test holds the pickers to.
@@ -426,7 +468,18 @@ target_compile_definitions(test_every_string_translatable PRIVATE
     CHRONO_VIEWER_GATHERED_WORDS="${CMAKE_SOURCE_DIR}/translations/chrono-viewer.ts")
 
 # The languages that ship and the one a person starts with (13.3).
-chrono_viewer_test(test_languages ${CMAKE_SOURCE_DIR}/src/languages.cpp)
+chrono_viewer_test(test_languages
+    ${CMAKE_SOURCE_DIR}/src/settings.cpp
+    ${CMAKE_SOURCE_DIR}/src/appearance.cpp
+    ${CMAKE_SOURCE_DIR}/src/slideshow_settings.cpp
+    ${CMAKE_SOURCE_DIR}/src/folder_order.cpp
+    ${CMAKE_SOURCE_DIR}/src/view_scale.cpp
+    ${CMAKE_SOURCE_DIR}/src/player_line.cpp
+    ${CMAKE_SOURCE_DIR}/src/video_player.cpp
+    ${CMAKE_SOURCE_DIR}/src/shortcuts.cpp
+    ${CMAKE_SOURCE_DIR}/src/update_check.cpp
+    ${CHRONO_VIEWER_LOOK_SOURCES}
+)
 # With the languages inside it, as the program has them (2.12).
 chrono_viewer_add_the_languages(test_languages)
 chrono_viewer_add_the_languages(test_settings_window)

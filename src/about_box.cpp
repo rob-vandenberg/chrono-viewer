@@ -21,7 +21,7 @@
 
 #include "program_scale.h"
 #include "remembered_window.h"
-#include "said_again.h"
+#include "language_switch.h"
 #include "scaled_style.h"
 #include "update_check.h"
 #include "updater.h"
@@ -44,9 +44,10 @@
 #include <cmath>
 
 // --- Version ------------------------------------------------------------
-// about_box.cpp 1.2.71
+// about_box.cpp 2.0.74
 
 // --- Version history ----------------------------------------------------
+// v2.0.74: 640 by 480, the licence field 580 by 286, the answer 320 wide, a minimize button, Check for Update
 // v1.2.71: A copy not installed from a package has no Check for update, and says so where the button was; the
 //          answer stands centred on the row of buttons, never making it taller
 // v1.2.70: As the application requirements 6 say: 18 around and beside, an 80-pixel icon, the licence field of
@@ -61,8 +62,8 @@ namespace {
 // requirements 6.1 (16.5); each grows with UI scaling.
 // The window's content, without the desktop's title bar and frame: its first
 // size and its least size, the sum of the parts below.
-constexpr int kFirstWidth = 689;
-constexpr int kFirstHeight = 496;
+constexpr int kFirstWidth = 640;
+constexpr int kFirstHeight = 480;
 constexpr int kOuterMargin = 18;
 // The icon, and the room between what shows of it and of the three lines
 // beside it.
@@ -72,8 +73,8 @@ constexpr int kBesideTheIcon = 18;
 constexpr int kAboveTheLicence = 18;
 // The licence's text box, its one-pixel border included; the room between
 // the border and the text; the gap before the scroll bar, and its width.
-constexpr int kLicenceBoxWidth = 629;
-constexpr int kLicenceBoxHeight = 302;
+constexpr int kLicenceBoxWidth = 580;
+constexpr int kLicenceBoxHeight = 286;
 constexpr int kInsideTheBox = 12;
 constexpr int kBeforeTheScrollBar = 6;
 constexpr int kScrollBarWidth = 18;
@@ -84,7 +85,7 @@ constexpr int kCheckWidth = 150;
 constexpr int kCloseWidth = 100;
 // The check's answer: this far after its button, in a room this wide.
 constexpr int kBeforeTheAnswer = 16;
-constexpr int kAnswerWidth = 360;
+constexpr int kAnswerWidth = 320;
 // The size of every word of the box, in points.
 constexpr double kPointsOfTheWords = 11.0;
 
@@ -297,14 +298,13 @@ AboutBox::AboutBox(Settings &settings, Updater &updater, QWidget *parent)
     , m_check(new AboutButton)
     , m_answer(new QLabel)
     , m_close(new AboutButton)
-    , m_scaleDrawnAt(theProgramScaleInUse())
+    , m_scaleDrawnAt(chrono_viewer::programScale())
 {
     setObjectName(QStringLiteral("the_about_box"));
     // A window with its own frame buttons, as every window that can be
     // resized; it shuts nothing else out.
-    setWindowFlags(Qt::Window | Qt::WindowTitleHint | Qt::WindowMaximizeButtonHint | Qt::WindowCloseButtonHint);
-    SaidAgain::say(this, "MainWindow", QT_TRANSLATE_NOOP("MainWindow", "About Chrono Viewer"),
-                   SaidAgain::Where::WindowTitle);
+    setWindowFlags(Qt::Window | Qt::WindowTitleHint | Qt::WindowMinMaxButtonsHint | Qt::WindowCloseButtonHint);
+    chrono_viewer::showTranslated(this, [this] { setWindowTitle(QCoreApplication::translate("MainWindow", "About Chrono Viewer")); });
 
     m_icon->setObjectName(QStringLiteral("the_about_icon"));
     m_name->setObjectName(QStringLiteral("the_about_name"));
@@ -319,7 +319,7 @@ AboutBox::AboutBox(Settings &settings, Updater &updater, QWidget *parent)
     m_name->setText(QStringLiteral("Chrono Viewer %1").arg(QCoreApplication::applicationVersion()));
     m_name->setTextFormat(Qt::PlainText);
     m_copyright->setTextFormat(Qt::PlainText);
-    SaidAgain::say(m_copyright, "AboutBox", QT_TR_NOOP("Copyright © 2026 Rob Vandenberg"));
+    chrono_viewer::showTranslated(this, [this] { m_copyright->setText(QCoreApplication::translate("AboutBox", "Copyright © 2026 Rob Vandenberg")); });
     // The program's own page, which opens in the browser (3.5.1).
     m_link->setTextFormat(Qt::RichText);
     m_link->setText(QStringLiteral("<a href=\"%1\">%1</a>").arg(kTheRepositoryPage.toString()));
@@ -336,8 +336,10 @@ AboutBox::AboutBox(Settings &settings, Updater &updater, QWidget *parent)
     m_field->text()->setTextInteractionFlags(Qt::TextSelectableByMouse);
     m_field->text()->setHtml(licenceText());
 
-    SaidAgain::say(m_check, "MainWindow", QT_TRANSLATE_NOOP("MainWindow", "Check for update"));
-    SaidAgain::say(m_close, "MainWindow", QT_TRANSLATE_NOOP("MainWindow", "Close"));
+    chrono_viewer::showTranslated(this, [this] {
+        m_check->setText(QCoreApplication::translate("MainWindow", "Check for Update"));
+        m_close->setText(QCoreApplication::translate("MainWindow", "Close"));
+    });
     m_close->setDefault(true);
     connect(m_close, &QPushButton::clicked, this, &QDialog::accept);
 
@@ -417,7 +419,7 @@ QSize AboutBox::firstSizeAtAHundred()
 QSize AboutBox::theLeastSize() const
 {
     // The content alone: the title bar and the border are the desktop's.
-    return QSize(scaledByTheProgram(kFirstWidth), scaledByTheProgram(kFirstHeight));
+    return QSize(chrono_viewer::scaledSize(kFirstWidth), chrono_viewer::scaledSize(kFirstHeight));
 }
 
 QString AboutBox::licenceText() const
@@ -450,23 +452,23 @@ void AboutBox::measureAgain()
 {
     // **The icon is 64 pixels at 100%**, and like the room beside it, as
     // large as the program draws itself (6.9).
-    const int side = scaledByTheProgram(kIconSize);
+    const int side = chrono_viewer::scaledSize(kIconSize);
     m_icon->setFixedSize(side, side);
     m_icon->setPixmap(QIcon(QStringLiteral(":/chrono-viewer.svg")).pixmap(QSize(side, side), devicePixelRatioF()));
-    m_top->setRoomBeside(scaledByTheProgram(kBesideTheIcon));
-    m_upper->setSpacing(scaledByTheProgram(kAboveTheLicence));
-    const int margin = scaledByTheProgram(kOuterMargin);
+    m_top->setRoomBeside(chrono_viewer::scaledSize(kBesideTheIcon));
+    m_upper->setSpacing(chrono_viewer::scaledSize(kAboveTheLicence));
+    const int margin = chrono_viewer::scaledSize(kOuterMargin);
     m_outer->setContentsMargins(margin, margin, margin, margin);
-    m_outer->setSpacing(scaledByTheProgram(kAboveTheButtons));
-    m_field->setSizes(QSize(scaledByTheProgram(kLicenceBoxWidth), scaledByTheProgram(kLicenceBoxHeight)),
-                      scaledByTheProgram(kInsideTheBox), scaledByTheProgram(kBeforeTheScrollBar),
-                      scaledByTheProgram(kScrollBarWidth));
-    m_check->setFixedSize(scaledByTheProgram(kCheckWidth), scaledByTheProgram(kButtonHeight));
-    m_close->setFixedSize(scaledByTheProgram(kCloseWidth), scaledByTheProgram(kButtonHeight));
+    m_outer->setSpacing(chrono_viewer::scaledSize(kAboveTheButtons));
+    m_field->setSizes(QSize(chrono_viewer::scaledSize(kLicenceBoxWidth), chrono_viewer::scaledSize(kLicenceBoxHeight)),
+                      chrono_viewer::scaledSize(kInsideTheBox), chrono_viewer::scaledSize(kBeforeTheScrollBar),
+                      chrono_viewer::scaledSize(kScrollBarWidth));
+    m_check->setFixedSize(chrono_viewer::scaledSize(kCheckWidth), chrono_viewer::scaledSize(kButtonHeight));
+    m_close->setFixedSize(chrono_viewer::scaledSize(kCloseWidth), chrono_viewer::scaledSize(kButtonHeight));
     // The answer starts its room after the button and wraps within its width.
-    const int beforeTheAnswer = scaledByTheProgram(kBeforeTheAnswer);
+    const int beforeTheAnswer = chrono_viewer::scaledSize(kBeforeTheAnswer);
     m_answer->setContentsMargins(beforeTheAnswer, 0, 0, 0);
-    m_answer->setFixedWidth(beforeTheAnswer + scaledByTheProgram(kAnswerWidth));
+    m_answer->setFixedWidth(beforeTheAnswer + chrono_viewer::scaledSize(kAnswerWidth));
     // Where the answer stands and how wide it is, for the copy in use.
     showAnswer();
 
@@ -485,7 +487,7 @@ void AboutBox::scaleWithTheProgram()
     // **A change of UI scaling scales the window's own size**: from 100% to
     // 150% the window the person has is one and a half times as large, and
     // never smaller than its least size at the new scale.
-    const int percent = theProgramScaleInUse();
+    const int percent = chrono_viewer::programScale();
     if (percent == m_scaleDrawnAt || m_scaleDrawnAt <= 0)
         return;
     const QSize scaled = (QSizeF(size()) * percent / m_scaleDrawnAt).toSize();
@@ -499,7 +501,7 @@ void AboutBox::takeTheLookOfTheBox()
     // **Every word at 11 points**, grown with the program's own size, and
     // the box's own colours in both themes (16.5).
     QFont words = QApplication::font();
-    words.setPointSizeF(kPointsOfTheWords * theProgramScaleInUse() / 100.0);
+    words.setPointSizeF(kPointsOfTheWords * chrono_viewer::programScale() / 100.0);
     if (font() != words)
         setFont(words);
     const AboutColours colours = AboutColours::ofTheThemeInUse();
@@ -528,16 +530,16 @@ void AboutBox::showAnswer()
     if (!m_updater.canUpdateItself()) {
         m_check->hide();
         m_answer->setContentsMargins(0, 0, 0, 0);
-        m_answer->setFixedWidth(scaledByTheProgram(kCheckWidth + kBeforeTheAnswer + kAnswerWidth));
+        m_answer->setFixedWidth(chrono_viewer::scaledSize(kCheckWidth + kBeforeTheAnswer + kAnswerWidth));
         m_answer->setText(Updater::notInstalledText());
         placeTheAnswer();
         return;
     }
     // An installed copy: the button, and its answer the gap after it.
     m_check->show();
-    const int beforeTheAnswer = scaledByTheProgram(kBeforeTheAnswer);
+    const int beforeTheAnswer = chrono_viewer::scaledSize(kBeforeTheAnswer);
     m_answer->setContentsMargins(beforeTheAnswer, 0, 0, 0);
-    m_answer->setFixedWidth(beforeTheAnswer + scaledByTheProgram(kAnswerWidth));
+    m_answer->setFixedWidth(beforeTheAnswer + chrono_viewer::scaledSize(kAnswerWidth));
     m_check->setEnabled(state != State::Checking);
     // A found update is offered in its own box; this box shows the other
     // answers itself (16.8.9).
@@ -593,7 +595,6 @@ void AboutBox::changeEvent(QEvent *event)
 
     // **A language has been chosen** (13.3): every word is said again in it.
     if (event->type() == QEvent::LanguageChange) {
-        SaidAgain::sayEverythingAgain(this);
         m_field->text()->setHtml(licenceText());
         showAnswer();
     }

@@ -15,286 +15,228 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
+
 #include "theme.h"
 
-#include <QApplication>
-#include <QColor>
-#include <QFileInfo>
 #include <QGuiApplication>
-#include <QIcon>
-#include <QStyle>
-#include <QStyleFactory>
-
-#include "scaled_style.h"
 #include <QStyleHints>
 
-#include <algorithm>
+#include <array>
+#include <utility>
 
 // --- Version ------------------------------------------------------------
-// theme.cpp 1.2.73
+// theme.cpp 2.0.74
 
 // --- Version history ----------------------------------------------------
-// v1.2.73: The icon set follows the program's theme, so icons on buttons are seen in both
-// v1.0.2: The style stands under a layer that scales its sizes with the program
-// v1.0.1: The style is recognised whatever letters Qt gives its name in
-// v1.0.0: Initial release
+// v2.0.74: Copied whole from Chrono IP Scanner 1.5.152 (application-requirements.md 9.3, 10.3)
+// v1.5.133: slider_fill, slider_handle and slider_tick (changelist CQ)
+// v1.5.131: The 48 named colours of APPLICATION-REQUIREMENTS.md 3.9.2; the palette built from them (changelist CO)
+// v0.0.3: Initial release, adapted from Chrono Rename
+
+namespace chrono_viewer {
 
 namespace {
 
-// Qt's own style, the one that can be coloured on both systems (6.7.7).
-const QLatin1String kTheStyleWeColour("Fusion");
+constexpr int colourCount = static_cast<int>(ThemeColour::Danger) + 1;
+using Colours = std::array<QRgb, colourCount>;
 
-// How the dark version of an icon set is named beside its light one, as the
-// desktops' own sets do it ("breeze" and "breeze-dark").
-const QLatin1String kTheDarkEnding("-dark");
-
-// The icon set the program itself last put in use, and the one the desktop
-// gave before that. A set Qt reports that is not ours is the desktop's: the
-// desktop may change its own while the program runs.
-QString s_theSetWePut;
-QString s_theDesktopsSet;
-
-bool anIconSetIsInstalled(const QString &name)
-{
-    if (name.isEmpty())
-        return false;
-    const QStringList places = QIcon::themeSearchPaths();
-    return std::any_of(places.cbegin(), places.cend(), [&name](const QString &place) {
-        return QFileInfo::exists(place + QLatin1Char('/') + name + QLatin1String("/index.theme"));
-    });
-}
-
-// **The icons follow the program's look, not the desktop's** (6.7.8): a dark
-// desktop's icons are drawn near white, and on the program's light buttons
-// they are all but invisible. The version of the desktop's set that matches
-// the look is used when it is installed; a set without one is left as it is.
-void putTheMatchingIconSetInUse(bool dark)
-{
-    const QString now = QIcon::themeName();
-    if (now != s_theSetWePut)
-        s_theDesktopsSet = now;
-    if (s_theDesktopsSet.isEmpty())
-        return;
-
-    // Sets write the ending in either case ("breeze-dark", "Papirus-Dark").
-    QString lightOne = s_theDesktopsSet;
-    if (lightOne.endsWith(kTheDarkEnding, Qt::CaseInsensitive))
-        lightOne.chop(kTheDarkEnding.size());
-    QString chosen = s_theDesktopsSet;
-    if (!dark) {
-        if (anIconSetIsInstalled(lightOne))
-            chosen = lightOne;
-    } else if (!s_theDesktopsSet.endsWith(kTheDarkEnding, Qt::CaseInsensitive)) {
-        for (const QString &ending : {QString(kTheDarkEnding), QStringLiteral("-Dark")}) {
-            if (anIconSetIsInstalled(lightOne + ending)) {
-                chosen = lightOne + ending;
-                break;
-            }
-        }
-    }
-
-    s_theSetWePut = chosen;
-    if (chosen != now)
-        QIcon::setThemeName(chosen);
-}
-
-// Every colour of the two looks, in one place. They are built from Qt's own
-// so that nothing is garish and nothing disagrees with itself; the picture
-// area and the line of text over the picture take theirs from the same place
-// (6.7.7).
-struct Look
-{
-    QColor window;
-    QColor windowText;
-    QColor base;          // where a list or a field stands
-    QColor alternateBase;
-    QColor text;
-    QColor placeholder;
-    QColor button;
-    QColor buttonText;
-    QColor brightText;
-    QColor highlight;
-    QColor highlightedText;
-    QColor link;
-    QColor linkVisited;
-    QColor tooltipBase;
-    QColor tooltipText;
-    QColor light;
-    QColor midlight;
-    QColor mid;
-    QColor dark;
-    QColor shadow;
-    QColor disabledText;
+// In the order of ThemeColour.
+constexpr Colours darkColours{
+    0xff202326, // window
+    0xfffcfcfc, // window_text
+    0xff1a1c1f, // base
+    0xff1d1f22, // alternate_base
+    0xfffcfcfc, // text
+    0xffa1a9b1, // placeholder
+    0xff6e7175, // disabled_text
+    0xff292c30, // button
+    0xff3d4044, // button_top
+    0xff34373a, // button_bottom
+    0xff1e5774, // button_pressed
+    0xff505357, // button_border
+    0xfffcfcfc, // button_text
+    0xff505357, // field_border
+    0xff191b1d, // view_border
+    0xff303336, // frame
+    0xff37393d, // header_top
+    0xff323538, // header_bottom
+    0xff4f5154, // header_border
+    0xff3daee9, // highlight
+    0xfffcfcfc, // highlighted_text
+    0xff3daee9, // focus
+    0xff292c30, // tooltip_base
+    0xfffcfcfc, // tooltip_text
+    0xff1d99f3, // link
+    0xff9b59b6, // link_visited
+    0xffda4453, // bright_text
+    0xff3c3f43, // light
+    0xff33363a, // midlight
+    0xff1a1c1e, // mid
+    0xff0f1012, // dark
+    0xff000000, // shadow
+    0xff202326, // scrollbar_groove
+    0xff4e5155, // scrollbar_handle
+    0xff3daee9, // scrollbar_handle_hover
+    0xff4e5155, // slider_groove
+    0xff3daee9, // slider_fill
+    0xff35383b, // slider_handle
+    0xff4e5155, // slider_tick
+    0xff8e9093, // indicator_border
+    0xff1a1c1f, // indicator_fill
+    0xff3daee9, // indicator_mark
+    0xff292c30, // menu_base
+    0xff3c3f43, // separator
+    0xfffcfcfc, // icon
+    0xff3daee9, // icon_folder
+    0xff3daee9, // icon_information
+    0xfff67400, // icon_warning
+    0xffda4453, // icon_critical
+    0xffffffff, // icon_on_colour
+    0xffd9302c, // danger
 };
 
-const Look &theLight()
-{
-    static const Look look{
-        QColor(0xef, 0xef, 0xef), // window
-        QColor(0x1c, 0x1c, 0x1c), // windowText
-        QColor(0xff, 0xff, 0xff), // base
-        QColor(0xf6, 0xf6, 0xf6), // alternateBase
-        QColor(0x1c, 0x1c, 0x1c), // text
-        QColor(0x7a, 0x7a, 0x7a), // placeholder
-        QColor(0xe4, 0xe4, 0xe4), // button
-        QColor(0x1c, 0x1c, 0x1c), // buttonText
-        QColor(0xff, 0xff, 0xff), // brightText
-        QColor(0x2d, 0x6f, 0xb8), // highlight
-        QColor(0xff, 0xff, 0xff), // highlightedText
-        QColor(0x1d, 0x5c, 0xa8), // link
-        QColor(0x6b, 0x3f, 0xa0), // linkVisited
-        QColor(0xfd, 0xfd, 0xe0), // tooltipBase
-        QColor(0x1c, 0x1c, 0x1c), // tooltipText
-        QColor(0xff, 0xff, 0xff), // light
-        QColor(0xf4, 0xf4, 0xf4), // midlight
-        QColor(0xb8, 0xb8, 0xb8), // mid
-        QColor(0x92, 0x92, 0x92), // dark
-        QColor(0x6e, 0x6e, 0x6e), // shadow
-        QColor(0x9e, 0x9e, 0x9e), // disabledText
-    };
-    return look;
-}
+constexpr Colours lightColours{
+    0xffeff0f1, // window
+    0xff232629, // window_text
+    0xffffffff, // base
+    0xfff7f7f7, // alternate_base
+    0xff232629, // text
+    0xff707d8a, // placeholder
+    0xffa0a4a8, // disabled_text
+    0xfffcfcfc, // button
+    0xfffcfcfc, // button_top
+    0xfff0f0f1, // button_bottom
+    0xffa3d4fa, // button_pressed
+    0xffb8babc, // button_border
+    0xff232629, // button_text
+    0xffb8babc, // field_border
+    0xffb8babc, // view_border
+    0xffc6c8ca, // frame
+    0xfff3f4f5, // header_top
+    0xffe3e5e7, // header_bottom
+    0xffc6c8ca, // header_border
+    0xff3daee9, // highlight
+    0xffffffff, // highlighted_text
+    0xff3daee9, // focus
+    0xfff7f7f7, // tooltip_base
+    0xff232629, // tooltip_text
+    0xff2980b9, // link
+    0xff7f8c8d, // link_visited
+    0xffda4453, // bright_text
+    0xffffffff, // light
+    0xfff7f7f7, // midlight
+    0xffc6c8ca, // mid
+    0xff888e93, // dark
+    0xff474a4c, // shadow
+    0xffeff0f1, // scrollbar_groove
+    0xffb8babc, // scrollbar_handle
+    0xff3daee9, // scrollbar_handle_hover
+    0xffc6c8ca, // slider_groove
+    0xff3daee9, // slider_fill
+    0xffffffff, // slider_handle
+    0xff1e1e1e, // slider_tick
+    0xff8c9196, // indicator_border
+    0xffffffff, // indicator_fill
+    0xff3daee9, // indicator_mark
+    0xffffffff, // menu_base
+    0xffd1d3d5, // separator
+    0xff232629, // icon
+    0xff3daee9, // icon_folder
+    0xff3daee9, // icon_information
+    0xfff67400, // icon_warning
+    0xffda4453, // icon_critical
+    0xffffffff, // icon_on_colour
+    0xffd9302c, // danger
+};
 
-const Look &theDark()
-{
-    static const Look look{
-        QColor(0x2b, 0x2d, 0x30), // window
-        QColor(0xe8, 0xe8, 0xe8), // windowText
-        QColor(0x1f, 0x21, 0x24), // base
-        QColor(0x26, 0x28, 0x2b), // alternateBase
-        QColor(0xe8, 0xe8, 0xe8), // text
-        QColor(0x8c, 0x8c, 0x8c), // placeholder
-        QColor(0x35, 0x38, 0x3b), // button
-        QColor(0xe8, 0xe8, 0xe8), // buttonText
-        QColor(0xff, 0xff, 0xff), // brightText
-        QColor(0x3d, 0x81, 0xc9), // highlight
-        QColor(0xff, 0xff, 0xff), // highlightedText
-        QColor(0x6f, 0xb0, 0xf0), // link
-        QColor(0xb0, 0x90, 0xe0), // linkVisited
-        QColor(0x3a, 0x3d, 0x41), // tooltipBase
-        QColor(0xe8, 0xe8, 0xe8), // tooltipText
-        QColor(0x44, 0x47, 0x4b), // light
-        QColor(0x37, 0x3a, 0x3e), // midlight
-        QColor(0x22, 0x24, 0x27), // mid
-        QColor(0x1a, 0x1c, 0x1e), // dark
-        QColor(0x14, 0x15, 0x17), // shadow
-        QColor(0x76, 0x76, 0x76), // disabledText
-    };
-    return look;
-}
+bool darkInUse = false;
 
-QPalette paletteOf(const Look &look)
+QPalette makePalette(bool dark)
 {
+    const auto colour = [dark](ThemeColour name) { return themeColour(name, dark); };
     QPalette palette;
-    palette.setColor(QPalette::Window, look.window);
-    palette.setColor(QPalette::WindowText, look.windowText);
-    palette.setColor(QPalette::Base, look.base);
-    palette.setColor(QPalette::AlternateBase, look.alternateBase);
-    palette.setColor(QPalette::Text, look.text);
-    palette.setColor(QPalette::PlaceholderText, look.placeholder);
-    palette.setColor(QPalette::Button, look.button);
-    palette.setColor(QPalette::ButtonText, look.buttonText);
-    palette.setColor(QPalette::BrightText, look.brightText);
-    palette.setColor(QPalette::Highlight, look.highlight);
-    palette.setColor(QPalette::HighlightedText, look.highlightedText);
-    palette.setColor(QPalette::Accent, look.highlight);
-    palette.setColor(QPalette::Link, look.link);
-    palette.setColor(QPalette::LinkVisited, look.linkVisited);
-    palette.setColor(QPalette::ToolTipBase, look.tooltipBase);
-    palette.setColor(QPalette::ToolTipText, look.tooltipText);
-    palette.setColor(QPalette::Light, look.light);
-    palette.setColor(QPalette::Midlight, look.midlight);
-    palette.setColor(QPalette::Mid, look.mid);
-    palette.setColor(QPalette::Dark, look.dark);
-    palette.setColor(QPalette::Shadow, look.shadow);
-
-    // What is switched off is visibly switched off, in every one of the
-    // places a person reads words (6.5.8).
-    for (const QPalette::ColorRole role :
-         {QPalette::WindowText, QPalette::Text, QPalette::ButtonText}) {
-        palette.setColor(QPalette::Disabled, role, look.disabledText);
+    const std::pair<QPalette::ColorRole, ThemeColour> roles[] = {
+        {QPalette::Window, ThemeColour::Window},
+        {QPalette::WindowText, ThemeColour::WindowText},
+        {QPalette::Base, ThemeColour::Base},
+        {QPalette::AlternateBase, ThemeColour::AlternateBase},
+        {QPalette::Text, ThemeColour::Text},
+        {QPalette::PlaceholderText, ThemeColour::Placeholder},
+        {QPalette::Button, ThemeColour::Button},
+        {QPalette::ButtonText, ThemeColour::ButtonText},
+        {QPalette::BrightText, ThemeColour::BrightText},
+        {QPalette::Highlight, ThemeColour::Highlight},
+        {QPalette::HighlightedText, ThemeColour::HighlightedText},
+        {QPalette::Link, ThemeColour::Link},
+        {QPalette::LinkVisited, ThemeColour::LinkVisited},
+        {QPalette::ToolTipBase, ThemeColour::TooltipBase},
+        {QPalette::ToolTipText, ThemeColour::TooltipText},
+        {QPalette::Light, ThemeColour::Light},
+        {QPalette::Midlight, ThemeColour::Midlight},
+        {QPalette::Mid, ThemeColour::Mid},
+        {QPalette::Dark, ThemeColour::Dark},
+        {QPalette::Shadow, ThemeColour::Shadow},
+        {QPalette::Accent, ThemeColour::Highlight},
+    };
+    for (const auto& [role, name] : roles) {
+        palette.setColor(role, colour(name));
+    }
+    for (const QPalette::ColorRole role : {QPalette::WindowText, QPalette::Text, QPalette::ButtonText}) {
+        palette.setColor(QPalette::Disabled, role, colour(ThemeColour::DisabledText));
     }
     return palette;
 }
 
 } // namespace
 
-QString nameOfTheme(Theme theme)
+QString themeName(Theme theme)
 {
-    switch (theme) {
-    case Theme::Light:
-        return QStringLiteral("light");
-    case Theme::Dark:
-        return QStringLiteral("dark");
-    case Theme::FollowTheSystem:
-        break;
-    }
-    return QStringLiteral("follow_the_system");
+    return theme == Theme::Light ? QStringLiteral("light")
+         : theme == Theme::Dark  ? QStringLiteral("dark")
+                                 : QStringLiteral("system");
 }
 
-Theme themeFromName(const QString &name, Theme fallback)
+Theme themeFromName(const QString& name)
 {
-    if (name == QLatin1String("light"))
-        return Theme::Light;
-    if (name == QLatin1String("dark"))
-        return Theme::Dark;
-    if (name == QLatin1String("follow_the_system"))
-        return Theme::FollowTheSystem;
-    return fallback;
+    return name == QLatin1String("light") ? Theme::Light
+         : name == QLatin1String("dark")  ? Theme::Dark
+                                          : Theme::System;
 }
 
-bool theLookIsDark(Theme chosen)
+bool isDark(Theme theme)
 {
-    switch (chosen) {
-    case Theme::Light:
-        return false;
-    case Theme::Dark:
-        return true;
-    case Theme::FollowTheSystem:
-        break;
-    }
-
-    // What the machine says it is set to. A machine that does not say means
-    // light, and that is not a fault (6.7.3).
-    if (const QStyleHints *hints = QGuiApplication::styleHints())
-        return hints->colorScheme() == Qt::ColorScheme::Dark;
-    return false;
+    return theme == Theme::System ? QGuiApplication::styleHints()->colorScheme() == Qt::ColorScheme::Dark
+                                  : theme == Theme::Dark;
 }
 
-QPalette theLightPalette()
+QColor themeColour(ThemeColour name, bool dark)
 {
-    return paletteOf(theLight());
+    return QColor((dark ? darkColours : lightColours).at(static_cast<std::size_t>(name)));
 }
 
-QPalette theDarkPalette()
+QColor themeColour(ThemeColour name)
 {
-    return paletteOf(theDark());
+    return themeColour(name, darkInUse);
 }
 
-void putTheThemeInUse(QApplication *application, Theme chosen)
+void useDarkColours(bool dark)
 {
-    if (!application)
-        return;
-
-    // Qt's own style, which takes the colours it is given on both systems.
-    // Set once: setting it again would throw away every widget's own state
-    // for nothing.
-    //
-    // Qt gives a style's name in small letters, whatever letters it was
-    // asked for by, so the two are compared without regard to case: asking
-    // "is it Fusion?" of the answer "fusion" was answering no, and the style
-    // was being thrown away and built again on every call.
-    //
-    // **It stands under a layer of our own that scales its sizes with the
-    // program** (6.9.2), so the program is known by that layer.
-    if (qobject_cast<ScaledStyle *>(application->style()) == nullptr) {
-        if (QStyle *ours = QStyleFactory::create(kTheStyleWeColour))
-            application->setStyle(new ScaledStyle(ours));
-    }
-
-    const bool dark = theLookIsDark(chosen);
-    // The icons first: the change of palette that follows redraws every
-    // window, and they are drawn then with the icons of the new look.
-    putTheMatchingIconSetInUse(dark);
-    application->setPalette(dark ? theDarkPalette() : theLightPalette());
+    darkInUse = dark;
 }
+
+bool usesDarkColours()
+{
+    return darkInUse;
+}
+
+QPalette lightPalette()
+{
+    return makePalette(false);
+}
+
+QPalette darkPalette()
+{
+    return makePalette(true);
+}
+
+} // namespace chrono_viewer

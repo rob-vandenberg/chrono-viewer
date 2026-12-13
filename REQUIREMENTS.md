@@ -45,6 +45,14 @@ allowed**. Every "not in this version" in chapter 2 is a note about today, not a
 chapter 19. If the owner asks for a thing this document says the program does not have, the answer is what it takes,
 and then the document changes.
 
+0.7 **The owner's application requirements** (`application-requirements.md`, the requirements of every Chrono
+program) **win over this document and over the code** where they differ, by the owner's word of 13 December 2026.
+Since version 2.0.74 the theme, the UI scaling, the fonts, the icons on buttons, the message boxes, the Settings
+window, the language, the updates, the restart, the factory reset, the About box and the writing of file sizes follow
+them, and the sections below say so. **His other chrono programs' scaling and theme code is copied as a whole**
+(the owner, 13 December 2026, D-038): the files that do it are copied from Chrono IP Scanner, as that document asks
+every program to do, and are not written again here.
+
 ---
 
 ## 1. What the program is
@@ -116,7 +124,7 @@ other machine can reach it and it carries nothing but "here is a picture, come t
 anything about them or their machine.
 
 2.1.3 With the check set to Never, **the program by itself never leaves the machine**, and one with no network
-behaves exactly like one with. The one exception is the person pressing Check for update in the About box
+behaves exactly like one with. The one exception is the person pressing Check for Update in the About box
 (16.8.3), which is them asking, not the program deciding.
 
 2.2 **No editing in this version** — no crop, no resize, no colour adjustment, no "save as", no converting — and
@@ -606,8 +614,11 @@ so does this. On a machine that does not say which it is set to, this means ligh
 
 6.7.4 The choice is remembered (13.2).
 
-6.7.5 **A change takes effect at once**, and it is one of the two things in the settings window that do not wait for
-OK (13.7.2): the main window, the settings window the person is standing in, and anything else of the program that is
+6.7.4.1 The three choices are stored as `light`, `dark` and `system`, and **`--dark` or `--light` on the command
+line** shows that theme for the run without changing the stored one. The colours are the table of 51 named colours
+of the application requirements, the same in every Chrono program.
+
+6.7.5 **A change takes effect at once**, like every setting (13.7.2): the main window, the settings window the person is standing in, and anything else of the program that is
 on the screen change as the setting is changed. Nothing is restarted and nothing is reopened.
 
 6.7.6 With **Follow the system** chosen, a machine that begins to say which it is set to, or that changes, is
@@ -619,9 +630,10 @@ own, and the picture area (7.6) and the line of text over the picture (10.3.1) t
 place as everything else. There are no stylesheets of our own to maintain and no further themes: three choices, no
 more.
 
-6.7.8 **The icons on buttons and in the program's own windows follow the program's theme, not the desktop's**: on a
-dark desktop with the Light theme they are drawn for a light background, and the other way round. A desktop whose
-icon set has no light and dark version keeps its own; Windows draws no icons on buttons.
+6.7.8 **The icons on buttons, in the message boxes and in the program's own windows are the program's own**, one set
+drawn for the dark theme and one for the light (`art/icons-dark/`, `art/icons-light/`), and follow the program's
+theme, never the desktop's. Windows draws no icons on buttons. **Every message box is the program's own**, laid out as
+the application requirements say, in the theme and at the scale in use.
 
 6.8 It is correct on a high-DPI screen and on a machine with two monitors of different scaling: no blurred icons, no
 half-size window.
@@ -629,10 +641,9 @@ half-size window.
 ### 6.9 The size of the program's own words and controls
 
 6.9.1 **The person sets how large the program draws itself**, with a slider on the General page (13.3): from **50%
-to 400%**, **in steps of 5%, with a mark every 25% shown above the slider and half a line of empty space above and
-below it**, by the owner's word of 22 November 2026; a value between two steps goes to the nearer one. **100% means
-the size the desktop itself uses**,
-so a machine already scaling everything by 150% is followed at 100% here and nothing is doubled.
+to 200%**, **in steps of 5%, with a mark every 25% shown above the slider**, the percentage to its right; a value
+between two steps goes to the nearer one. **100% is the program's own font, Noto Sans at 10 points**, carried inside
+the program, the same on Linux and on Windows; the screen's own scaling comes on top of it and is never doubled.
 
 6.9.2 **What scales**: the menus, the status bar, the line of text over the picture, the settings window, every
 message box, the About box, every button and every word of the program, the names under
@@ -656,8 +667,8 @@ is smaller**, and a picture standing at a fit is fitted again for the new room, 
 resized (7.9). That is the room changing, not the picture scaling: a picture at 100% is still at 100%, and the
 number in the status bar does not move.
 
-6.9.4 **It takes effect at once**, on every window, like the theme, and it is the second of the two settings that do
-not wait for OK (13.7.2); Cancel puts it back.
+6.9.4 **It takes effect at once**, on every window, like every setting (13.7.2); Cancel puts it back. A window's
+size is kept as at 100% and given again at every scale, so a window made larger at 150% is smaller again at 100%.
 
 6.9.5 A thumbnail made at one scale is not shown enlarged at another: what the cache keeps is kept by the size it
 was really made at (9.7.1).
@@ -1871,21 +1882,23 @@ this program's window loses the focus to the player's window, when the start fai
 the main window and not as a page of it. Its shape is the shape of the owner's other chrono programs, and it is
 settled:
 
-13.1.1 the **pages stand as a plain list down the left** — General, Thumbnails, Slideshow, Videos, and File types on Windows —
-one of them always chosen and marked as chosen. Not tabs, not icons, not a tree;
+13.1.1 the **pages stand as a plain list down the left** — General, Pictures, Thumbnails, Slideshow, Videos,
+Keyboard shortcuts, and File types on Windows — one of them always chosen and marked as chosen. Not tabs, not icons,
+not a tree. The window's title is **Chrono Viewer - Settings**;
 
-13.1.2 the **settings of the chosen page fill the area on the right**, one under the other, each with its words
-beside it; nothing of another page shows;
+13.1.2 the **settings of the chosen page fill the area on the right**, in framed groups, each under its heading,
+with the spacing of the application requirements; nothing of another page shows;
 
-13.1.3 **OK, Cancel and Restore defaults** sit at the bottom right. OK keeps the changes of every page and closes;
-Cancel throws them away and closes; Restore defaults is 13.7;
+13.1.3 **Restore Defaults** sits at the bottom left, under the page; **OK, Apply and Cancel** at the bottom right.
+Every change takes effect at once (13.7.2). OK saves and closes; Apply saves and stays, and is greyed until something
+changes; Cancel, Esc and the close button undo every unsaved change, and when there is one they first ask **Unsaved
+changes** with Discard, Save and Cancel. **Enter never presses OK.** Restore Defaults is 13.7;
 
 13.1.4 the window is in the theme the person chose, like every other window of the program (6.7), and changes with
-it the moment they change it on the General page. **It first opens at 730 by 650 pixels for the whole window, title
-bar and border included, at a scale of 100%, and 650 is also the least height it can be made**, by the owner's word
-of 22 November 2026; both grow with the program's own size. A page taller than that scrolls, and a page wider than
-730 makes the window wider. Where it would not fit — a small screen or a large scale — **it is kept inside the monitor
-and the page scrolls** rather than growing off the edge.
+it the moment they change it on the General page. **It first opens 760 pixels wide for its content at 100%, and as
+high as General needs to show without a scroll bar; that is also its least size**, and both grow with the program's
+own size. A taller page scrolls. Where it would not fit — a small screen or a large scale — **it is kept to 90% of
+the monitor and the page scrolls** rather than growing off the edge.
 
 13.1.4.1 **The Keyboard shortcuts page is the one that does not fit.** It is one row for every action of chapter 11,
 which no ordinary monitor holds, so the window is sized to the other pages and that page scrolls. A window sized to
@@ -1895,9 +1908,9 @@ it opened as tall as the screen, with every other page sitting in empty space.
 remembered size larger than the monitor in front of the person now is held to that monitor, and a window that would
 hang off the edge is pulled inside it (6.6.1.1).
 
-13.1.4.3 **A change of UI scaling scales the window's own size**, by the owner's word of 22 November 2026: from 100%
-to 150% the size the window has becomes one and a half times as large, and back at 100% it is that size again. It is
-never worked out again from the pages or from the first size, and it stays inside the monitor (13.1.4). **A new
+13.1.4.3 **A change of UI scaling scales the window's own size**: the size is kept as at 100%, so from 100% to 150%
+the window becomes one and a half times as large, and back at 100% it is that size again. It is never worked out
+again from the pages or from the first size, and it stays inside the monitor (13.1.4). **A new
 language keeps the window's size**, and makes it only wider where the words no longer fit, never taller.
 
 13.1.5 This chapter fixes which settings exist, what they mean and what they start as. **How they are arranged
@@ -1914,22 +1927,24 @@ place (7.12.3).
 13.2.1 **A test, and the check at release time, may be given a settings file of their own** by naming it in the
 environment the program is started in. Nothing else uses it, and a person never needs to know it exists.
 
-13.3 **Page: General**
+13.3 **Page: General**, exactly the five groups of the application requirements, in this order:
 
-| Setting | Starts as |
-|---|---|
-| **Language**, the very first field of the page: every language built into the program, each by its own name — the two Englishes as English (United Kingdom) and English (United States) — in the alphabetical order of those names, so the two stand side by side. **A choice takes effect at once**, in every window that is open, without a restart and without waiting for OK; Cancel puts the one before back (13.7.2) | The system's own language when it ships, US English otherwise; a settings file that says plain English is read as US English |
-| **Theme: Light, Dark, or Follow the system** (6.7), taking effect at once | Follow the system |
-| **UI scaling**: the words, then a slider from 50% to 400% in steps of 5%, with a mark every 25% above it and half a line of space above and below it, then the percentage (6.9). **It takes effect when the slider is let go**, not while it is dragged: everything in the window is drawn larger or smaller as it changes, the slider under the hand with it, so a scale that followed the drag could not be aimed. Set any other way — the arrow keys, a click on the groove — it takes effect at once | 100%, which is what the desktop itself uses |
-| **Check for updates**: Daily, Weekly, Monthly or Never (16.8) | Daily |
-| **A picture opens at**: fit to window never enlarging; fit to window; actual size; a percentage you type; or what the last picture was at (7.1) | fit to window, never enlarging |
-| **Show the navigation arrows** (7.11) | on |
-| **Loop images**: at the last picture next goes to the first, and the other way about (8.5.4.1) | off |
-| Remember the window's location and size. **It is about the picture window alone**: every other window of the program remembers where it was left whatever this says | on |
-| Show the status bar, with the key that does it named in brackets after the words, as the person has set it; with no key, no brackets | on |
-| **Keep the last [ 10 ] pictures in File > Recent**: the tick box, then a number picker with up and down arrows standing where the number belongs in that sentence, then the rest of the sentence, and a **Clear list** button at the end of the row. From none at all to ninety-nine. Turned off, nothing is added any more and File > Recent is empty and greyed; the number is then dead. Turning the number down cuts the list the person already has at once | on, ten |
-| Mouse wheel zooms (off = Mouse wheel navigates) | on |
-| Use the Esc key to exit the program (10.1.1) | on |
+| Group | Setting | Starts as |
+|---|---|---|
+| **Language** | Every language built into the program, each by its own name; the one in use when Settings opens at the top, the others in the order of their names; at most 20 rows shown. **A choice takes effect at once**, in every open window | The computer's language when the program has it, US English otherwise |
+| **Theme** | Light, Dark, or Follow the system (6.7) | Follow the system |
+| **UI scaling** | A slider from 50% to 200% (6.9), applied when it is let go; the arrow keys apply each step at once | 100% |
+| **Check for updates** | Daily, Weekly, Monthly, Quarterly or Never, 30% wider than its longest choice, with **Check Now** to its right and its answer beside it (16.8) | Daily |
+| **Factory reset** | The application requirements' own words, and **Reset**, which asks first and then deletes the settings file and the thumbnail cache and starts the program again, as the application requirements say (12.2) | — |
+
+13.3.1 **Page: Pictures**, the program's own settings that stood on General before 2.0.74, under their old keys:
+
+| Group | Setting | Starts as |
+|---|---|---|
+| **Open pictures at** | Fit to window never enlarging; fit to window; actual size; a percentage you type; or what the last picture was at (7.1) | fit to window, never enlarging |
+| **Browsing** | Show the navigation arrows (7.11); Loop images (8.5.4.1); Mouse wheel zooms (off = navigates) | on; off; on |
+| **Window** | Remember the window's location and size (the picture window alone); Show the status bar, with its key in brackets; Use the Esc key to exit the program (10.1.1) | on; on; on |
+| **Recent pictures** | **Keep the last [ 10 ] pictures in File > Recent**, the number standing in the sentence, from none to ninety-nine, and under it **Clear list**. Turned off, File > Recent is empty and greyed. A lower number shows in the menu at once; the list itself is cut when it is written, so a number tried and cancelled loses nothing | on, ten |
 
 13.4 **Page: Thumbnails**
 
@@ -2043,21 +2058,22 @@ Windows' own Open with and Default apps lists. Windows itself guards which
 program actually opens a type, and no program may take that over (17.2.2 says the same about the installer's tick): the page says so in one line, and names where in Windows the person chooses it. On Linux the
 page is not there: the desktop settles that itself.
 
-13.7 Restore defaults puts every setting of **the page being shown** back, and says which page it did. On the Videos
-page that includes the lines of words: every one goes back to what we know, and the ones for players we never heard
-of are emptied. Like every
-other change in this dialog, it takes effect only when OK is pressed: Restore defaults and then Cancel leaves the
-settings exactly as they were.
+13.7 **Restore Defaults asks first** ("Restore the default values on this page?", Cancel the default), then puts
+every setting of **the page being shown** back, and says nothing afterwards. On the Videos page that includes the
+lines of words: every one goes back to what we know, and the ones for players we never heard of are emptied. Like
+every other change, it shows at once and Cancel undoes it.
 
-13.7.1 **The three buttons are not settings and do not wait for OK**: emptying the thumbnail cache (9.7.5),
+13.7.1 **The three buttons are not settings and are not undone by Cancel**: emptying the thumbnail cache (9.7.5),
 emptying the list of recent pictures (13.3), and registering the program for the ticked file types (13.6) all happen
 the moment they are pressed, and Cancel does not undo them. Each button says so in its own words, and each says what
 it did afterwards. A button that acted and then appeared not to have would be worse than either.
 
-13.7.2 **The theme, the scale and the language are the three settings that do not wait for OK** (6.7.5, 6.9.4,
-13.3): they change as they are chosen, so that the person sees what they are choosing. **Cancel puts them back** to
-what they were when the window opened, as Cancel does with everything else; Restore defaults sets them to Follow the
-system, 100% and the system's own language, which shows at once too, and is likewise undone by Cancel.
+13.7.2 **Every change takes effect at once**, as the application requirements say: the person sees what they choose
+as they choose it, the theme, the scale and the language included. **Cancel puts everything back** to what it was
+when the window opened or Apply was last pressed.
+
+13.7.3 The theme, the scale and the language are kept under `appearance/theme`, `appearance/scale` and
+`appearance/language`; a settings file of before 2.0.74 has them moved there once, and nobody loses a choice.
 
 13.8 A settings file that is damaged, or from a newer version, is used as far as it can be read; anything else falls
 back to the defaults above. It never stops the program from starting.
@@ -2257,18 +2273,19 @@ owner, 7 December 2026), and F1 opens it. It is a window: it can be resized and 
 bold at 1.4 times 11 points, the copyright notice, and the link to `https://github.com/rob-vandenberg/chrono-viewer`,
 the three lines together exactly as tall as the icon, measured by what shows.
 16.5.2 Below them the licence field: **only the text of the `LICENSE` file**, its hard breaks taken out, in a text
-box of 629 by 302 pixels including its 1-pixel border, the text 12 pixels inside the border, and beside it, 6 pixels
+box of 580 by 286 pixels including its 1-pixel border, the text 12 pixels inside the border, and beside it, 6 pixels
 away and outside the border, a scroll bar 18 pixels wide, as tall as the box, always shown, with arrows at both ends.
-16.5.3 **Check for update** (16.8.3), 150 by 36, at the bottom left, its answer 16 pixels after it in a room 360
+16.5.3 **Check for Update** (16.8.3), 150 by 36, at the bottom left, its answer 16 pixels after it in a room 320
 pixels wide that wraps; **Close**, 100 by 36 and the default button, at the bottom right. The answer stands centred on
-the row of buttons and never makes the row taller. **A copy not installed from a package has no Check for update**
+the row of buttons and never makes the row taller. **A copy not installed from a package has no Check for Update**
 (the owner, 7 December 2026): as the box opens it says that it cannot update itself, starting at the left margin where
-the button would stand, in a room as wide as the button, the gap and the answer together (526 pixels at 100%).
+the button would stand, in a room as wide as the button, the gap and the answer together (486 pixels at 100%).
 16.5.4 The room: 18 pixels around the content and between the icon and the lines, 18 between the icon and the licence
-field, 24 between the licence field and the buttons. The content first opens at 689 by 496 pixels, which is also its
+field, 24 between the licence field and the buttons. The content first opens at 640 by 480 pixels, which is also its
 least size; made larger, the licence field takes all the extra room. Every size is at 100% and grows with UI scaling.
-16.5.5 Every word is 11 points, grown with UI scaling. The colours are those of section 6 for the theme in use: the
-window, the text, the field, the borders, the scroll bar's handle, the buttons, the link and selected text.
+16.5.5 Every word is 11 points, grown with UI scaling. The colours are the named colours of the program's theme, as
+the application requirements give them for the About window: the window, the text, the field, the borders, the scroll
+bar's groove and handle, the buttons, the link and selected text. It has a minimize button, like every window.
 16.5.6 The licence text has the keyboard when the box opens: Up and Down scroll a line, Page Up and Page Down a page,
 Home and End go to the start and the end, and Escape closes the window.
 
@@ -2276,6 +2293,10 @@ Home and End go to the start and the end, and Escape closes the window.
 source and not in the About box (0.4).
 
 ### 16.7 Written so that it can be translated, and translated into Dutch
+
+16.7.0 The language works as the application requirements say: the translations live inside the program, a new
+language shows at once in every open window, and the Windows setup writes the language of the machine it installs
+on as the first choice. The build step that gathers the texts is `update_translations`.
 
 16.7.1 **Every string the person can see goes through Qt's own translation call**: window titles, menus, buttons,
 the status bar, every message of chapter 14, the About box, the settings pages.
@@ -2320,7 +2341,11 @@ person agrees, exactly as the owner's Chrono IP Scanner does (by the owner's wor
 
 #### The automatic check
 
-16.8.2 **How often is the person's**, in Settings > General (13.3): **Daily, Weekly, Monthly or Never**.
+16.8.2 **How often is the person's**, in Settings > General (13.3): **Daily, Weekly, Monthly, Quarterly or Never**.
+
+16.8.2.0 The texts, titles and buttons of the update window are those of the application requirements: Update, Skip
+This Update alone at the left, and Close; Stop alone while it downloads, asking first; Cancel while it installs,
+asking first; Restart and Later at the end. The Windows setup is named `chrono-viewer-<version>-x64-setup.exe`.
 
 16.8.2.1 The automatic check runs shortly after the start when that time has passed since the last check that GitHub
 answered, and then every hour while the program runs. **Never** means no automatic check.
@@ -2331,7 +2356,7 @@ answered, and then every hour while the program runs. **Never** means no automat
 
 #### The check by hand
 
-16.8.3 The **Check for update** button in the About box (16.5) always checks, even when the setting is Never.
+16.8.3 The **Check for Update** button in the About box (16.5) always checks, even when the setting is Never.
 
 #### How an update is found
 
@@ -2360,7 +2385,7 @@ link to the release notes on GitHub, and the buttons **Download** (the default),
 16.8.5.1 A skipped version is not offered again by the automatic check.
 
 16.8.5.2 When the automatic check finds an update, the window waits until the main window is on the screen, and it
-never takes the keyboard from someone who is typing. When Check for update finds one, the About box closes and the
+never takes the keyboard from someone who is typing. When Check for Update finds one, the About box closes and the
 window comes forward.
 
 #### The download
@@ -2378,7 +2403,7 @@ itself. The program then offers **Restart** and **Close**:
 16.8.7.1 **Restart** closes the program and starts the new version.
 
 16.8.7.2 **Close** closes only that window. The program keeps running the old version until it is started again;
-Check for update in the About box brings the window back with Restart.
+Check for Update in the About box brings the window back with Restart.
 
 16.8.7.3 **Windows:** the program closes, then the setup runs and starts the new version.
 
@@ -2390,7 +2415,7 @@ reaches the network, and the person turns the automatic check off in one place (
 #### Answers in the About box
 
 16.8.9 The About box shows the other answers itself: checking, already up to date, GitHub could not be reached, and
-not installed with an installer. The last is said as the box opens, in place of the Check for update button, which
+not installed with an installer. The last is said as the box opens, in place of the Check for Update button, which
 such a copy does not have (16.5.3).
 
 ---
@@ -2600,7 +2625,7 @@ away.
 18.9 **Updates** (16.8): how this copy was installed; the newest release above this version that carries this
 install's file, compared number by number; a release without that file, a version that is not three numbers, and a
 release page outside this program's own, each passed over; a skipped version not offered by the automatic check but
-offered by Check for update; the fingerprint checked, a file that does not match thrown away; and the answers in the
+offered by Check for Update; the fingerprint checked, a file that does not match thrown away; and the answers in the
 About box. **No test ever reaches the network, downloads or installs anything**: the answer is given to it.
 
 18.10 **Every string the person can see is translatable** (16.7): a test walks the program's own strings and fails
@@ -2876,7 +2901,7 @@ that picture; turned off, and nothing read for it afterwards.
 of words, starting a video at the right moment; and the line of a player we do know, changed and then put back with
 "Reset to what we know".
 
-20.18 **How large the program draws itself**: the slider at 50%, at 400% and back to 100%, every window following at
+20.18 **How large the program draws itself**: the slider at 50%, at 200% and back to 100%, every window following at
 once, the thumbnails in the strip and the folder view growing with it, and **the picture, its zoom percentage and a
 double-click on a sheet unchanged by any of it** (6.9.3).
 

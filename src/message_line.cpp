@@ -17,6 +17,8 @@
 
 #include "message_line.h"
 
+#include "program_scale.h"
+
 #include "display_text.h"
 
 #include <QEvent>
@@ -25,9 +27,10 @@
 #include <QTimer>
 
 // --- Version ------------------------------------------------------------
-// message_line.cpp 1.2.68
+// message_line.cpp 2.0.74
 
 // --- Version history ----------------------------------------------------
+// v2.0.74: Its room scales with the program
 // v1.2.68: Nothing is offered to open any more: the newer version has a box of its own (16.8.5)
 // v1.0.2: The line stands above the strip in full screen
 // v1.0.1: A message that offers something to open, which stands until the person moves on
@@ -159,7 +162,7 @@ void MessageLine::putItselfAtTheBottom()
     if (!over)
         return;
 
-    const int high = fontMetrics().height() + 2 * kRoomAround;
+    const int high = fontMetrics().height() + 2 * chrono_viewer::scaledSize(kRoomAround);
     setGeometry(0, over->height() - m_roomTakenBelow - high, over->width(), high);
 }
 
@@ -196,7 +199,8 @@ void MessageLine::paintEvent(QPaintEvent *)
 
     painter.setPen(palette().color(QPalette::WindowText));
 
-    const QRect room = rect().adjusted(kRoomAround, 0, -kRoomAround, 0);
+    const int around = chrono_viewer::scaledSize(kRoomAround);
+    const QRect room = rect().adjusted(around, 0, -around, 0);
 
     // The busy mark keeps its own room at the right, and the words are cut
     // with an ellipsis where they would otherwise run under it or off the
@@ -204,7 +208,7 @@ void MessageLine::paintEvent(QPaintEvent *)
     // that shows it was cut (14.10).
     int forTheWords = room.width();
     if (m_busy) {
-        const int forTheMark = fontMetrics().horizontalAdvance(theBusyMark()) + kRoomAround;
+        const int forTheMark = fontMetrics().horizontalAdvance(theBusyMark()) + chrono_viewer::scaledSize(kRoomAround);
         forTheWords -= forTheMark;
         painter.drawText(room, Qt::AlignRight | Qt::AlignVCenter, theBusyMark());
     }

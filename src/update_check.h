@@ -27,9 +27,10 @@
 #include <optional>
 
 // --- Version ------------------------------------------------------------
-// update_check.h 1.2.68
+// update_check.h 2.0.74
 
 // --- Version history ----------------------------------------------------
+// v2.0.74: Quarterly
 // v1.2.68: The update check of the owner's Chrono IP Scanner: every release read, the newest above this version that
 //          carries this install's package, with its SHA-256 fingerprint; when an automatic check is due
 // v1.0.1: A check says it is over even when its answer is thrown away, and a redirection is verified before it is followed
@@ -56,6 +57,7 @@ enum class HowOftenToCheck
     Daily,
     Weekly,
     Monthly,
+    Quarterly,
     Never
 };
 

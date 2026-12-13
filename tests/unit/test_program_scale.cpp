@@ -15,112 +15,97 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
-
 #include "program_scale.h"
+#include "scaled_sizes.h"
+#include "scaled_style.h"
 
 #include <QApplication>
 #include <QLabel>
+#include <QStyleFactory>
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_program_scale.cpp 1.0.0
+// test_program_scale.cpp 2.0.74
 
 // --- Version history ----------------------------------------------------
+// v2.0.74: The scale copied from Chrono IP Scanner: 50% to 200% in steps of 5%, and every window follows it
 // v1.0.0: Initial release
+
+using namespace chrono_viewer;
 
 class TestProgramScale : public QObject
 {
     Q_OBJECT
 
 private slots:
-    void it_runs_from_fifty_to_four_hundred();
-    void a_hundred_percent_is_the_size_the_desktop_itself_uses();
-    void putting_the_same_scale_in_use_twice_does_not_scale_twice();
+    void initTestCase();
+    void it_runs_from_fifty_to_two_hundred_in_steps_of_five();
+    void a_size_at_full_scale_follows_the_scale();
     void it_takes_effect_at_once_on_a_window_that_already_exists();
-    void a_scale_beyond_the_ends_is_held_to_them();
+    void a_window_keeps_its_size_as_at_a_hundred();
+    void cleanup();
 };
 
-void TestProgramScale::it_runs_from_fifty_to_four_hundred()
+void TestProgramScale::initTestCase()
 {
-    // From 50% to 400%, in steps of 5%, with marks every 25% and a click on
-    // the groove going 50% (6.9.1).
-    QCOMPARE(kSmallestProgramScale, 50);
-    QCOMPARE(kLargestProgramScale, 400);
-    QCOMPARE(kProgramScaleStep, 5);
-    QCOMPARE(kProgramScaleMarkEvery, 25);
-    QCOMPARE(kProgramScalePageStep, 50);
-    QCOMPARE(kProgramScaleToBeginWith, 100);
+    QApplication::setStyle(new ScaledStyle(QStyleFactory::create(QStringLiteral("Fusion"))));
 }
 
-void TestProgramScale::a_scale_beyond_the_ends_is_held_to_them()
+void TestProgramScale::cleanup()
 {
-    // A settings file written by hand may say anything at all (13.8).
-    QCOMPARE(programScaleHeldToItsLimits(0), 50);
-    QCOMPARE(programScaleHeldToItsLimits(-300), 50);
-    QCOMPARE(programScaleHeldToItsLimits(100000), 400);
-
-    // Always a step of 5%: a value between two steps goes to the nearer one
-    // (6.9.1), so a scale saved before the steps is read as a step.
-    QCOMPARE(programScaleHeldToItsLimits(133), 135);
-    QCOMPARE(programScaleHeldToItsLimits(137), 135);
-    QCOMPARE(programScaleHeldToItsLimits(138), 140);
-    QCOMPARE(programScaleHeldToItsLimits(175), 175);
+    setProgramScale(100);
 }
 
-void TestProgramScale::a_hundred_percent_is_the_size_the_desktop_itself_uses()
+void TestProgramScale::it_runs_from_fifty_to_two_hundred_in_steps_of_five()
 {
-    auto *application = qobject_cast<QApplication *>(QCoreApplication::instance());
-    QVERIFY(application != nullptr);
-
-    const QFont desktops = application->font();
-    putTheProgramScaleInUse(application, 100);
-    QCOMPARE(application->font().pointSizeF(), desktops.pointSizeF());
-    QCOMPARE(theProgramScaleInUse(), 100);
+    // application-requirements.md 10.2 items 2 and 4.
+    QCOMPARE(smallestProgramScale, 50);
+    QCOMPARE(largestProgramScale, 200);
+    QCOMPARE(programScaleStep, 5);
+    QCOMPARE(validProgramScale(10), 50);
+    QCOMPARE(validProgramScale(400), 200);
+    QCOMPARE(validProgramScale(102), 100);
+    QCOMPARE(validProgramScale(103), 105);
+    for (int percent = 50; percent <= 200; percent += 5)
+        QCOMPARE(validProgramScale(percent), percent);
 }
 
-void TestProgramScale::putting_the_same_scale_in_use_twice_does_not_scale_twice()
+void TestProgramScale::a_size_at_full_scale_follows_the_scale()
 {
-    auto *application = qobject_cast<QApplication *>(QCoreApplication::instance());
-    QVERIFY(application != nullptr);
-
-    putTheProgramScaleInUse(application, 100);
-    const qreal theDesktops = application->font().pointSizeF();
-    QVERIFY(theDesktops > 0.0);
-
-    putTheProgramScaleInUse(application, 200);
-    const qreal twice = application->font().pointSizeF();
-    QVERIFY(qFuzzyCompare(twice, theDesktops * 2.0));
-
-    // Again, and it is still twice the desktop's own and not four times it.
-    putTheProgramScaleInUse(application, 200);
-    QVERIFY(qFuzzyCompare(application->font().pointSizeF(), theDesktops * 2.0));
-
-    // And back, without the first value having been remembered by the
-    // caller: 100% is always the desktop's own size (6.9.1).
-    putTheProgramScaleInUse(application, 100);
-    QVERIFY(qFuzzyCompare(application->font().pointSizeF(), theDesktops));
+    setProgramScale(150);
+    QCOMPARE(programScale(), 150);
+    QCOMPARE(scaledSize(12), 18);
+    setProgramScale(50);
+    QCOMPARE(scaledSize(12), 6);
+    // Something is never drawn as nothing.
+    QCOMPARE(scaledSize(1), 1);
 }
 
 void TestProgramScale::it_takes_effect_at_once_on_a_window_that_already_exists()
 {
-    auto *application = qobject_cast<QApplication *>(QCoreApplication::instance());
-    QVERIFY(application != nullptr);
-
-    putTheProgramScaleInUse(application, 100);
-
     QLabel standing(QStringLiteral("Open picture…"));
     standing.show();
     const int atAHundred = standing.sizeHint().height();
     QVERIFY(atAHundred > 0);
 
-    // **At once, on every window** (6.9.4): nothing is restarted and
-    // nothing is reopened.
-    putTheProgramScaleInUse(application, 300);
+    // **At once, on every window** (10.1): nothing is restarted or reopened.
+    setProgramScale(200);
     QCoreApplication::processEvents();
     QVERIFY2(standing.sizeHint().height() > atAHundred,
              "the words of a window already on the screen did not grow with the scale");
+}
 
-    putTheProgramScaleInUse(application, 100);
+void TestProgramScale::a_window_keeps_its_size_as_at_a_hundred()
+{
+    // A window's size is kept as at 100% and given again at every scale
+    // (application-requirements.md 2.3 items 5 and 6).
+    QWidget window;
+    setScaledWindowSize(&window, QSize(400, 300));
+    QCOMPARE(window.size(), QSize(400, 300));
+    setProgramScale(150);
+    QCOMPARE(window.size(), QSize(600, 450));
+    setProgramScale(100);
+    QCOMPARE(window.size(), QSize(400, 300));
 }
 
 QTEST_MAIN(TestProgramScale)

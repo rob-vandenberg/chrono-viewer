@@ -41,9 +41,10 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// file_pickers.cpp 1.0.6
+// file_pickers.cpp 2.0.74
 
 // --- Version history ----------------------------------------------------
+// v2.0.74: Scaled through the shared program_scale
 // v1.0.6: Never the program's own folder: Pictures on Windows, home elsewhere, when no folder is known
 // v1.0.5: Large icons first again; the pickers open in Details, then as left; the settings row says Thumbnails
 // v1.0.4: The words of the pickers are marked so they are gathered for translation
@@ -175,7 +176,7 @@ void aPickerOfItsOwn(QFileDialog &picker, const Settings &settings, const QStrin
     // must be there too (6.5.1.1).
     picker.setSidebarUrls(PlacesHere::everyPlaceAPickerShows());
 
-    const int percent = theProgramScaleInUse();
+    const int percent = chrono_viewer::programScale();
     const QRect place = settings.thePlaceOfThePicker(name);
     if (place.isValid()) {
         picker.setGeometry(heldToTheMonitor(place, picker));

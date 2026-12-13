@@ -15,11 +15,15 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
-#include "languages.h"
+#include "appearance.h"
+#include "c_message_box.h"
+#include "language_switch.h"
 #include "main_window.h"
+#include "program_restart.h"
 #include "program_scale.h"
 #include "settings.h"
 #include "theme.h"
+#include "toolbar_icon.h"
 #include "this_pc.h"
 #include "start_request.h"
 #include "single_instance.h"
@@ -28,16 +32,21 @@
 #include <QApplication>
 #include <QSettings>
 #include <QDir>
+#include <QFont>
+#include <QFontDatabase>
 #include <QIcon>
 #include <QImageReader>
 #include <QStringList>
 #include <QTextStream>
 #include <QTranslator>
 
+#include <optional>
+
 // --- Version ------------------------------------------------------------
-// main.cpp 1.0.11
+// main.cpp 2.0.74
 
 // --- Version history ----------------------------------------------------
+// v2.0.74: Noto Sans 10pt, CMessageBox's scale and icons, --dark and --light, the Appearance, and the one restart at the end
 // v1.0.11: The language is switched through the one place that can switch it at any time
 // v1.0.10: The language chosen is taken from inside the program, with Qt's own words in it
 // v1.0.9: The whole machine is called This PC in the pickers on Windows
@@ -80,6 +89,36 @@ int main(int argc, char *argv[])
     // plugin, or the program will have no icon at all (17.1.1).
     QApplication::setWindowIcon(QIcon(QStringLiteral(":/chrono-viewer.svg")));
 
+    // **The program's text is Noto Sans 10pt**, its own copies built into it,
+    // never the desktop's font or size (application-requirements.md 10.1).
+    for (const char *file : {":/fonts/NotoSans-Regular.ttf", ":/fonts/NotoSans-Bold.ttf",
+                             ":/fonts/NotoSansMono-Regular.ttf"})
+        QFontDatabase::addApplicationFont(QLatin1String(file));
+    QFont font = QApplication::font();
+    font.setFamily(QStringLiteral("Noto Sans"));
+    constexpr double programPoints = 10.0;
+    font.setPointSizeF(programPoints);
+    QApplication::setFont(font);
+
+    // **Every message box is the program's own** (application-requirements.md
+    // 2.5): drawn at the program's scale, with its own icons.
+    CMessageBox::setScaling([](int pixels) { return chrono_viewer::scaledSize(pixels); });
+    CMessageBox::setIcons([](CMessageBox::Icon icon) {
+        switch (icon) {
+        case CMessageBox::Information:
+            return chrono_viewer::toolbarIcon(QStringLiteral("message-information"));
+        case CMessageBox::Warning:
+            return chrono_viewer::toolbarIcon(QStringLiteral("message-warning"));
+        case CMessageBox::Critical:
+            return chrono_viewer::toolbarIcon(QStringLiteral("message-critical"));
+        case CMessageBox::Question:
+            return chrono_viewer::toolbarIcon(QStringLiteral("message-question"));
+        case CMessageBox::NoIcon:
+            break;
+        }
+        return QIcon();
+    });
+
     // This program works out for itself whether a picture may be made, from
     // the size the file declares, before anything is made for it (14.3.1);
     // Qt's own smaller limit would otherwise refuse pictures this program
@@ -107,6 +146,19 @@ int main(int argc, char *argv[])
     // here, before anything else looks at what the program was given, so
     // that it is never mistaken for the path of a picture.
     const bool withoutTheSettingsFile = given.removeAll(QStringLiteral("--reset")) > 0;
+
+    // **--dark and --light** show that theme for this run, whatever is kept
+    // (application-requirements.md 9.2); the last one given wins. Taken out
+    // here, like --reset, so neither is taken for a picture.
+    std::optional<chrono_viewer::Theme> theme;
+    for (const QString &one : std::as_const(given)) {
+        if (one == QLatin1String("--dark"))
+            theme = chrono_viewer::Theme::Dark;
+        else if (one == QLatin1String("--light"))
+            theme = chrono_viewer::Theme::Light;
+    }
+    given.removeAll(QStringLiteral("--dark"));
+    given.removeAll(QStringLiteral("--light"));
     paths.reserve(given.size());
     for (const QString &path : given)
         paths.append(theWholePath(path));
@@ -120,18 +172,14 @@ int main(int argc, char *argv[])
     // A start that hands over to a copy already running never gets this far
     // (5.6.3), so `--reset` is what *this* program starts on and never
     // something done to the one already on the screen.
-    // **The languages that ship** are the translations inside the program
-    // (2.12), listed once here, before any window exists; the settings window
-    // only ever asks what was found.
-    keepTheLanguagesThatShip(languagesFoundIn(whereTheTranslationsAre()));
-
     Settings settings(withoutTheSettingsFile ? Settings::Reading::SkipTheFileAtStartup
                                              : Settings::Reading::TheFile);
 
-    // **The language the person chose**, put in use before any window
-    // exists, so that every word is in it from the first frame, Qt's own
-    // words with it. US English is the program's own and needs no file.
-    switchToTheLanguage(settings.language());
+    // **The theme, the scale and the language**, put in use before any window
+    // exists, so the first window is drawn in them and nobody sees a jump. A
+    // theme asked for with --dark or --light is shown instead of the kept one
+    // (application-requirements.md 9.2).
+    chrono_viewer::Appearance appearance(settings, theme);
 
 #ifdef Q_OS_WIN
     // **"This PC"**, as Windows calls the whole machine, at the top of every
@@ -139,28 +187,8 @@ int main(int argc, char *argv[])
     // in use, now and after every switch, so it is asked first and answers
     // only its own one word.
     ThisPc thisPc;
-    keepThisTranslatorOnTop(&thisPc);
+    chrono_viewer::keepOnTop(&thisPc);
 #endif
-
-    // The theme is put in use **before any window exists**, so that the
-    // first window is drawn in the chosen theme from the start and nobody
-    // ever sees the system's look flash past.
-    //
-    // Measured on 15 November 2026 with Qt 6.10.2: a window built before the
-    // theme is set does take the new style and colours afterwards, so this
-    // is about what the person sees at the first frame, not about anything
-    // Qt cannot do later. Qt hands a changed application palette to the
-    // windows **through the event loop**, not inside the call itself, which
-    // is why a test must let the loop turn before reading a widget's
-    // colours.
-    putTheThemeInUse(&application, settings.theme());
-
-    // **How large the program draws itself** (6.9), before any window
-    // exists, for the same reason as the theme: the first window is drawn
-    // at the person's own size and nobody sees it jump. 100% is the size
-    // the desktop itself uses, so a machine already scaling everything is
-    // followed and nothing is doubled (6.9.1).
-    putTheProgramScaleInUse(&application, settings.programScale());
 
     MainWindow window(settings);
     QObject::connect(&instance,
@@ -171,5 +199,10 @@ int main(int argc, char *argv[])
     window.show();
     window.openFromStart(request);
 
-    return QApplication::exec();
+    const int ended = QApplication::exec();
+    // **The one restart** (application-requirements.md 11.5): an update's
+    // Restart and the factory reset end the loop; this starts the program
+    // again once this process is gone, and returns only when none was asked.
+    chrono_viewer::finishRestart(settings);
+    return ended;
 }

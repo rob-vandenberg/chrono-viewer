@@ -20,9 +20,10 @@
 #include <QDialog>
 
 // --- Version ------------------------------------------------------------
-// update_available_dialog.h 1.2.68
+// update_available_dialog.h 2.0.74
 
 // --- Version history ----------------------------------------------------
+// v2.0.74: Stop and Cancel while it works; modal by hand, quiet on its own
 // v1.2.68: Initial release: the update's box of the owner's Chrono IP Scanner
 
 class QDialogButtonBox;
@@ -61,15 +62,23 @@ public slots:
     // stops; after the install only the box closes, and Check for update in
     // the About box brings it back with Restart (16.8.7.2).
     void reject() override;
+    // Stop, and Cancel while it installs, each followed by its confirmation.
+    void stopTheDownload();
+    void cancelTheInstall();
+    QPushButton *cancelInstallButton() const { return m_cancelInstall; }
 
 protected:
     void showEvent(QShowEvent *event) override;
     void changeEvent(QEvent *event) override;
+    void keyPressEvent(QKeyEvent *event) override;
+    void closeEvent(QCloseEvent *event) override;
 
 private:
     void showState();
     void measureAgain();
     void refit();
+    // The offer that came unasked is modal from its first click on.
+    void becomeModal();
     void centreOnTheMainWindow();
 
     Updater &m_updater;
@@ -84,5 +93,6 @@ private:
     QPushButton *m_stop;
     QPushButton *m_install;
     QPushButton *m_restart;
+    QPushButton *m_cancelInstall;
     QPushButton *m_close;
 };

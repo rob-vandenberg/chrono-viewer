@@ -16,10 +16,15 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "main_window.h"
+#include "data_size.h"
 
-#include "said_again.h"
+#include "c_message_box.h"
+#include "language_switch.h"
+#include "program_restart.h"
+#include "update_available_dialog.h"
 
 #include "program_scale.h"
+#include "scaled_sizes.h"
 #include "settings_window.h"
 #include "shortcuts.h"
 #include "about_box.h"
@@ -79,7 +84,6 @@
 #include <QLocale>
 #include <QMenu>
 #include <QMenuBar>
-#include <QMessageBox>
 #include <QMimeData>
 #include <QMouseEvent>
 #include <QMoveEvent>
@@ -94,10 +98,13 @@
 #include <QTimer>
 #include <QWindow>
 
+using chrono_viewer::showTranslated;
+
 // --- Version ------------------------------------------------------------
-// main_window.cpp 1.2.68
+// main_window.cpp 2.0.74
 
 // --- Version history ----------------------------------------------------
+// v2.0.74: Every text through showTranslated, CMessageBox, sizes in KB, the one restart, Keyboard shortcuts opens its page, Recent cut when written
 // v1.2.68: The update of Chrono IP Scanner and the About box of Chrono Vault; the line offering a newer version is gone
 // v1.0.40: Escape is fixed and backs out; Full screen toggle, Slideshow start/pause and Slideshow stop
 // v1.0.39: The picture holds the keyboard focus, so the menu bar never keeps Escape
@@ -302,7 +309,7 @@ MainWindow::MainWindow(Settings &settings, QWidget *parent)
     places->setObjectName(QStringLiteral("the_three_places"));
     auto *inThree = new QGridLayout(places);
     inThree->setContentsMargins(0, 0, 0, 0);
-    inThree->setSpacing(6);
+    chrono_viewer::setScaledSpacing(inThree, 6);
 
     // The details, the message that stands in their place for its eight
     // seconds (6.3.5), and the busy mark of 7.7 beside them — **beside**,
@@ -526,17 +533,6 @@ MainWindow::MainWindow(Settings &settings, QWidget *parent)
 
     connect(m_view, &ImageView::stepForward, this, &MainWindow::goNext);
     connect(m_view, &ImageView::stepBack, this, &MainWindow::goPrevious);
-    // With Follow the system chosen, a machine that begins to say which it
-    // is set to, or that changes, is followed from that moment, with no
-    // restart (6.7.6).
-    if (QStyleHints *hints = QGuiApplication::styleHints()) {
-        connect(hints, &QStyleHints::colorSchemeChanged, this, [this](Qt::ColorScheme) {
-            if (m_settings.theme() == Theme::FollowTheSystem)
-                putTheThemeInUse(qobject_cast<QApplication *>(QCoreApplication::instance()),
-                                 Theme::FollowTheSystem);
-        });
-    }
-
     // A picture dropped on the window is opened (5.7).
     setAcceptDrops(true);
 
@@ -615,10 +611,9 @@ void MainWindow::makeTheActions()
     const auto add = [this](QLatin1String itsName,
                             const char *what,
                             void (MainWindow::*doIt)()) {
-        // Its words are said through `SaidAgain`, so they are said again in
-        // whatever language is chosen next (13.3).
+        // Its words are said again in whatever language is chosen next (13.3).
         auto *action = new QAction(this);
-        SaidAgain::say(action, "MainWindow", what);
+        showTranslated(this, [action, what] { action->setText(MainWindow::tr(what)); });
         action->setShortcuts(theKeysFor(m_keys, itsName));
         action->setShortcutContext(Qt::WindowShortcut);
 
@@ -800,14 +795,14 @@ void MainWindow::makeTheMenus()
     // of chapter 11 for that action, which is the action's own first
     // shortcut (6.5.6).
     QMenu *file = menuBar()->addMenu(QString());
-    SaidAgain::say(file, "MainWindow", QT_TR_NOOP("&File"));
+    showTranslated(this, [file] { file->setTitle(MainWindow::tr("&File")); });
     file->addAction(anAction(kActionOpenPicture));
     file->addAction(anAction(kActionOpenFolder));
     file->addAction(anAction(kActionSaveTheRotation));
     file->addSeparator();
     file->addAction(anAction(kActionShowInFileManager));
     m_recent = file->addMenu(QString());
-    SaidAgain::say(m_recent, "MainWindow", QT_TR_NOOP("Recent"));
+    showTranslated(this, [recent = m_recent] { recent->setTitle(MainWindow::tr("Recent")); });
 
     // The list is built as the **File** menu opens, not as Recent itself
     // opens. A sub-menu with nothing in it is greyed, and a greyed sub-menu
@@ -818,14 +813,14 @@ void MainWindow::makeTheMenus()
     file->addAction(anAction(kActionQuit));
 
     QMenu *edit = menuBar()->addMenu(QString());
-    SaidAgain::say(edit, "MainWindow", QT_TR_NOOP("&Edit"));
+    showTranslated(this, [edit] { edit->setTitle(MainWindow::tr("&Edit")); });
     edit->addAction(anAction(kActionCopyPicture));
     edit->addAction(anAction(kActionCopyPath));
     edit->addSeparator();
     edit->addAction(anAction(kActionSettings));
 
     QMenu *view = menuBar()->addMenu(QString());
-    SaidAgain::say(view, "MainWindow", QT_TR_NOOP("&View"));
+    showTranslated(this, [view] { view->setTitle(MainWindow::tr("&View")); });
 
     // The two zoom entries show their key without owning it: the key is
     // answered in `keyPressEvent`, because only the key event says whether
@@ -864,7 +859,7 @@ void MainWindow::makeTheMenus()
     auto *whichShape = new QActionGroup(this);
     for (const auto &one : shapes) {
         QAction *entry = view->addAction(QString(), this, [this, one] { chooseTheShape(one.second); });
-        SaidAgain::say(entry, "MainWindow", one.first);
+        showTranslated(this, [entry, what = one.first] { entry->setText(MainWindow::tr(what)); });
         entry->setCheckable(true);
         entry->setChecked(m_settings.folderShape() == one.second);
         whichShape->addAction(entry);
@@ -874,7 +869,7 @@ void MainWindow::makeTheMenus()
 
     // Sort by: the order the whole program uses (8.2, 8.2.0).
     QMenu *sort = view->addMenu(QString());
-    SaidAgain::say(sort, "MainWindow", QT_TR_NOOP("Sort by"));
+    showTranslated(this, [sort] { sort->setTitle(MainWindow::tr("Sort by")); });
     const QList<QPair<const char *, FolderSort>> orders{{QT_TR_NOOP("Name"), FolderSort::Name},
                                                         {QT_TR_NOOP("Date modified"), FolderSort::DateModified},
                                                         {QT_TR_NOOP("Type"), FolderSort::Type},
@@ -883,7 +878,7 @@ void MainWindow::makeTheMenus()
     auto *whichOrder = new QActionGroup(this);
     for (const auto &one : orders) {
         QAction *entry = sort->addAction(QString(), this, [this, one] { sortBy(one.second); });
-        SaidAgain::say(entry, "MainWindow", one.first);
+        showTranslated(this, [entry, what = one.first] { entry->setText(MainWindow::tr(what)); });
         entry->setCheckable(true);
         entry->setChecked(m_folder.sort() == one.second);
         whichOrder->addAction(entry);
@@ -903,7 +898,7 @@ void MainWindow::makeTheMenus()
         QAction *entry = sort->addAction(QString(), this, [this, one] {
             sortTheOtherWay(one.second);
         });
-        SaidAgain::say(entry, "MainWindow", one.first);
+        showTranslated(this, [entry, what = one.first] { entry->setText(MainWindow::tr(what)); });
         entry->setCheckable(true);
         entry->setChecked(m_folder.direction() == one.second);
         whichWay->addAction(entry);
@@ -914,7 +909,7 @@ void MainWindow::makeTheMenus()
     view->addAction(anAction(kActionStatusBar));
 
     QMenu *go = menuBar()->addMenu(QString());
-    SaidAgain::say(go, "MainWindow", QT_TR_NOOP("&Go"));
+    showTranslated(this, [go] { go->setTitle(MainWindow::tr("&Go")); });
     // The five entries 6.5.3 lists, and no others: the builder adds none
     // unasked (6.5). Page down and Page up are keys of chapter 11 and work,
     // with no entry of their own.
@@ -927,7 +922,7 @@ void MainWindow::makeTheMenus()
     go->addAction(anAction(kActionGoTo));
 
     QMenu *help = menuBar()->addMenu(QString());
-    SaidAgain::say(help, "MainWindow", QT_TR_NOOP("&Help"));
+    showTranslated(this, [help] { help->setTitle(MainWindow::tr("&Help")); });
     help->addAction(anAction(kActionAbout));
     help->addAction(anAction(kActionKeyboardShortcuts));
 
@@ -1003,9 +998,9 @@ void MainWindow::showTheKeys()
     if (m_settingsWindow == nullptr)
         return;
 
-    const int which = m_settingsWindow->thePages().indexOf(tr("Keyboard shortcuts"));
-    if (which >= 0)
-        m_settingsWindow->showThisPage(which);
+    // **Known by its page, never by its words**, so it opens in every
+    // language (application-requirements.md 3.2 item 6).
+    m_settingsWindow->showThisPage(SettingsWindow::KeyboardShortcuts);
 }
 
 void MainWindow::applyRememberedGeometry()
@@ -1132,25 +1127,41 @@ bool MainWindow::theSettingsAreWritten(bool whileClosing)
         if (m_settings.writeOutNow())
             return true;
 
-        QMessageBox box(this);
-        box.setIcon(QMessageBox::Warning);
+        CMessageBox box(this);
+        box.setIcon(CMessageBox::Warning);
         box.setWindowTitle(tr("Chrono Viewer"));
         box.setText(tr("The settings could not be written."));
         const QString why = m_settings.whyItCouldNotBeWritten();
         if (!why.isEmpty())
             box.setInformativeText(textForDisplay(why));
 
-        QMessageBox::StandardButtons buttons = QMessageBox::Retry | QMessageBox::Ignore;
+        CMessageBox::StandardButtons buttons = CMessageBox::Retry | CMessageBox::Ignore;
         if (whileClosing)
-            buttons |= QMessageBox::Cancel;
+            buttons |= CMessageBox::Cancel;
         box.setStandardButtons(buttons);
-        box.setDefaultButton(QMessageBox::Retry);
+        box.setDefaultButton(CMessageBox::Retry);
 
         const int said = box.exec();
-        if (said == QMessageBox::Retry)
+        if (said == CMessageBox::Retry)
             continue;
-        return said != QMessageBox::Cancel;
+        return said != CMessageBox::Cancel;
     }
+}
+
+void MainWindow::stopTheBusyWorkForARestart()
+{
+    // What a close writes, written now: the restart ends the event loop
+    // without asking this window to close (application-requirements.md
+    // 11.5), so the place of the window, the Recent list and the columns of
+    // Details are kept for the program that starts next.
+    if (m_slideshow != nullptr && theSlideshowIsOn())
+        stopTheSlideshow();
+    rememberGeometry();
+    if (m_settings.keepTheRecentPictures())
+        m_settings.setRecentPictures(m_recentPictures);
+    if (m_folderView != nullptr)
+        m_settings.setTheColumnsOfDetails(m_folderView->theColumns());
+    m_settings.writeOutNow();
 }
 
 void MainWindow::closeEvent(QCloseEvent *event)
@@ -1627,8 +1638,7 @@ void MainWindow::updateTheStatusBar()
     // figure after the point — not Qt's default `2.40 MiB`. The program
     // ships in English alone (16.7), so the point is a point on every
     // machine.
-    m_onDisk->setText(bytes > 0 ? QLocale::c().formattedDataSize(bytes, 1,
-                                                                 QLocale::DataSizeSIFormat)
+    m_onDisk->setText(bytes > 0 ? sizeInWords(bytes)
                                 : QString());
 
     m_zoom->setText(tr("%1%").arg(m_view->zoomAsAPercentage()));
@@ -2190,13 +2200,13 @@ void MainWindow::sayItCannotBeDone(const QString &what, const QString &andThen)
     // **A message box, and every one of these is said plainly** (12.8): the
     // person asked for a video and did not get one, so they are told why and
     // what to do about it (G-2, D-005).
-    QMessageBox box(this);
-    box.setIcon(QMessageBox::Warning);
+    CMessageBox box(this);
+    box.setIcon(CMessageBox::Warning);
     box.setWindowTitle(theProgramAndItsVersion());
     box.setText(what);
     if (!andThen.isEmpty())
         box.setInformativeText(andThen);
-    box.setStandardButtons(QMessageBox::Close);
+    box.setStandardButtons(CMessageBox::Close);
     box.exec();
 }
 
@@ -2840,12 +2850,12 @@ void MainWindow::theTurnWasSaved(const QString &path, int quarterTurns, const Sa
 
     // **Where it cannot be exact, it is not done quietly** (7.12.6.1): the
     // two honest ways out, and the answer holds for the rest of this run.
-    QMessageBox ask(QMessageBox::Question, tr("Save the rotation"),
+    CMessageBox ask(CMessageBox::Question, tr("Save the rotation"),
                     tr("This JPEG cannot be turned exactly: its sides are not whole blocks of the format, and "
                        "up to fifteen pixels at an edge would be lost."),
-                    QMessageBox::NoButton, this);
-    QPushButton *again = ask.addButton(tr("Encode it again at the highest quality"), QMessageBox::AcceptRole);
-    QPushButton *leave = ask.addButton(tr("Leave it as it is"), QMessageBox::RejectRole);
+                    CMessageBox::NoButton, this);
+    QPushButton *again = ask.addButton(tr("Encode it again at the highest quality"), CMessageBox::AcceptRole);
+    QPushButton *leave = ask.addButton(tr("Leave it as it is"), CMessageBox::RejectRole);
     ask.setDefaultButton(leave);
     ask.exec();
     m_whenNotWhole = ask.clickedButton() == again ? WhenNotWhole::EncodeAgain : WhenNotWhole::LeaveIt;
@@ -2974,7 +2984,7 @@ void MainWindow::rememberThisPicture(const QString &path)
     // list of recent pictures is a convenience, and 13.9 asks no more of it.
     m_recentPictures.removeAll(path);
     m_recentPictures.prepend(path);
-    while (m_recentPictures.size() > m_settings.howManyRecentAreKept())
+    while (m_recentPictures.size() > Settings::kMostRecentKept)
         m_recentPictures.removeLast();
 }
 
@@ -2989,8 +2999,12 @@ void MainWindow::rebuildTheRecentMenu()
         return;
     m_recent->clear();
 
-    const QStringList recent =
-        m_settings.keepTheRecentPictures() ? m_recentPictures : QStringList();
+    // **As many as the number says now**: the list itself is kept whole
+    // while the Settings window is open, so a number tried and cancelled
+    // loses nothing (application-requirements.md 5.2).
+    const QStringList recent = m_settings.keepTheRecentPictures()
+                                   ? m_recentPictures.mid(0, m_settings.howManyRecentAreKept())
+                                   : QStringList();
     m_recent->setEnabled(!recent.isEmpty());
     for (const QString &path : recent) {
         // A picture that is no longer there is still listed (6.5.9.2).
@@ -3435,13 +3449,20 @@ void MainWindow::openTheSettings()
         return;
     }
 
-    m_settingsWindow = new SettingsWindow(m_settings, theWordsOfTheActions(), this);
+    m_settingsWindow = new SettingsWindow(m_settings, theWordsOfTheActions(), this, m_updater);
     m_settingsWindow->setAttribute(Qt::WA_DeleteOnClose);
     m_settingsWindow->takeTheThumbnailCache(m_thumbnailCache);
     connect(m_settingsWindow, &QObject::destroyed, this, [this] { m_settingsWindow = nullptr; });
     connect(m_settingsWindow, &SettingsWindow::theSettingsWereChanged,
             this, &MainWindow::applyTheSettingsAgain);
     connect(m_settingsWindow, &SettingsWindow::theRecentWasEmptied, this, &MainWindow::clearTheRecent);
+    // **The factory reset** (application-requirements.md 12): the busy work
+    // stops, the event loop ends without asking any window, and main()
+    // deletes every settings file and starts the program again.
+    connect(m_settingsWindow, &SettingsWindow::factoryResetRequested, this, [this] {
+        stopTheBusyWorkForARestart();
+        chrono_viewer::requestRestart(true);
+    });
 
     // **Which players this machine has, and which program it opens a video
     // with, is read off the disk** — and never on the thread that draws
@@ -3456,6 +3477,11 @@ void MainWindow::openTheSettings()
     watching->setFuture(QtConcurrent::run(lookForThePlayers));
 
     m_settingsWindow->show();
+
+    // **An update offer waiting for an answer stays above the program's own
+    // windows** (application-requirements.md 2.5 rule 4).
+    if (m_updateDialog != nullptr && m_updateDialog->isVisible())
+        m_updateDialog->raise();
 }
 
 QHash<QString, QString> MainWindow::theWordsOfTheActions() const
@@ -3499,10 +3525,9 @@ void MainWindow::sayEverythingAgainInTheNewLanguage()
 {
     // **A language has been chosen** (13.3): every word that stands in this
     // window is said again in it, at once. The words that stand still were
-    // set through `SaidAgain`; the ones with something in them that varies
-    // are worked out again here. A message already on the screen keeps its
-    // words until the next one comes.
-    SaidAgain::sayEverythingAgain(this);
+    // set through `showTranslated`; the ones with something in them that
+    // varies are worked out again here. A message already on the screen
+    // keeps its words until the next one comes.
     sayTheZoomEntries();
     m_view->setLineWhenEmpty(tr("Open a picture (%1) or drop one here")
                                  .arg(theKeyFor(kActionOpenPicture)));
@@ -3584,13 +3609,9 @@ void MainWindow::applyTheSettingsAgain()
     m_folderView->setNamesUnderTheThumbnails(m_settings.namesUnderTheThumbnails());
     showTheDimensions(m_settings.showTheDimensions());
 
-    // **The list this window keeps is cut to the new number first.** The
-    // settings cut what is written down; this is the copy the menu is built
-    // from, and without this the menu went on showing ten entries after the
-    // person had asked for three (13.3).
-    while (m_recentPictures.size() > m_settings.howManyRecentAreKept())
-        m_recentPictures.removeLast();
-
+    // **The menu shows the new number at once** (13.3); the list itself is
+    // cut only when it is written, at the close, so a number tried and
+    // cancelled in Settings loses no picture (rebuildTheRecentMenu).
     // File > Recent is empty and greyed while they are not kept (13.3).
     rebuildTheRecentMenu();
 

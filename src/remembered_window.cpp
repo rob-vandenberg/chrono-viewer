@@ -18,6 +18,12 @@
 
 #include "remembered_window.h"
 
+#include "program_scale.h"
+
+#include <QDataStream>
+#include <QIODevice>
+#include <QSizeF>
+
 #include "settings.h"
 
 #include <QByteArray>
@@ -26,9 +32,10 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// remembered_window.cpp 1.0.0
+// remembered_window.cpp 2.0.74
 
 // --- Version history ----------------------------------------------------
+// v2.0.74: The size kept as at 100%, with the maximized or full-screen state; the old format still read
 // v1.0.0: Initial release
 
 namespace {
@@ -80,6 +87,16 @@ void holdItToTheMonitor(QWidget *window)
 
 namespace RememberedWindow {
 
+namespace {
+
+// What a window kept from 2.0.74 on starts with: its place, and its size as
+// it is at 100%, so it opens at the right size at every scale
+// (application-requirements.md 2.3 item 6). Anything else is a size kept by
+// an older version, whole, at the scale of then.
+const QByteArray kAtFullScale = QByteArrayLiteral("chrono-viewer-window-at-100");
+
+} // namespace
+
 void putItBack(QWidget *window, const Settings &settings, const QString &name)
 {
     if (!window)
@@ -89,8 +106,27 @@ void putItBack(QWidget *window, const Settings &settings, const QString &name)
     if (remembered.isEmpty())
         return;
 
-    if (!window->restoreGeometry(remembered))
+    if (remembered.startsWith(kAtFullScale)) {
+        QDataStream reading(remembered.mid(kAtFullScale.size()));
+        QPoint place;
+        QSizeF atFullScale;
+        reading >> place >> atFullScale;
+        if (reading.status() != QDataStream::Ok || atFullScale.isEmpty())
+            return;
+        // Maximized or full screen, as it was left; its normal size under it.
+        int state = 0;
+        if (!reading.atEnd())
+            reading >> state;
+        window->resize((atFullScale * chrono_viewer::programScale() / 100.0).toSize());
+        window->move(place);
+        holdItToTheMonitor(window);
+        const Qt::WindowStates leftAs = Qt::WindowStates(state) & (Qt::WindowMaximized | Qt::WindowFullScreen);
+        if (reading.status() == QDataStream::Ok && leftAs != Qt::WindowNoState)
+            window->setWindowState(window->windowState() | leftAs);
         return;
+    } else if (!window->restoreGeometry(remembered)) {
+        return;
+    }
 
     holdItToTheMonitor(window);
 }
@@ -99,7 +135,20 @@ void rememberIt(const QWidget *window, Settings &settings, const QString &name)
 {
     if (!window)
         return;
-    settings.setTheGeometryOf(name, window->saveGeometry());
+    QByteArray kept = kAtFullScale;
+    QDataStream writing(&kept, QIODevice::Append);
+    // A maximized or full-screen window keeps its normal place and size, and
+    // the state it was left in, as the format before 2.0.74 did.
+    const bool notNormal = window->windowState() & (Qt::WindowMaximized | Qt::WindowFullScreen);
+    // The place is the frame's, as move() takes it; the normal geometry is
+    // the inside's, so the frame's offset is added back to it.
+    const QPoint frame = window->pos() - window->geometry().topLeft();
+    const QRect normal = notNormal && window->normalGeometry().isValid()
+                             ? window->normalGeometry().translated(frame)
+                             : QRect(window->pos(), window->size());
+    writing << normal.topLeft() << QSizeF(normal.size()) * 100.0 / chrono_viewer::programScale()
+            << int(window->windowState() & (Qt::WindowMaximized | Qt::WindowFullScreen));
+    settings.setTheGeometryOf(name, kept);
 }
 
 } // namespace RememberedWindow

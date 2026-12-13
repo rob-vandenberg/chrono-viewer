@@ -33,9 +33,10 @@ class QNetworkReply;
 class Settings;
 
 // --- Version ------------------------------------------------------------
-// updater.h 1.2.71
+// updater.h 2.0.74
 
 // --- Version history ----------------------------------------------------
+// v2.0.74: restartRequested, cancelInstall
 // v1.2.71: Whether this copy can update itself, and the words when it cannot, for the About box; the package
 //          records' answer is told when it comes
 // v1.2.68: Initial release: the update of the owner's Chrono IP Scanner
@@ -113,12 +114,13 @@ public:
     // Installs the downloaded update through the system's software
     // installer, which asks for the password (16.8.7).
     void install();
+    // Cancel while the system installs: false when it has gone too far.
+    bool cancelInstall();
 
     // After the install: the program closes, and the new version starts
     // once it has ended (16.8.7.1).
     void restart();
     // The close Restart asked for was called off (14.7): the program runs on, and a later quit starts nothing.
-    void restartCalledOff() { m_restartAfterQuit = false; }
 
     // Whether this copy was installed from a package, and so can update
     // itself (16.8.4.2); and what is said when it was not.
@@ -148,7 +150,7 @@ public:
     }
     void downloadedForTests(const QString &path);
     void installAnsweredForTests(bool succeeded, const QString &details);
-    bool restartArmedForTests() const { return m_restartAfterQuit; }
+    void installCancelledForTests();
 
 signals:
     void stateChanged();
@@ -161,6 +163,9 @@ signals:
     // The update is installed and the person chose Restart, or the Windows
     // setup has started: the program should close.
     void quitRequested();
+
+    // Restart was clicked after the install: the program starts again.
+    void restartRequested();
 
 private:
     // A text made again in the language in use each time it is read; empty
@@ -185,7 +190,6 @@ private:
     // it is still the file that was checked.
     void installTheCheckedFile();
     void installed(bool succeeded, const QString &details);
-    void afterQuit();
 #ifndef Q_OS_WIN
     void watchPackageKit(const QString &transactionPath);
 #endif
@@ -211,7 +215,8 @@ private:
     double m_progress = 0;
     QTimer m_hourly;
     QString m_packageKitDetails;
+    QString m_transaction;           // the system installer's work under way
+    bool m_installCancelled = false; // Cancel was clicked while it installed
     bool m_brokenOff = false;        // the download was broken off by the program, not by Stop
-    bool m_restartAfterQuit = false; // start the new version once this one has ended
     bool m_checkByHand = false;      // the check under way was asked for, or joined, by hand
 };

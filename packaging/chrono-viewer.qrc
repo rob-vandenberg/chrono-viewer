@@ -8,11 +8,45 @@
   however the program was started: installed, from the build folder, or
   from a folder copied to another machine. The same one file is installed
   for the menu and the file manager by the packaging (17.0). The licence
-  is built in beside it, for the About box (16.5).
+  is built in beside it, for the About box (16.5), with the program's own
+  icon sets and its fonts (application-requirements.md 9.4.3, 10.1).
 -->
 <RCC>
     <qresource prefix="/">
         <file alias="chrono-viewer.svg">../art/chrono-viewer.svg</file>
         <file alias="LICENSE">../LICENSE</file>
+        <file alias="art/icons-dark/cancel.svg">../art/icons-dark/cancel.svg</file>
+        <file alias="art/icons-dark/close.svg">../art/icons-dark/close.svg</file>
+        <file alias="art/icons-dark/drive.svg">../art/icons-dark/drive.svg</file>
+        <file alias="art/icons-dark/file.svg">../art/icons-dark/file.svg</file>
+        <file alias="art/icons-dark/folder-new.svg">../art/icons-dark/folder-new.svg</file>
+        <file alias="art/icons-dark/folder-up.svg">../art/icons-dark/folder-up.svg</file>
+        <file alias="art/icons-dark/folder.svg">../art/icons-dark/folder.svg</file>
+        <file alias="art/icons-dark/go-back.svg">../art/icons-dark/go-back.svg</file>
+        <file alias="art/icons-dark/go-forward.svg">../art/icons-dark/go-forward.svg</file>
+        <file alias="art/icons-dark/message-critical.svg">../art/icons-dark/message-critical.svg</file>
+        <file alias="art/icons-dark/message-information.svg">../art/icons-dark/message-information.svg</file>
+        <file alias="art/icons-dark/message-question.svg">../art/icons-dark/message-question.svg</file>
+        <file alias="art/icons-dark/message-warning.svg">../art/icons-dark/message-warning.svg</file>
+        <file alias="art/icons-dark/ok.svg">../art/icons-dark/ok.svg</file>
+        <file alias="art/icons-dark/toolbar-more.svg">../art/icons-dark/toolbar-more.svg</file>
+        <file alias="art/icons-light/cancel.svg">../art/icons-light/cancel.svg</file>
+        <file alias="art/icons-light/close.svg">../art/icons-light/close.svg</file>
+        <file alias="art/icons-light/drive.svg">../art/icons-light/drive.svg</file>
+        <file alias="art/icons-light/file.svg">../art/icons-light/file.svg</file>
+        <file alias="art/icons-light/folder-new.svg">../art/icons-light/folder-new.svg</file>
+        <file alias="art/icons-light/folder-up.svg">../art/icons-light/folder-up.svg</file>
+        <file alias="art/icons-light/folder.svg">../art/icons-light/folder.svg</file>
+        <file alias="art/icons-light/go-back.svg">../art/icons-light/go-back.svg</file>
+        <file alias="art/icons-light/go-forward.svg">../art/icons-light/go-forward.svg</file>
+        <file alias="art/icons-light/message-critical.svg">../art/icons-light/message-critical.svg</file>
+        <file alias="art/icons-light/message-information.svg">../art/icons-light/message-information.svg</file>
+        <file alias="art/icons-light/message-question.svg">../art/icons-light/message-question.svg</file>
+        <file alias="art/icons-light/message-warning.svg">../art/icons-light/message-warning.svg</file>
+        <file alias="art/icons-light/ok.svg">../art/icons-light/ok.svg</file>
+        <file alias="art/icons-light/toolbar-more.svg">../art/icons-light/toolbar-more.svg</file>
+        <file alias="fonts/NotoSans-Regular.ttf">../fonts/NotoSans-Regular.ttf</file>
+        <file alias="fonts/NotoSans-Bold.ttf">../fonts/NotoSans-Bold.ttf</file>
+        <file alias="fonts/NotoSansMono-Regular.ttf">../fonts/NotoSansMono-Regular.ttf</file>
     </qresource>
 </RCC>

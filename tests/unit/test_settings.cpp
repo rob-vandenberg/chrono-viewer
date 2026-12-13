@@ -16,7 +16,7 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "settings.h"
-#include "languages.h"
+#include "appearance.h"
 
 #include "shortcuts.h"
 
@@ -29,9 +29,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_settings.cpp 1.2.68
+// test_settings.cpp 2.0.74
 
 // --- Version history ----------------------------------------------------
+// v2.0.74: appearance/ keys moved once, every setting put back, the factory reset, Recent cut when written
 // v1.2.68: The skipped version of the update; the first start and the newest version told about are gone
 // v1.0.20: Opacity for the three texts and the pause mark; the fit fields inside a border
 // v1.0.19: The slideshow's background color and its four fit modes
@@ -77,6 +78,9 @@ private slots:
 
     void with_nothing_written_the_window_is_not_remembered();
     void english_written_before_is_read_as_us_english();
+    void the_appearance_of_before_is_moved_once();
+    void every_setting_is_put_back_and_nothing_else();
+    void the_factory_reset_deletes_the_file();
     void the_window_state_is_written_and_read_back();
     void a_state_that_was_never_maximised_comes_back_that_way();
     void a_damaged_file_falls_back_to_the_defaults();
@@ -137,7 +141,7 @@ private slots:
     // --- What the owner asked for on 17 November 2026 ---
     void how_many_recent_are_kept_is_the_persons_own_number();
     void a_number_of_recent_outside_what_the_page_offers_falls_back_to_ten();
-    void turning_the_number_down_cuts_the_list_at_once();
+    void turning_the_number_down_cuts_the_list_when_it_is_written();
     void loop_images_is_off_to_begin_with();
     void the_thumbnails_page_starts_as_13_4_says_and_is_remembered();
     void the_strip_starts_not_showing_and_is_remembered();
@@ -216,13 +220,71 @@ void TestSettings::unlockTheFolder()
 // the program's own (2.12) — whatever the machine's own language is.
 void TestSettings::english_written_before_is_read_as_us_english()
 {
-    keepTheLanguagesThatShip({QStringLiteral("en_GB"), QStringLiteral("en_US"), QStringLiteral("nl")});
     {
-        Settings settings;
-        settings.setLanguage(QStringLiteral("en"));
+        QSettings written(settingsFile(), QSettings::IniFormat);
+        written.setValue(QStringLiteral("general/language"), QStringLiteral("en"));
+        written.sync();
     }
     QCOMPARE(Settings().language(), QStringLiteral("en_US"));
-    keepTheLanguagesThatShip({QStringLiteral("en_US")});
+}
+
+// **The theme, the scale and the language of before 2.0.74 are moved to the
+// group appearance once** (application-requirements.md 13.2), so nobody
+// loses a choice, and the old keys go.
+void TestSettings::the_appearance_of_before_is_moved_once()
+{
+    {
+        QSettings written(settingsFile(), QSettings::IniFormat);
+        written.setValue(QStringLiteral("view/theme"), QStringLiteral("follow_the_system"));
+        written.setValue(QStringLiteral("view/how_large_the_program_draws_itself"), 150);
+        written.setValue(QStringLiteral("general/language"), QStringLiteral("nl"));
+        written.sync();
+    }
+    {
+        Settings settings;
+        QCOMPARE(settings.theme(), chrono_viewer::Theme::System);
+        QCOMPARE(settings.programScale(), 150);
+        QCOMPARE(settings.language(), QStringLiteral("nl"));
+    }
+    QSettings file(settingsFile(), QSettings::IniFormat);
+    QCOMPARE(file.value(QStringLiteral("appearance/theme")).toString(), QStringLiteral("system"));
+    QCOMPARE(file.value(QStringLiteral("appearance/scale")).toInt(), 150);
+    QCOMPARE(file.value(QStringLiteral("appearance/language")).toString(), QStringLiteral("nl"));
+    QVERIFY(!file.contains(QStringLiteral("view/theme")));
+    QVERIFY(!file.contains(QStringLiteral("view/how_large_the_program_draws_itself")));
+    QVERIFY(!file.contains(QStringLiteral("general/language")));
+}
+
+// **What Cancel puts back** (application-requirements.md 5.3): every
+// setting, and nothing that is no setting.
+void TestSettings::every_setting_is_put_back_and_nothing_else()
+{
+    Settings settings;
+    settings.setLoopImages(true);
+    settings.setTheGeometryOf(QStringLiteral("about"), QByteArray("here"));
+    const QHash<QString, QVariant> saved = settings.everySetting();
+    QVERIFY(!saved.contains(QStringLiteral("windows/about")));
+
+    settings.setLoopImages(false);
+    settings.setTheWheelZooms(false);
+    settings.setTheGeometryOf(QStringLiteral("about"), QByteArray("there"));
+    QVERIFY(settings.everySetting() != saved);
+    settings.putTheseBack(saved);
+    QCOMPARE(settings.everySetting(), saved);
+    QVERIFY(settings.loopImages());
+    QVERIFY(settings.theWheelZooms());
+    QCOMPARE(settings.theGeometryOf(QStringLiteral("about")), QByteArray("there"));
+}
+
+// **The factory reset deletes the settings file** (application-requirements.md 12.2).
+void TestSettings::the_factory_reset_deletes_the_file()
+{
+    Settings settings;
+    settings.setLoopImages(true);
+    QVERIFY(settings.writeOutNow());
+    QVERIFY(QFile::exists(settingsFile()));
+    settings.deleteTheFile();
+    QVERIFY(!QFile::exists(settingsFile()));
 }
 
 void TestSettings::with_nothing_written_the_window_is_not_remembered()
@@ -430,34 +492,34 @@ void TestSettings::the_theme_follows_the_system_to_begin_with()
 {
     // What a machine that has never run this program starts with (13.3).
     Settings settings;
-    QCOMPARE(settings.theme(), Theme::FollowTheSystem);
+    QCOMPARE(settings.theme(), chrono_viewer::Theme::System);
 }
 
 void TestSettings::the_theme_is_written_and_read_back()
 {
     {
         Settings settings;
-        settings.setTheme(Theme::Dark);
+        settings.setTheme(chrono_viewer::Theme::Dark);
     }
     Settings again;
-    QCOMPARE(again.theme(), Theme::Dark);
+    QCOMPARE(again.theme(), chrono_viewer::Theme::Dark);
 
-    again.setTheme(Theme::Light);
-    QCOMPARE(again.theme(), Theme::Light);
+    again.setTheme(chrono_viewer::Theme::Light);
+    QCOMPARE(again.theme(), chrono_viewer::Theme::Light);
 }
 
 void TestSettings::a_nonsense_theme_falls_back_to_following_the_system()
 {
     {
         QSettings written(settingsFile(), QSettings::IniFormat);
-        written.setValue(QStringLiteral("view/theme"), QStringLiteral("purple"));
+        written.setValue(QStringLiteral("appearance/theme"), QStringLiteral("purple"));
         written.sync();
     }
 
     // A value nobody wrote on purpose is no fault: the default stands (13.8).
     Settings settings;
     QVERIFY(settings.couldBeRead());
-    QCOMPARE(settings.theme(), Theme::FollowTheSystem);
+    QCOMPARE(settings.theme(), chrono_viewer::Theme::System);
 }
 
 void TestSettings::the_status_bar_shows_to_begin_with_and_can_be_turned_off()
@@ -857,8 +919,8 @@ void TestSettings::the_program_draws_itself_at_a_hundred_percent_to_begin_with()
     Settings settings;
     QCOMPARE(settings.programScale(), 100);
 
-    settings.setProgramScale(250);
-    QCOMPARE(settings.programScale(), 250);
+    settings.setProgramScale(175);
+    QCOMPARE(settings.programScale(), 175);
 }
 
 void TestSettings::a_scale_outside_the_limits_falls_back_inside_them()
@@ -866,16 +928,15 @@ void TestSettings::a_scale_outside_the_limits_falls_back_inside_them()
     // A file written by hand may say anything at all (13.8).
     {
         QSettings written(settingsFile(), QSettings::IniFormat);
-        written.setValue(QStringLiteral("view/how_large_the_program_draws_itself"), 5000);
+        written.setValue(QStringLiteral("appearance/scale"), 5000);
         written.sync();
     }
     Settings settings;
-    QCOMPARE(settings.programScale(), 400);
+    QCOMPARE(settings.programScale(), 200);
 
     {
         QSettings written(settingsFile(), QSettings::IniFormat);
-        written.setValue(QStringLiteral("view/how_large_the_program_draws_itself"),
-                         QStringLiteral("as large as a house"));
+        written.setValue(QStringLiteral("appearance/scale"), QStringLiteral("as large as a house"));
         written.sync();
     }
     Settings again;
@@ -1288,7 +1349,7 @@ void TestSettings::a_number_of_recent_outside_what_the_page_offers_falls_back_to
     QCOMPARE(belowNone.howManyRecentAreKept(), Settings::kRecentKeptToBeginWith);
 }
 
-void TestSettings::turning_the_number_down_cuts_the_list_at_once()
+void TestSettings::turning_the_number_down_cuts_the_list_when_it_is_written()
 {
     Settings settings;
     QStringList ten;
@@ -1297,14 +1358,14 @@ void TestSettings::turning_the_number_down_cuts_the_list_at_once()
     settings.setRecentPictures(ten);
     QCOMPARE(settings.recentPictures().size(), 10);
 
-    // **The list the person already has is cut now**, not at the next
-    // picture: they turned it down to see a shorter list (G-2).
+    // **The list is kept whole while the number is tried** in Settings, so a
+    // number cancelled loses nothing (application-requirements.md 5.2); it
+    // is cut when it is written, at the close.
     settings.setHowManyRecentAreKept(3);
+    QCOMPARE(settings.recentPictures().size(), 10);
+    settings.setRecentPictures(ten);
     QCOMPARE(settings.recentPictures().size(), 3);
     QCOMPARE(settings.recentPictures().first(), ten.first());
-
-    settings.setHowManyRecentAreKept(0);
-    QVERIFY(settings.recentPictures().isEmpty());
 }
 
 void TestSettings::loop_images_is_off_to_begin_with()

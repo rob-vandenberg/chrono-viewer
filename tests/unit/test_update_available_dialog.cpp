@@ -29,9 +29,10 @@
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_update_available_dialog.cpp 1.2.68
+// test_update_available_dialog.cpp 2.0.74
 
 // --- Version history ----------------------------------------------------
+// v2.0.74: The texts and buttons of application-requirements.md 11
 // v1.2.68: Initial release: the update's box of Chrono IP Scanner, step by step
 
 namespace {
@@ -104,8 +105,8 @@ void TestUpdateAvailableDialog::cleanup()
 void TestUpdateAvailableDialog::a_newer_release_is_offered_with_download_skip_and_cancel()
 {
     // **Update available** says which version is available and which one the
-    // person has, with a link to the release notes, and Download (the
-    // default), Skip this update and Cancel (16.8.5).
+    // person has, with a link to the release notes, and Update (the
+    // default), Skip This Update and Close (application-requirements.md 11.4).
     Settings settings;
     Updater updater(settings);
     updater.setInstallKindForTests(InstallKind::Deb);
@@ -116,18 +117,20 @@ void TestUpdateAvailableDialog::a_newer_release_is_offered_with_download_skip_an
 
     QCOMPARE(box.windowTitle(), QStringLiteral("Update available"));
     const QString words = everyWordOf(box);
-    QVERIFY(words.contains(QStringLiteral("Chrono Viewer 99.0.0 is available. You have version %1.")
+    QVERIFY(words.contains(QStringLiteral("Version 99.0.0 is available. You have version %1.")
                                .arg(QStringLiteral(CHRONO_VIEWER_VERSION))));
-    QVERIFY(words.contains(QStringLiteral("What is new in Chrono Viewer 99.0.0 (on GitHub)")));
+    QVERIFY(words.contains(QStringLiteral("What is new in version 99.0.0 (on GitHub)")));
     QVERIFY(words.contains(QStringLiteral("https://github.com/rob-vandenberg/chrono-viewer/releases/tag/99.0.0")));
 
     QVERIFY(box.downloadButton()->isVisible());
     QVERIFY(box.downloadButton()->isDefault());
-    QCOMPARE(box.downloadButton()->text(), QStringLiteral("Download"));
+    QCOMPARE(box.downloadButton()->text(), QStringLiteral("Update"));
     QVERIFY(box.skipButton()->isVisible());
-    QCOMPARE(box.skipButton()->text(), QStringLiteral("Skip this update"));
+    QCOMPARE(box.skipButton()->text(), QStringLiteral("Skip This Update"));
+    // Alone at the left (11.8 mistake 9).
+    QVERIFY(box.skipButton()->geometry().right() < box.downloadButton()->mapTo(&box, QPoint(0, 0)).x());
     QVERIFY(box.closeButton()->isVisible());
-    QCOMPARE(box.closeButton()->text(), QStringLiteral("Cancel"));
+    QCOMPARE(box.closeButton()->text(), QStringLiteral("Close"));
     QVERIFY(!box.installButton()->isVisible());
     QVERIFY(!box.restartButton()->isVisible());
     QVERIFY(!box.stopButton()->isVisible());
@@ -201,23 +204,23 @@ void TestUpdateAvailableDialog::after_the_install_close_closes_the_box_and_resta
     UpdateAvailableDialog box(updater);
     updater.installAnsweredForTests(true, QString());
     QCOMPARE(updater.state(), Updater::State::Installed);
-    QCOMPARE(box.windowTitle(), QStringLiteral("Chrono Viewer was updated"));
+    QCOMPARE(box.windowTitle(), QStringLiteral("Update complete"));
+    QCOMPARE(box.closeButton()->text(), QStringLiteral("Later"));
     QVERIFY(!box.restartButton()->isHidden());
-    QSignalSpy quit(&updater, &Updater::quitRequested);
+    QSignalSpy restart(&updater, &Updater::restartRequested);
     box.show();
     QVERIFY(QTest::qWaitForWindowExposed(&box));
 
-    box.reject();
+    // Later closes only the box (11.4 step 4 item 4).
+    box.closeButton()->click();
     QVERIFY(!box.isVisible());
-    QCOMPARE(quit.count(), 0);
-    QVERIFY(!updater.restartArmedForTests());
+    QCOMPARE(restart.count(), 0);
     QCOMPARE(updater.state(), Updater::State::Installed);
 
     box.show();
     QVERIFY(QTest::qWaitForWindowExposed(&box));
     box.restartButton()->click();
-    QCOMPARE(quit.count(), 1);
-    QVERIFY(updater.restartArmedForTests());
+    QCOMPARE(restart.count(), 1);
     box.hide();
 }
 

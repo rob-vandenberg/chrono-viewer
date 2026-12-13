@@ -31,12 +31,15 @@
 #include <QSize>
 #include <QHash>
 #include <QString>
+#include <QVariant>
 #include <QVector>
 
 // --- Version ------------------------------------------------------------
-// settings_window.h 1.0.12
+// settings_window.h 2.0.74
 
 // --- Version history ----------------------------------------------------
+// v2.0.74: The window of application-requirements.md: General's five groups, the Pictures page, every page in
+//          framed groups, every change at once, OK, Apply, Cancel with its warning, Restore Defaults that asks
 // v1.0.12: Half a line of space around the UI scaling slider
 // v1.0.11: A change of UI scaling scales the window's own size; a new language keeps it and only widens
 // v1.0.10: Escape is fixed and backs out; Full screen toggle, Slideshow start/pause and Slideshow stop
@@ -51,23 +54,28 @@
 // v1.0.1: Less tall, remembered, the slider on release, the labels, and every player on the machine
 // v1.0.0: Initial release
 
+class QAbstractButton;
+class QCloseEvent;
 class QEvent;
 class QCheckBox;
 class QComboBox;
-class QHBoxLayout;
+class QKeyEvent;
 class QLabel;
 class QLineEdit;
 class QListWidget;
 class QPushButton;
 class QRadioButton;
+class QScrollArea;
 class QSlider;
 class QSpinBox;
 class QStackedWidget;
 class QVBoxLayout;
 class Settings;
+class SettingsPage;
 class ThumbnailCache;
 class ShortcutsPage;
 class SlideshowPage;
+class Updater;
 
 // **What this machine has to say about videos** (13.5.1): every player found
 // on it, and the program it opens a kind of video with. Finding it out reads
@@ -92,37 +100,51 @@ struct TheVideosHere
 // it is never called on the thread that draws (OR-5).
 TheVideosHere lookForThePlayers();
 
-// **The settings window** (13.1): a window of its own, the pages as a plain
-// list down the left, the settings of the chosen page filling the area on
-// the right, and OK, Cancel and Restore defaults at the bottom right.
+// **The Settings window** (application-requirements.md, sections 2 to 7): a
+// window of its own, the sections as a list on the left, the page of the
+// chosen one on the right, and Restore Defaults, OK, Apply and Cancel under
+// the page.
 //
-// Everything waits for OK, with three exceptions: the theme and the scale,
-// which change as they are chosen so that the person sees what they are
-// choosing and which Cancel puts back (13.7.2), and the buttons that act at
-// once (13.7.1).
+// **Every setting takes effect the moment it is changed** (5.2), and Cancel
+// puts back every setting as it was when the window opened or at the last
+// Apply. The buttons that act on something that is no setting — Clear list,
+// Empty the cache, Register — happen at once and are not undone.
 class SettingsWindow : public QDialog
 {
     Q_OBJECT
 
 public:
+    // The sections, in the order of the list down the left. File types is
+    // there on Windows alone (13.6).
+    enum Page
+    {
+        General,
+        Pictures,
+        Thumbnails,
+        Slideshow,
+        Videos,
+        KeyboardShortcuts,
+        FileTypes
+    };
+
     // `theWordsOfActions` is each action's own menu words, by the name a
-    // machine reads, for the Keyboard shortcuts page (13.5.5).
+    // machine reads, for the Keyboard shortcuts page (13.5.5). The updater
+    // answers Check Now; a test may give none.
     SettingsWindow(Settings &settings,
                    const QHash<QString, QString> &theWordsOfActions,
-                   QWidget *parent = nullptr);
+                   QWidget *parent = nullptr,
+                   Updater *updater = nullptr);
 
     // What was found about the videos on this machine, handed in when the
     // looking is done (13.5.1). Until it arrives the Videos page says it is
     // looking.
     void takeWhatWasFound(const TheVideosHere &found);
 
-    // Which page is being shown, which is the page Restore defaults works
-    // on (13.7).
-    int thePageShown() const;
-    void showThisPage(int which);
+    // **A section is known by its page, never by its words** (3.2 item 6).
+    Page thePageShown() const;
+    void showThisPage(Page which);
 
-    // For the tests and for the window: the pages, by the words in the
-    // list down the left.
+    // For the tests: the sections, by the words in the list down the left.
     QStringList thePages() const;
 
     // **The words of the actions in the language now in use**, given by the
@@ -135,148 +157,175 @@ public:
     // thread that draws (OR-5).
     void takeTheThumbnailCache(ThumbnailCache *cache);
 
+    // Whether something changed since the window opened or the last Apply.
+    bool hasUnsavedChanges() const;
+
     ~SettingsWindow() override;
 
 signals:
-    // OK was pressed and every page's changes are written: the window reads
-    // the settings again and applies them.
+    // A setting changed, was saved or was put back: what shows it puts the
+    // settings in use again.
     void theSettingsWereChanged();
 
-    // The list of recent pictures was emptied, which happens the moment the
-    // button is pressed and Cancel does not undo (13.7.1).
+    // **Clear list** was pressed, which acts at once (13.7.1).
     void theRecentWasEmptied();
+
+    // **Delete All Settings** was confirmed: every settings file goes and the
+    // program starts again (application-requirements.md 12).
+    void factoryResetRequested();
+
+public slots:
+    // OK: saves every change and closes.
+    void accept() override;
+    // Undoes every unsaved change and closes, without asking.
+    void reject() override;
+    // Cancel, Esc and the close button: asks first when something is not
+    // saved (5.3 rule 7), then discards or saves.
+    void cancel();
+    // What OK does, without closing.
+    void apply();
+    // Asks first, then puts the page shown back to its defaults (5.3).
+    void restoreTheDefaultsOfThePageShown();
 
 protected:
     void done(int result) override;
     void changeEvent(QEvent *event) override;
-    void resizeEvent(QResizeEvent *event) override;
-    bool event(QEvent *event) override;
-
-public slots:
-    void accept() override;
-    void reject() override;
-
-    // **Restore defaults puts every setting of the page being shown back,
-    // and says which page it did** (13.7). It takes effect only when OK is
-    // pressed, as every other change here does.
-    void restoreTheDefaultsOfThePageShown();
+    void closeEvent(QCloseEvent *event) override;
+    // Enter never presses OK; Esc is a click on Cancel (5.3 rule 5).
+    void keyPressEvent(QKeyEvent *event) override;
+    // A new layout of General measures the least height again.
+    bool eventFilter(QObject *watched, QEvent *event) override;
 
 private:
-    // **Room for the pages themselves, inside the monitor** (13.1.4),
-    // worked out again whenever the program's own size changes or a page
-    // grows.
-    // It only ever grows, and never touches a size the person left.
-    void makeItFit();
-    // The room the pages want at the scale in use, at least the first size;
-    // the list down the left is given its width on the way.
-    QSize theRoomItWants(bool withTheFirstSize = true);
-    QSize heldInsideTheMonitor(QSize wanted) const;
-    // A change of UI scaling: the window's own size times new over old.
-    void scaleWithTheProgram();
-    // The size the last change of scale asked for, until it is reached.
-    void giveItTheSizeAskedFor();
-    // A new language: the person's size kept, wider only where needed.
-    void fitTheNewWords();
-    void putItBackWhereItWas();
-    void widestPercentage();
-    void spaceAroundTheScale();
-    static void asWideAsItsWidestLine(QComboBox *box);
-    QString theStatusBarSaysItsKey() const;
-    QPixmap theMarkForAPlayerWeCannotDrive() const;
+    void addThePage(Page which, const char *words, QWidget *page);
+    void fitTheSidebar();
+    void fitTheUpdates();
+    void keepTheLeastHeight();
 
-    QWidget *theGeneralPage();
-    QWidget *theVideosPage();
-    QWidget *theFileTypesPage();
-    QWidget *theThumbnailsPage();
+    // A setting was changed on a page: it is written and put in use at once.
+    void somethingChanged();
+    // Every field of a page, so that a change of any of them is seen.
+    void watch(QWidget *page);
+    void writeEverything();
+    void showApply();
+    void putTheDefaultsBack(Page which);
+
+    // --- General ---
+    SettingsPage *theGeneralPage();
+    void showTheGeneralPage();
+    void writeTheGeneralPage();
+    void putTheGeneralPageBack();
+    void showTheLanguages();
+    void showTheScale();
+    void showTheUpdateAnswer();
+    void askForTheFactoryReset();
+
+    // --- Pictures ---
+    SettingsPage *thePicturesPage();
+    void showThePicturesPage();
+    void writeThePicturesPage();
+    void putThePicturesPageBack();
+    QString theStatusBarSaysItsKey() const;
+
+    // --- Thumbnails ---
+    SettingsPage *theThumbnailsPage();
     void showTheThumbnailsPage();
     void writeTheThumbnailsPage();
     void putTheThumbnailsPageBack();
     void measureTheCache();
     void emptyTheCache();
     void sayWhatTheCacheHolds(qint64 bytes, bool known);
-    void addThePage(const char *words, QWidget *page);
 
-    // Every word of this window said again in the language just chosen
-    // (13.3): the ones that stand still through `SaidAgain`, and the ones
-    // with something in them that varies, worked out again here.
-    void sayEverythingAgainInTheNewLanguage();
+    // --- Videos ---
+    SettingsPage *theVideosPage();
     QString theLineExplainedInWords() const;
-    void languageAsChosen();
-
-    void showTheGeneralPage();      // the settings as they stand now
-    void writeTheGeneralPage();
-    void putTheGeneralPageBack();   // what 13.3 says each one starts as
-
-    void showTheVideosPage();
     void writeTheVideosPage();
     void putTheVideosPageBack();
     void buildThePlayers();
     void showTheLineOfTheChosenPlayer();
-
-    // The field filled for one radio button (12.7.3.5): what this window
-    // already holds, then what the settings hold, then the line we know for
-    // the program behind it (12.7.3.3). One place, because every button is
-    // filled by the same rule.
+    // The field is given the line of one radio button: what was written in
+    // this window, else what the settings hold, else the line we know for
+    // that program (12.7.3.3, 12.7.3.7).
     void fillTheFieldFor(const QString &whichLine, const VideoPlayer &asWeDriveIt);
-
-    static QString theBrowseIsWanted();
+    VideoPlayer thePlayerOfThisProgram(const QString &program) const;
+    PlayerWanted theChosenPlayer() const;
     void keepTheLineOfTheChosenPlayer();
     void chooseCustom();
+    static QString theBrowseIsWanted();
+    QPixmap theMarkForAPlayerWeCannotDrive() const;
 
-    // Which player the radio buttons are standing at now.
-    PlayerWanted theChosenPlayer() const;
-
-    // What this page knows about the player of that whole path, out of what
-    // the looking brought back, so that nothing asks the disk again on the
-    // thread that draws (OR-5).
-    VideoPlayer thePlayerOfThisProgram(const QString &program) const;
-
-    void themeAsChosen();           // the theme, at once (6.7.5)
-    void scaleAsChosen();           // the scale, at once (6.9.4)
+    // --- File types ---
+    SettingsPage *theFileTypesPage();
 
     Settings &m_settings;
+    Updater *m_updater = nullptr;
 
     QListWidget *m_pages = nullptr;
     QStackedWidget *m_pageShown = nullptr;
-
-    // The pages themselves, not the things they scroll in: only they know
-    // how much room their settings want (13.1.4).
-    QVector<QWidget *> m_thePagesThemselves;
-    QVector<QLabel *> m_marksOnPlayers;
+    QVector<Page> m_pageOfRow;
     QPushButton *m_restoreDefaults = nullptr;
+    QPushButton *m_ok = nullptr;
+    QPushButton *m_apply = nullptr;
+    QPushButton *m_cancel = nullptr;
 
-    // What the window has just done, at the bottom left: which page
-    // Restore defaults put back (13.7), and what a button that acted at
-    // once did (13.7.1).
-    QLabel *m_says = nullptr;
+    // Every setting as it was saved last: what Cancel puts back (5.3).
+    QHash<QString, QVariant> m_saved;
+    chrono_viewer::Theme m_themeSaved = chrono_viewer::Theme::System;
+    int m_scaleSaved = 100;
+    QString m_languageSaved;
+    // While fields are filled by the window itself, nothing is written.
+    bool m_filling = false;
 
-    // --- The General page ---
+    // --- General ---
+    QComboBox *m_language = nullptr;
     QRadioButton *m_light = nullptr;
     QRadioButton *m_dark = nullptr;
     QRadioButton *m_followTheSystem = nullptr;
     QSlider *m_scale = nullptr;
     QLabel *m_scaleSays = nullptr;
-    // The row of the slider, for the half line of space around it (6.9.1).
-    QHBoxLayout *m_scaleRow = nullptr;
-    QComboBox *m_language = nullptr;
     QComboBox *m_howOften = nullptr;
+    QPushButton *m_checkNow = nullptr;
+    QLabel *m_updateAnswer = nullptr;
+    QPushButton *m_deleteAllSettings = nullptr;
+    SettingsPage *m_general = nullptr;
+
+    // --- Pictures ---
     QComboBox *m_picturesOpenAt = nullptr;
     QSpinBox *m_theirPercentage = nullptr;
     QCheckBox *m_stepByTheEdges = nullptr;
+    QCheckBox *m_loopImages = nullptr;
+    QCheckBox *m_theWheelZooms = nullptr;
     QCheckBox *m_rememberTheWindow = nullptr;
     QCheckBox *m_showTheStatusBar = nullptr;
+    QCheckBox *m_escapeExits = nullptr;
     QCheckBox *m_keepTheRecent = nullptr;
-    QLabel *m_recentSaysTheRest = nullptr;
+    QSpinBox *m_howManyRecent = nullptr;
     QPushButton *m_emptyTheRecent = nullptr;
-    QCheckBox *m_theWheelZooms = nullptr;
+    QLabel *m_recentSays = nullptr;
 
-    // --- The Videos page ---
+    // --- Thumbnails ---
+    QComboBox *m_folderShape = nullptr;
+    QCheckBox *m_showTheDimensions = nullptr;
+    QCheckBox *m_namesUnder = nullptr;
+    QSpinBox *m_cacheMegabytes = nullptr;
+    QPushButton *m_emptyTheCache = nullptr;
+    QLabel *m_cacheSays = nullptr;
+    ThumbnailCache *m_cache = nullptr;
+    QFuture<void> m_cacheWork;
+
+    // --- Slideshow and Keyboard shortcuts ---
+    SlideshowPage *m_slideshow = nullptr;
+    ShortcutsPage *m_shortcuts = nullptr;
+
+    // --- Videos ---
+    TheVideosHere m_found;
     QVBoxLayout *m_playersStandHere = nullptr;
     // The command line and everything that belongs to it, as one block, so
     // that it can be put back at the end of the players once they are here.
     QWidget *m_theLineBlock = nullptr;
     QLabel *m_lookingForPlayers = nullptr;
     QVector<QRadioButton *> m_players;
+    QVector<QLabel *> m_marksOnPlayers;
     QRadioButton *m_theAssociatedOne = nullptr;
     QRadioButton *m_custom = nullptr;
     QPushButton *m_browse = nullptr;
@@ -284,10 +333,11 @@ private:
     QLineEdit *m_line = nullptr;
     QLabel *m_lineExplained = nullptr;
     QPushButton *m_resetTheLine = nullptr;
+    QLabel *m_videosSay = nullptr;
 
     // What the person has written for each radio button while this window
     // stands open, under the name `whichLineBelongsTo` gives that button
-    // (12.7.3.5). Nothing of it is written until OK.
+    // (12.7.3.5).
     QHash<QString, QString> m_linesWritten;
 
     // The button the radio buttons were standing at, so that the line can
@@ -295,60 +345,15 @@ private:
     QString m_lineBelongsTo;
     QString m_customProgram;
 
-    // Restore defaults was pressed on the Videos page, so every line the
-    // person ever wrote goes back to what we know when OK is pressed
-    // (13.7).
+    // Restore Defaults was pressed on the Videos page, so every line the
+    // person ever wrote goes back to what we know (13.7).
     bool m_everyLineBack = false;
-
-    // Restore defaults was pressed on the Videos page, so the associated
-    // player is what this page says — even where the looking for players
-    // had not come back yet and there were no buttons to tick (13.7).
+    // Restore Defaults was pressed while the looking was still out: the
+    // associated player is what the page says, whatever comes back.
     bool m_theDefaultsWereAskedFor = false;
 
-    // Whether the room has been worked out once already, after which the
-    // window is only ever given more of it and never less (13.1.4, G-2).
-    bool m_itHasBeenFittedOnce = false;
-    bool m_itWasPutBack = false;
-    QCheckBox *m_loopImages = nullptr;
-    QCheckBox *m_escapeExits = nullptr;
-    QSpinBox *m_howManyRecent = nullptr;
-
-    TheVideosHere m_found;
-
-    // --- The Thumbnails page (13.4) ---
-    QComboBox *m_folderShape = nullptr;
-    QCheckBox *m_showTheDimensions = nullptr;
-    QCheckBox *m_namesUnder = nullptr;
-    QSpinBox *m_cacheMegabytes = nullptr;
-    QPushButton *m_emptyTheCache = nullptr;
-    ThumbnailCache *m_cache = nullptr;
-    QFuture<void> m_cacheWork;
-
-    // --- The Keyboard shortcuts page ---
-    ShortcutsPage *m_shortcuts = nullptr;
-    SlideshowPage *m_slideshow = nullptr;
-
-    // --- The File types page ---
+    // --- File types ---
     QVector<QCheckBox *> m_fileTypes;
     QPushButton *m_register = nullptr;
     QLabel *m_registerSays = nullptr;
-
-    // **What the theme and the scale were when this window opened**, so
-    // that Cancel puts them back (13.7.2).
-    Theme m_themeWhenOpened = Theme::FollowTheSystem;
-    int m_scaleWhenOpened = 100;
-    // **The scale the window's present size was drawn at**, so that a
-    // change of scale multiplies that size by new over old (13.1.4).
-    int m_scaleDrawnAt = 100;
-    // **The person's own size, as it would be at 100%**, which every change
-    // of scale is worked out from; and whether the window is giving itself
-    // a size this moment, which is therefore not theirs.
-    QSizeF m_theirSizeAtAHundred;
-    bool m_itIsSizingItself = false;
-    QSize m_sizeAskedFor;
-    // **A size the person gave the window at the scale it is drawn at**,
-    // not yet taken into their size; never one the window gave itself, nor
-    // one Qt gave it between two scales.
-    QSize m_sizeAtTheScaleDrawn;
-    QString m_languageWhenOpened;
 };
