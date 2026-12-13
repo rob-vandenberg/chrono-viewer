@@ -31,9 +31,10 @@
 #include <QVBoxLayout>
 
 // --- Version ------------------------------------------------------------
-// shortcuts_page.cpp 2.0.74
+// shortcuts_page.cpp 2.0.76
 
 // --- Version history ----------------------------------------------------
+// v2.0.76: 12 pixels inside the frame it now scrolls in by itself
 // v2.0.74: changed(), CMessageBox, a fixed-size key catcher, names that wrap, 24 pixels between the columns
 // v1.0.8: Escape on the first line, greyed, in the owner's words
 // v1.0.7: Escape is fixed and backs out; Full screen toggle, Slideshow start/pause and Slideshow stop
@@ -150,6 +151,8 @@ ShortcutsPage::ShortcutsPage(const QHash<QString, QString> &theWordsOfActions,
     setObjectName(QStringLiteral("the_keyboard_shortcuts_page"));
     m_rows = new QGridLayout(this);
     m_rows->setColumnStretch(0, 1);
+    // 12 pixels inside the frame the list scrolls in (application-requirements.md, section 4 item 3).
+    chrono_viewer::setScaledMargins(m_rows, QMargins(12, 12, 12, 12));
     buildTheRows();
 }
 

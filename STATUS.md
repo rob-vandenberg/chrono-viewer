@@ -2,6 +2,11 @@
 
 ## Now
 
+**Version 2.0.76**: Settings > Keyboard shortcuts is one list that scrolls inside a frame of its own, whole on all
+four sides, with the scroll bar inside it, as the example of the application requirements shows; before, the whole
+page scrolled and cut its frame off at the bottom. The answer beside Check Now belongs to one opening of Settings: a
+new window starts without it, as in Chrono IP Scanner. `REQUIREMENTS.md` 13.3 and 13.5.5.
+
 **Version 2.0.75**: in Settings, the **Unsaved changes** question has Discard alone on the left and Save and Cancel
 on the right, as the application requirements say. **Apply lights only when a setting really differs** from what was
 saved: a click that changes nothing, such as one on the slider's handle that does not move it, leaves it greyed, and

@@ -68,9 +68,10 @@
 #include <QtConcurrent>
 
 // --- Version ------------------------------------------------------------
-// settings_window.cpp 2.0.75
+// settings_window.cpp 2.0.76
 
 // --- Version history ----------------------------------------------------
+// v2.0.76: Keyboard shortcuts scroll inside one whole frame; the Check Now answer belongs to one opening
 // v2.0.75: Discard alone on the left of Unsaved changes; Apply lights only when a setting differs from what was saved
 // v2.0.74: The window of application-requirements.md, after Chrono IP Scanner 1.5.152's: General's five groups,
 //          the Pictures page, every page in framed groups, every change at once, OK, Apply, Cancel with its
@@ -219,13 +220,17 @@ SettingsWindow::SettingsWindow(Settings &settings,
     addThePage(Slideshow, QT_TR_NOOP("Slideshow"), m_slideshow);
     addThePage(Videos, QT_TR_NOOP("Videos"), theVideosPage());
 
-    // One list that scrolls (19.2), in a group of its own like every page.
-    auto *keys = new SettingsPage;
-    keys->setObjectName(QStringLiteral("the_keys_page"));
-    keys->addHeading(QT_TRANSLATE_NOOP("SettingsWindow", "Keyboard shortcuts"));
+    // **One list that scrolls inside one frame** (19.2 and its example): the
+    // frame stands whole on all four sides with the scroll bar inside it, at
+    // its right. The page itself never scrolls, so no frame is cut off.
     m_shortcuts = new ShortcutsPage(theWordsOfActions, m_settings.theKeysTheyHaveSet());
-    keys->rows()->addWidget(m_shortcuts);
-    addThePage(KeyboardShortcuts, QT_TR_NOOP("Keyboard shortcuts"), keys);
+    auto *keys = new QScrollArea;
+    keys->setObjectName(QStringLiteral("the_keys_page"));
+    keys->setWidgetResizable(true);
+    keys->setFrameShape(QFrame::StyledPanel);
+    keys->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    keys->setWidget(m_shortcuts);
+    addThePage(KeyboardShortcuts, QT_TR_NOOP("Keyboard shortcuts"), keys, ItScrollsItself);
 
     // On Linux the File types page is not there at all: the desktop settles
     // that itself (13.6).
@@ -339,7 +344,7 @@ SettingsWindow::~SettingsWindow()
     m_cacheWork.waitForFinished();
 }
 
-void SettingsWindow::addThePage(Page which, const char *words, QWidget *page)
+void SettingsWindow::addThePage(Page which, const char *words, QWidget *page, Scrolling scrolling)
 {
     m_pages->addItem(QString());
     const int row = m_pages->count() - 1;
@@ -348,7 +353,7 @@ void SettingsWindow::addThePage(Page which, const char *words, QWidget *page)
             item->setText(inTheLanguageInUse(words));
     });
     m_pageOfRow.append(which);
-    m_pageShown->addWidget(inSomethingThatScrolls(page));
+    m_pageShown->addWidget(scrolling == ItScrollsItself ? page : inSomethingThatScrolls(page));
 }
 
 void SettingsWindow::fitTheSidebar()
@@ -779,8 +784,15 @@ SettingsPage *SettingsWindow::theGeneralPage()
     if (m_updater != nullptr) {
         connect(m_checkNow, &QPushButton::clicked, m_updater, &Updater::checkNow);
         connect(m_updater, &Updater::stateChanged, this, &SettingsWindow::showTheUpdateAnswer);
+        // **The answer belongs to one opening of the window**: a new window
+        // starts without the answer an earlier one showed, as in Chrono IP
+        // Scanner. Only a copy that cannot update itself says so at once,
+        // which is a fact and no answer.
+        if (!m_updater->canUpdateItself())
+            showTheUpdateAnswer();
+        else
+            m_checkNow->setEnabled(m_updater->state() != Updater::State::Checking);
     }
-    showTheUpdateAnswer();
 
     // 5. Factory reset (12.1), always the last group of General.
     page->addHeading(QT_TRANSLATE_NOOP("SettingsWindow", "Factory reset"));

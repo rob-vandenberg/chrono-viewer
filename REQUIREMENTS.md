@@ -1936,7 +1936,7 @@ environment the program is started in. Nothing else uses it, and a person never 
 | **Language** | Every language built into the program, each by its own name; the one in use when Settings opens at the top, the others in the order of their names; at most 20 rows shown. **A choice takes effect at once**, in every open window | The computer's language when the program has it, US English otherwise |
 | **Theme** | Light, Dark, or Follow the system (6.7) | Follow the system |
 | **UI scaling** | A slider from 50% to 200% (6.9), applied when it is let go; the arrow keys apply each step at once | 100% |
-| **Check for updates** | Daily, Weekly, Monthly, Quarterly or Never, 30% wider than its longest choice, with **Check Now** to its right and its answer beside it (16.8) | Daily |
+| **Check for updates** | Daily, Weekly, Monthly, Quarterly or Never, 30% wider than its longest choice, with **Check Now** to its right and its answer beside it (16.8); the answer belongs to one opening of the window, and a new window starts without it, except the note of a copy that cannot update itself | Daily |
 | **Factory reset** | The application requirements' own words, and **Delete All Settings**, which asks first, with **Reset** in its question, and then deletes the settings file and the thumbnail cache and starts the program again, as the application requirements say (12.2) | — |
 
 13.3.1 **Page: Pictures**, the program's own settings that stood on General before 2.0.74, under their old keys:
@@ -2039,7 +2039,9 @@ remembered for that player, and **Reset to what we know** beside the field puts 
 13.5.3.4 the field may be left empty: the player is then started with the video alone (12.7.3.3).
 
 13.5.5 **Page: Keyboard shortcuts.** Every action of chapter 11 on its own row, with the keys it answers to and the
-words it is known by — the same words as its menu entry, so the two can never drift apart.
+words it is known by — the same words as its menu entry, so the two can never drift apart. **The list scrolls
+inside one frame of its own**, whole on all four sides, with its scroll bar inside that frame at the right, as the
+example of the application requirements (19.2) shows; the page itself never scrolls and has no heading.
 
 13.5.5.1 A key is changed by pressing the new one, not by typing its name. A **[ + ]** at the end of a row adds
 another key to that action, and each key has a way to take it off again. **An action with several keys has them one

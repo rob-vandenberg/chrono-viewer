@@ -35,9 +35,10 @@
 #include <QVector>
 
 // --- Version ------------------------------------------------------------
-// settings_window.h 2.0.75
+// settings_window.h 2.0.76
 
 // --- Version history ----------------------------------------------------
+// v2.0.76: addThePage takes a page that scrolls itself; the Check Now answer belongs to one opening
 // v2.0.75: Apply lights only when a setting differs from what was saved; m_whatTheUnchangedPagesWrite
 // v2.0.74: The window of application-requirements.md: General's five groups, the Pictures page, every page in
 //          framed groups, every change at once, OK, Apply, Cancel with its warning, Restore Defaults that asks
@@ -198,7 +199,10 @@ protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
 
 private:
-    void addThePage(Page which, const char *words, QWidget *page);
+    // A page scrolls as a whole, unless it holds a list that scrolls itself
+    // inside its own frame (the Keyboard shortcuts, 19.2).
+    enum Scrolling { ThePageScrolls, ItScrollsItself };
+    void addThePage(Page which, const char *words, QWidget *page, Scrolling scrolling = ThePageScrolls);
     void fitTheSidebar();
     void fitTheUpdates();
     void keepTheLeastHeight();

@@ -19,6 +19,7 @@
 #include "settings_window.h"
 #include "slideshow_page.h"
 #include "thumbnail_cache.h"
+#include "updater.h"
 
 #include "file_types.h"
 #include "appearance.h"
@@ -59,9 +60,10 @@
 #include <QScrollBar>
 
 // --- Version ------------------------------------------------------------
-// test_settings_window.cpp 2.0.75
+// test_settings_window.cpp 2.0.76
 
 // --- Version history ----------------------------------------------------
+// v2.0.76: The keys scroll inside one whole frame; a new window shows no earlier Check Now answer
 // v2.0.75: Discard alone on the left; a click that changes nothing, and a change set back, leave Apply greyed
 // v2.0.74: Every change at once, Apply, Unsaved changes, Enter, Pictures, 760 wide, all 31 scales
 // v1.0.20: Escape is fixed and backs out; Full screen toggle, Slideshow start/pause and Slideshow stop
@@ -385,6 +387,61 @@ private slots:
         loop->setChecked(!loop->isChecked());
         QVERIFY(!apply->isEnabled());
         window.reject();
+    }
+
+    void the_keys_scroll_inside_one_whole_frame()
+    {
+        // 19.2 and its example: the list scrolls inside one frame, whole on
+        // all four sides, with the scroll bar inside it; the page itself
+        // never scrolls, so no frame is cut off.
+        Settings settings;
+        SettingsWindow window(settings, someWords());
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        window.showThisPage(SettingsWindow::KeyboardShortcuts);
+        QCoreApplication::processEvents();
+
+        auto *list = theOne<QScrollArea>(&window, "the_keys_page");
+        QVERIFY(list != nullptr);
+        QVERIFY(list->isVisible());
+        QVERIFY(list->frameWidth() > 0);
+        QVERIFY(list->verticalScrollBar()->isVisible());
+        // The frame stands whole inside the window, its bottom line above the
+        // buttons.
+        const QRect frame(list->mapTo(&window, QPoint(0, 0)), list->size());
+        QVERIFY(window.rect().contains(frame));
+        auto *buttons = theOne<QDialogButtonBox>(&window, "the_buttons");
+        QVERIFY(frame.bottom() < buttons->mapTo(&window, QPoint(0, 0)).y());
+        // The scroll bar stands inside the frame.
+        QScrollBar *bar = list->verticalScrollBar();
+        const QRect barThere(bar->mapTo(list, QPoint(0, 0)), bar->size());
+        QVERIFY(list->rect().adjusted(list->frameWidth(), list->frameWidth(), -list->frameWidth(), -list->frameWidth())
+                    .contains(barThere));
+        // No scroll area around the page scrolls it.
+        for (QWidget *above = list->parentWidget(); above != nullptr && above != &window; above = above->parentWidget()) {
+            auto *around = qobject_cast<QScrollArea *>(above);
+            QVERIFY(around == nullptr);
+        }
+        window.reject();
+    }
+
+    void a_new_window_shows_no_earlier_answer_of_check_now()
+    {
+        // The answer of Check Now belongs to one opening of the window.
+        Settings settings;
+        Updater updater(settings);
+        updater.setInstallKindForTests(InstallKind::Deb);
+        updater.answerForTests("[]", true);
+        QCOMPARE(updater.state(), Updater::State::Current);
+        {
+            SettingsWindow first(settings, someWords(), nullptr, &updater);
+            QVERIFY(theOne<QLabel>(&first, "what_check_now_said")->text().isEmpty());
+            // An answer that comes while the window is open is shown.
+            updater.answerForTests("[]", true);
+            QVERIFY(!theOne<QLabel>(&first, "what_check_now_said")->text().isEmpty());
+        }
+        SettingsWindow again(settings, someWords(), nullptr, &updater);
+        QVERIFY(theOne<QLabel>(&again, "what_check_now_said")->text().isEmpty());
     }
 
     void enter_never_presses_ok()
