@@ -2,6 +2,9 @@
 
 ## Now
 
+**Version 2.0.79**: the answer beside Check Now asks for the height it needs at the width it really has, so an answer
+no longer makes Settings taller or brings up a scroll bar on General. `REQUIREMENTS.md` 13.1.4.
+
 **Version 2.0.78**: a check for updates never counts as a pending change in Settings: an answered Check Now no longer
 makes Cancel ask Unsaved changes, and Discard no longer puts the time of the last check back. **Page Up and Page
 Down** open the previous and the next page of Settings, wherever the focus is, except in a number box or a dropdown.

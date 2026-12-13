@@ -60,9 +60,10 @@
 #include <QScrollBar>
 
 // --- Version ------------------------------------------------------------
-// test_settings_window.cpp 2.0.78
+// test_settings_window.cpp 2.0.79
 
 // --- Version history ----------------------------------------------------
+// v2.0.79: The Check Now answer leaves the window's height and General's scroll bar alone
 // v2.0.78: A check for updates is no pending change; Page Up and Page Down go between the pages
 // v2.0.76: The keys scroll inside one whole frame; a new window shows no earlier Check Now answer
 // v2.0.75: Discard alone on the left; a click that changes nothing, and a change set back, leave Apply greyed
@@ -471,6 +472,32 @@ private slots:
         QVERIFY(!asked);
         QVERIFY(!window.isVisible());
         QVERIFY(settings.whenTheLastCheckWasAnswered().isValid());
+    }
+
+    void the_answer_of_check_now_does_not_make_the_window_taller()
+    {
+        // 2.2 item 3: as high as General needs, with no scroll bar; a
+        // one-line answer asks for no more height.
+        Settings settings;
+        Updater updater(settings);
+        updater.setInstallKindForTests(InstallKind::Deb);
+        SettingsWindow window(settings, someWords(), nullptr, &updater);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        QCoreApplication::processEvents();
+        const int before = window.height();
+        auto *general = theOne<QWidget>(&window, "the_general_page");
+        auto *area = qobject_cast<QScrollArea *>(general->parentWidget()->parentWidget());
+        QVERIFY(area != nullptr);
+        QVERIFY(!area->verticalScrollBar()->isVisible());
+
+        updater.answerForTests("[]", true);
+        QVERIFY(!theOne<QLabel>(&window, "what_check_now_said")->text().isEmpty());
+        for (int turn = 0; turn < 3; ++turn)
+            QCoreApplication::processEvents();
+        QCOMPARE(window.height(), before);
+        QVERIFY(!area->verticalScrollBar()->isVisible());
+        window.reject();
     }
 
     void page_up_and_page_down_go_to_the_previous_and_the_next_page()

@@ -48,6 +48,7 @@
 #include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QResizeEvent>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QLocale>
@@ -68,9 +69,10 @@
 #include <QtConcurrent>
 
 // --- Version ------------------------------------------------------------
-// settings_window.cpp 2.0.78
+// settings_window.cpp 2.0.79
 
 // --- Version history ----------------------------------------------------
+// v2.0.79: The Check Now answer asks for its height at the width it really has
 // v2.0.78: Page Up and Page Down open the previous and the next page
 // v2.0.76: Keyboard shortcuts scroll inside one whole frame; the Check Now answer belongs to one opening
 // v2.0.75: Discard alone on the left of Unsaved changes; Apply lights only when a setting differs from what was saved
@@ -143,6 +145,34 @@ QHBoxLayout *sideBySide(std::initializer_list<QWidget *> widgets)
 }
 
 // A message a button of a group gives, inside that group.
+// **The answer of Check Now asks for the height it needs at the width it
+// really has.** Qt measures a wrapping text at a guessed, narrower width, and
+// its smallest height at its narrowest, one word to a line: General asked for
+// more height than it shows, and the window grew at the answer.
+class AnswerAtItsWidth : public QLabel
+{
+public:
+    bool hasHeightForWidth() const override { return false; }
+    QSize sizeHint() const override { return atItsWidth(QLabel::sizeHint()); }
+    QSize minimumSizeHint() const override { return atItsWidth(QLabel::minimumSizeHint()); }
+
+protected:
+    void resizeEvent(QResizeEvent *event) override
+    {
+        QLabel::resizeEvent(event);
+        if (event->size().width() != event->oldSize().width())
+            updateGeometry();
+    }
+
+private:
+    QSize atItsWidth(QSize size) const
+    {
+        if (!text().isEmpty())
+            size.setHeight(QLabel::heightForWidth(width()));
+        return size;
+    }
+};
+
 QLabel *aMessage(const QString &name)
 {
     auto *says = new QLabel;
@@ -797,7 +827,10 @@ SettingsPage *SettingsWindow::theGeneralPage()
     m_checkNow = new QPushButton;
     m_checkNow->setObjectName(QStringLiteral("check_now"));
     said(m_checkNow, QT_TR_NOOP("Check Now"));
-    m_updateAnswer = aMessage(QStringLiteral("what_check_now_said"));
+    m_updateAnswer = new AnswerAtItsWidth;
+    m_updateAnswer->setObjectName(QStringLiteral("what_check_now_said"));
+    m_updateAnswer->setTextFormat(Qt::PlainText);
+    m_updateAnswer->setWordWrap(true);
     auto *updatesRow = new QHBoxLayout;
     updatesRow->setContentsMargins(0, 0, 0, 0);
     setScaledSpacing(updatesRow, settings_spacing::kBetweenControls);

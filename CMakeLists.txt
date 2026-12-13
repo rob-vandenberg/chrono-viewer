@@ -17,12 +17,13 @@
 
 cmake_minimum_required(VERSION 3.21)
 
-project(chrono-viewer VERSION 2.0.78 LANGUAGES CXX)
+project(chrono-viewer VERSION 2.0.79 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 2.0.78
+# CMakeLists.txt 2.0.79
 
 # --- Version history ----------------------------------------------------
+# v2.0.79: Version 2.0.79: the Check Now answer measured at its real width
 # v2.0.78: Version 2.0.78: a check for updates is no pending change; Page Up and Page Down in Settings
 # v2.0.77: Version 2.0.77: qt_arguments.cpp, -nograb for Qt
 # v2.0.76: Version 2.0.76: the Keyboard shortcuts list in one whole frame, the Check Now answer per opening
