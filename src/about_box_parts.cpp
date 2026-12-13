@@ -35,9 +35,10 @@
 #include <algorithm>
 
 // --- Version ------------------------------------------------------------
-// about_box_parts.cpp 2.0.74
+// about_box_parts.cpp 2.0.80
 
 // --- Version history ----------------------------------------------------
+// v2.0.80: The scroll bar without a border, its handle 2 pixels from its sides and none from its ends
 // v2.0.74: The colours of the theme's named table, the scroll bar's groove its own colour
 // v1.2.70: Initial release: the colours, buttons, scroll bar and licence field of the About box
 
@@ -48,7 +49,7 @@ constexpr int kButtonCorner = 3;
 constexpr int kHandleCorner = 2;
 
 // The handle stands this far inside the scroll bar's sides, at 100%.
-constexpr int kHandleInset = 4;
+constexpr int kHandleInset = 2;
 
 } // namespace
 
@@ -136,9 +137,8 @@ void AboutScrollBar::paintEvent(QPaintEvent *)
     const QRect handle = style()->subControlRect(QStyle::CC_ScrollBar, &option, QStyle::SC_ScrollBarSlider, this);
 
     QPainter painter(this);
+    // No border: scroll bars have none (application-requirements.md 2.6).
     painter.fillRect(rect(), m_colours.groove);
-    painter.setPen(m_colours.border);
-    painter.drawRect(rect().adjusted(0, 0, -1, -1));
 
     painter.setRenderHint(QPainter::Antialiasing);
     painter.setPen(Qt::NoPen);
@@ -166,7 +166,8 @@ void AboutScrollBar::paintEvent(QPaintEvent *)
     // The handle, only when there is something to scroll.
     if (maximum() > minimum() && handle.isValid()) {
         const int inset = chrono_viewer::scaledSize(kHandleInset);
-        const QRectF shown = QRectF(handle).adjusted(inset, 1, -inset, -1);
+        // 2 pixels of margin on the sides, none at the ends (2.6).
+        const QRectF shown = QRectF(handle).adjusted(inset, 0, -inset, 0);
         const qreal corner = chrono_viewer::scaledSize(kHandleCorner);
         painter.drawRoundedRect(shown, corner, corner);
     }

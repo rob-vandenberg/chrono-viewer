@@ -31,9 +31,10 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// theme_painter.cpp 2.0.74
+// theme_painter.cpp 2.0.80
 
 // --- Version history ----------------------------------------------------
+// v2.0.80: The scroll bar's handle has 2 pixels of margin on its sides and none at its ends
 // v2.0.74: Copied whole from Chrono IP Scanner 1.5.152 (application-requirements.md 9.3, 10.3)
 // v1.5.151: The slider as in Chrono Thumbnails: groove, tick marks and handle (changelist DI)
 // v1.5.134: Tick marks with flat ends (changelist CR)
@@ -248,7 +249,10 @@ void paintScrollBar(const QStyle& style, const QStyleOptionSlider& bar, QPainter
         const RealPixels real(painter, handle);
         const bool active = (bar.activeSubControls & QStyle::SC_ScrollBarSlider) != 0
                             && (bar.state & (QStyle::State_MouseOver | QStyle::State_Sunken)) != 0;
-        const QRectF shown = QRectF(real.rect()).adjusted(scaledSize(2), scaledSize(2), -scaledSize(2), -scaledSize(2));
+        // 2 pixels of margin on the sides, none at the ends (application-requirements.md 2.6).
+        const qreal side = scaledSize(2);
+        const QRectF shown = horizontal ? QRectF(real.rect()).adjusted(0, side, 0, -side)
+                                        : QRectF(real.rect()).adjusted(side, 0, -side, 0);
         painter.setPen(Qt::NoPen);
         painter.setBrush(active ? colour(ThemeColour::ScrollbarHandleHover) : colour(ThemeColour::ScrollbarHandle));
         const qreal rounding = qMin(shown.width(), shown.height()) / 2;
