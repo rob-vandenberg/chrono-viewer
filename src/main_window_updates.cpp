@@ -17,7 +17,7 @@
 
 #include "main_window.h"
 
-#include "about_box.h"
+#include "c_about_box.h"
 #include "update_available_dialog.h"
 #include "program_restart.h"
 #include "updater.h"
@@ -26,9 +26,10 @@
 #include <QTimer>
 
 // --- Version ------------------------------------------------------------
-// main_window_updates.cpp 2.0.74
+// main_window_updates.cpp 2.0.81
 
 // --- Version history ----------------------------------------------------
+// v2.0.81: The About window is the shared CAboutBox
 // v2.0.74: Restart through the one restart; a by-hand offer opens the window modal
 // v1.2.68: Initial release: the update of the owner's Chrono IP Scanner in the main window (16.8)
 

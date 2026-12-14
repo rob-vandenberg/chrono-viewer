@@ -2,6 +2,24 @@
 <!DOCTYPE TS>
 <TS version="2.1">
 <context>
+    <name>CAboutBox</name>
+    <message>
+        <location filename="../src/c_about_box.cpp" line="+347"/>
+        <source>About %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Check for Update</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Close</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>CatchAKey</name>
     <message>
         <location filename="../src/shortcuts_page.cpp" line="+67"/>
@@ -216,17 +234,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-1064"/>
-        <source>Check for update</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>Close</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+27"/>
+        <location line="-1032"/>
         <source>Release page</source>
         <translation type="unfinished"></translation>
     </message>

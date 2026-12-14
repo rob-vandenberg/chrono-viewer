@@ -34,9 +34,10 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// scaled_style.cpp 2.0.74
+// scaled_style.cpp 2.0.81
 
 // --- Version history ----------------------------------------------------
+// v2.0.81: A scroll bar has no arrows: its parts share its whole length (application-requirements.md 2.6)
 // v2.0.74: Copied whole from Chrono IP Scanner 1.5.152; icons on the buttons on Linux alone (5.1 item 3)
 // v1.5.151: A horizontal slider 19 pixels high, its handle 13 at the bottom (changelist DI)
 // v1.5.134: A slider as tall as its handle reaches, so its last row is never cut off (changelist CR)
@@ -510,6 +511,13 @@ QSize ScaledStyle::scaledSizeFromContents(ContentsType type, const QStyleOption*
 QRect ScaledStyle::subControlRect(ComplexControl control, const QStyleOptionComplex* option, SubControl part,
                                   const QWidget* widget) const
 {
+    // A scroll bar has no arrows: the groove is the whole bar, the handle and the two pages share its whole length
+    // (application-requirements.md 2.6).
+    if (control == CC_ScrollBar) {
+        if (const auto* bar = qstyleoption_cast<const QStyleOptionSlider*>(option)) {
+            return scrollBarPart(*bar, part, widget);
+        }
+    }
     const QRect place = styledPart(control, option, part, widget);
     // The handle of a horizontal slider at the slider's bottom, the tick marks above it (as in Chrono Thumbnails,
     // changelist DI).
@@ -519,6 +527,40 @@ QRect ScaledStyle::subControlRect(ComplexControl control, const QStyleOptionComp
         return {place.left(), bottom - scaledSize(sliderHandleHeight), place.width(), scaledSize(sliderHandleHeight)};
     }
     return place;
+}
+
+QRect ScaledStyle::scrollBarPart(const QStyleOptionSlider& bar, SubControl part, const QWidget* widget) const
+{
+    const QRect all = bar.rect;
+    const bool vertical = bar.orientation == Qt::Vertical;
+    const int length = vertical ? all.height() : all.width();
+    const int range = bar.maximum - bar.minimum;
+    int handle = length;
+    if (range > 0) {
+        handle = static_cast<int>(static_cast<qint64>(bar.pageStep) * length / (static_cast<qint64>(range) + bar.pageStep));
+        handle = qBound(qMin(pixelMetric(PM_ScrollBarSliderMin, &bar, widget), length), handle, length);
+    }
+    const int start = sliderPositionFromValue(bar.minimum, bar.maximum, bar.sliderPosition, length - handle,
+                                              bar.upsideDown);
+    const auto along = [&](int from, int size) {
+        return vertical ? QRect(all.x(), all.y() + from, all.width(), size)
+                        : QRect(all.x() + from, all.y(), size, all.height());
+    };
+    switch (part) {
+    case SC_ScrollBarSubLine:
+    case SC_ScrollBarAddLine:
+        return {};
+    case SC_ScrollBarSubPage:
+        return along(0, start);
+    case SC_ScrollBarAddPage:
+        return along(start + handle, length - start - handle);
+    case SC_ScrollBarSlider:
+        return along(start, handle);
+    case SC_ScrollBarGroove:
+        return all;
+    default:
+        return QProxyStyle::subControlRect(CC_ScrollBar, &bar, part, widget);
+    }
 }
 
 QRect ScaledStyle::styledPart(ComplexControl control, const QStyleOptionComplex* option, SubControl part,
@@ -556,6 +598,17 @@ QRect ScaledStyle::subElementRect(SubElement element, const QStyleOption* option
 QStyle::SubControl ScaledStyle::hitTestComplexControl(ComplexControl control, const QStyleOptionComplex* option,
                                                       const QPoint& position, const QWidget* widget) const
 {
+    // The parts of a scroll bar where scrollBarPart puts them, so a click lands on the part it shows.
+    if (control == CC_ScrollBar) {
+        if (const auto* bar = qstyleoption_cast<const QStyleOptionSlider*>(option)) {
+            for (const SubControl part : {SC_ScrollBarSlider, SC_ScrollBarSubPage, SC_ScrollBarAddPage}) {
+                if (scrollBarPart(*bar, part, widget).contains(position)) {
+                    return part;
+                }
+            }
+            return SC_None;
+        }
+    }
     const double factor = scaleFactor();
     if (factor == 1.0 || measuringAtFullSize) {
         return QProxyStyle::hitTestComplexControl(control, option, position, widget);

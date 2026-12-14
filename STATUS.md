@@ -2,6 +2,15 @@
 
 ## Now
 
+**Version 2.0.81**: the About window is **CAboutBox, the one every Chrono program shares**, copied unchanged; the
+program's own About window and its tests are gone. F1 and Help > About Chrono Viewer open it, with the license read
+from the file `LICENSE` of the installation (beside the program on Windows, in the package's documentation folder on
+Linux). Check for Update answers beside its button, a copy not installed from a package included. Every scroll bar
+has no arrows and rounded ends, as the application requirements say. `REQUIREMENTS.md` 16.5 and 16.8.9.
+
+**Version 2.0.80**: scroll bars as the application requirements style them: no border, the handle 2 pixels from the
+sides and none from the ends, and the groove's own colour in both themes.
+
 **Version 2.0.79**: the answer beside Check Now asks for the height it needs at the width it really has, so an answer
 no longer makes Settings taller or brings up a scroll bar on General. `REQUIREMENTS.md` 13.1.4.
 

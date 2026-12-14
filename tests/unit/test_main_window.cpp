@@ -15,8 +15,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
-#include "about_box.h"
-#include "about_box_parts.h"
+#include "c_about_box.h"
 #include "image_view.h"
 #include "message_line.h"
 #include "update_available_dialog.h"
@@ -81,6 +80,7 @@
 #include <QListView>
 #include <QSplitter>
 #include <QTreeView>
+#include <QPlainTextEdit>
 #include <QPushButton>
 #include <QTextBlock>
 #include <QScrollBar>
@@ -91,9 +91,10 @@
 #include <functional>
 
 // --- Version ------------------------------------------------------------
-// test_main_window.cpp 2.0.74
+// test_main_window.cpp 2.0.81
 
 // --- Version history ----------------------------------------------------
+// v2.0.81: The About window is the shared CAboutBox; the tests of the own About box are gone
 // v2.0.74: CMessageBox, sizes in KB, the About box of 640 by 480 with its minimize button, the shared theme and language
 // v1.2.71: A copy not installed from a package has no Check for update, its warning where the button was
 // v1.2.70: The About box of the application requirements 6: every size, the scroll bar and the keys, 11 points
@@ -306,16 +307,10 @@ private slots:
     void a_folder_with_nothing_in_it_says_so_rather_than_naming_an_end();
     void the_status_bar_is_hidden_and_shown_and_remembered();
     void the_menus_hold_only_entries_whose_actions_exist();
-    void the_about_box_shows_what_the_brief_lists_and_nothing_else();
-    void the_three_lines_beside_the_icon_are_exactly_as_tall_as_the_icon();
-    void the_about_box_has_every_size_of_the_application_requirements();
-    void the_about_box_holds_only_the_licence_file();
-    void the_about_box_first_opens_at_640_by_480_which_is_its_least_size();
-    void the_licence_scroll_bar_and_the_keys_move_the_text();
-    void the_about_box_has_its_own_colours_and_11_points();
-    void check_for_update_answers_in_the_about_box_itself();
-    void an_installed_copy_shows_check_for_update_and_its_answer_beside_it();
-    void an_update_found_by_hand_closes_the_about_box_and_comes_forward();
+    void the_about_window_is_the_shared_one_with_the_programs_own_details();
+    void check_for_update_answers_in_the_about_window();
+    void an_update_found_by_hand_closes_the_about_window_and_comes_forward();
+    void the_about_window_comes_back_at_the_size_it_was_left();
     void the_right_click_menu_holds_the_small_list_of_chapter_eleven();
     void a_right_click_on_the_picture_opens_that_menu();
     void a_chosen_theme_does_not_follow_the_desktop();
@@ -2774,9 +2769,8 @@ QByteArray aNewerRelease()
         .toUtf8();
 }
 
-// Help > About Chrono Viewer, which F1 opens (6.5.5), at 100%, as the brief
-// measures it (16.5).
-AboutBox *theAboutBoxOf(MainWindow &window)
+// Help > About Chrono Viewer, which F1 opens (6.5.5), at 100%.
+CAboutBox *theAboutWindowOf(MainWindow &window)
 {
     chrono_viewer::setProgramScale(100);
     for (QAction *entry : window.findChildren<QAction *>()) {
@@ -2788,412 +2782,95 @@ AboutBox *theAboutBoxOf(MainWindow &window)
     return nullptr;
 }
 
-// Every word the About box shows, in its labels and on its buttons.
-QString everyWordOf(const QWidget &box)
+// Every word the About window shows in its labels.
+QStringList theLinesOf(const QWidget &box)
 {
     QStringList texts;
     for (const QLabel *label : box.findChildren<QLabel *>())
         texts.append(label->text());
-    for (const QAbstractButton *button : box.findChildren<QAbstractButton *>())
-        texts.append(button->text());
-    return texts.join(QLatin1Char('\n'));
+    return texts;
+}
+
+QPushButton *theButtonOf(const QWidget &box, const QString &text)
+{
+    for (QPushButton *button : box.findChildren<QPushButton *>()) {
+        if (button->text() == text)
+            return button;
+    }
+    return nullptr;
 }
 
 } // namespace
 
-void TestMainWindow::the_about_box_shows_what_the_brief_lists_and_nothing_else()
+void TestMainWindow::the_about_window_is_the_shared_one_with_the_programs_own_details()
 {
-    // The name and version, the copyright, the link to GitHub, the licence,
-    // Check for update and Close (16.5) — and no list of formats, no Qt, no
-    // Release page any more.
+    // **The shared CAboutBox** (application-requirements.md 16): F1 opens it with the program's name and version,
+    // the year of the first release, the link to GitHub and the file LICENSE, and it shuts nothing else out.
     Settings settings;
+    settings.setHowOftenToCheck(HowOftenToCheck::Never);
     MainWindow window(settings);
     window.show();
     QVERIFY(QTest::qWaitForWindowExposed(&window));
-    const QString was = QCoreApplication::applicationVersion();
-    QCoreApplication::setApplicationVersion(QStringLiteral("9.8.7"));
-    AboutBox *box = theAboutBoxOf(window);
-    QCoreApplication::setApplicationVersion(was);
+    CAboutBox *box = theAboutWindowOf(window);
     QVERIFY(box != nullptr);
     QVERIFY(QTest::qWaitForWindowExposed(box));
 
     QCOMPARE(box->windowTitle(), QStringLiteral("About Chrono Viewer"));
     QVERIFY(!box->isModal());
-    QCOMPARE(box->nameLine()->text(), QStringLiteral("Chrono Viewer 9.8.7"));
-    QVERIFY(box->nameLine()->font().bold());
-    if (box->font().pointSizeF() > 0.0)
-        QCOMPARE(box->nameLine()->font().pointSizeF(), box->font().pointSizeF() * 1.4);
-    else
-        QCOMPARE(box->nameLine()->font().pixelSize(), qRound(box->font().pixelSize() * 1.4));
-    QCOMPARE(box->copyrightLine()->text(), QStringLiteral("Copyright © 2026 Rob Vandenberg"));
-    QVERIFY(box->linkLine()->text().contains(QStringLiteral("https://github.com/rob-vandenberg/chrono-viewer")));
-    QVERIFY(box->linkLine()->openExternalLinks());
-    QCOMPARE(box->checkButton()->text(), QStringLiteral("Check for Update"));
-    QCOMPARE(box->closeButton()->text(), QStringLiteral("Close"));
+    const QStringList lines = theLinesOf(*box);
+    QVERIFY(lines.contains(QStringLiteral("Chrono Viewer %1").arg(QLatin1String(CHRONO_VIEWER_VERSION))));
+    QVERIFY(lines.contains(QStringLiteral("Copyright © 2026 Rob Vandenberg")));
+    QVERIFY(lines.join(QLatin1Char('\n')).contains(QStringLiteral("https://github.com/rob-vandenberg/chrono-viewer")));
+    QVERIFY(theButtonOf(*box, QStringLiteral("Check for Update")) != nullptr);
+    QVERIFY(theButtonOf(*box, QStringLiteral("Close")) != nullptr);
 
-    // Check for update at the left, Close at the right.
-    QVERIFY(box->checkButton()->geometry().right() < box->closeButton()->geometry().left());
-    QVERIFY(box->closeButton()->mapTo(box, QPoint(box->closeButton()->width(), 0)).x() > box->width() * 3 / 4);
+    // The licence is the file LICENSE, here the project's own (the tests run from its build folder).
+    const QPlainTextEdit *licence = box->findChild<QPlainTextEdit *>();
+    QVERIFY(licence != nullptr);
+    QVERIFY(licence->toPlainText().trimmed().startsWith(QStringLiteral("GNU AFFERO GENERAL PUBLIC LICENSE")));
 
-    const QString words = everyWordOf(*box);
-    for (const QString &never : {QStringLiteral("Formats:"), QStringLiteral("Built against Qt"),
-                                 QStringLiteral("Release page")}) {
-        QVERIFY2(!words.contains(never),
-                 qPrintable(QStringLiteral("the About box says \"%1\"").arg(never)));
-    }
+    // Asked for again, the same window comes forward rather than a second one.
+    QCOMPARE(theAboutWindowOf(window), box);
+    QCOMPARE(window.findChildren<CAboutBox *>().size(), 1);
 
-    // Asked for again, the same box comes forward rather than a second one.
-    QCOMPARE(theAboutBoxOf(window), box);
-    QCOMPARE(window.findChildren<AboutBox *>().size(), 1);
-
-    box->closeButton()->click();
+    theButtonOf(*box, QStringLiteral("Close"))->click();
     QTRY_VERIFY(window.aboutBox() == nullptr);
 }
 
-// What shows of a part of the About box, in the box's coordinates: the part
-// drawn alone on a transparent picture, every pixel not fully transparent.
-QRect whatShowsOf(QWidget *part, QWidget *box)
+void TestMainWindow::check_for_update_answers_in_the_about_window()
 {
-    QImage image(part->size(), QImage::Format_ARGB32_Premultiplied);
-    image.fill(Qt::transparent);
-    part->render(&image, QPoint(), QRegion(), QWidget::DrawChildren);
-    QRect shows;
-    for (int y = 0; y < image.height(); ++y) {
-        for (int x = 0; x < image.width(); ++x) {
-            if (qAlpha(image.pixel(x, y)) != 0)
-                shows |= QRect(x, y, 1, 1);
-        }
-    }
-    // Clipped to where the part's parent lets it show.
-    const QRect inItsParent = QRect(part->pos(), part->size()).intersected(part->parentWidget()->rect());
-    shows = shows.translated(part->pos()).intersected(inItsParent);
-    return shows.translated(part->parentWidget()->mapTo(box, QPoint(0, 0)));
-}
-
-void TestMainWindow::the_three_lines_beside_the_icon_are_exactly_as_tall_as_the_icon()
-{
-    // **Measured by what shows** (16.5): the text starts 18 pixels after the
-    // icon's last column; the name's first row is level with the icon's first
-    // row and the link's underline with the icon's last row, the copyright in
-    // the middle between them; and the licence field starts 18 pixels below
-    // the icon's last row. The icon is 80 pixels at 100%.
-    Settings settings;
-    MainWindow window(settings);
-    window.show();
-    QVERIFY(QTest::qWaitForWindowExposed(&window));
-    AboutBox *box = theAboutBoxOf(window);
-    QVERIFY(box != nullptr);
-    QVERIFY(QTest::qWaitForWindowExposed(box));
-
-    QCOMPARE(box->iconLine()->size(), QSize(80, 80));
-    QVERIFY(!box->iconLine()->pixmap().isNull());
-    const QRect icon = whatShowsOf(box->iconLine(), box);
-    const QRect name = whatShowsOf(box->nameLine(), box);
-    const QRect copyright = whatShowsOf(box->copyrightLine(), box);
-    const QRect link = whatShowsOf(box->linkLine(), box);
-    QVERIFY(!icon.isEmpty() && !name.isEmpty() && !copyright.isEmpty() && !link.isEmpty());
-
-    QVERIFY2(name.height() + copyright.height() + link.height() <= icon.height(),
-             "the lines are taller than the icon, and this test needs a font that fits");
-    QCOMPARE(std::min({name.left(), copyright.left(), link.left()}) - icon.right() - 1, 18);
-    QCOMPARE(name.top(), icon.top());
-    QCOMPARE(link.bottom(), icon.bottom());
-    const double middle = (name.center().y() + link.center().y()) / 2.0;
-    QVERIFY(qAbs(copyright.center().y() - middle) <= 1.0);
-    QCOMPARE(box->nameLine()->x(), box->copyrightLine()->x());
-    QCOMPARE(box->nameLine()->x(), box->linkLine()->x());
-
-    const int licenceTop = box->licenceBox()->mapTo(box, QPoint(0, 0)).y();
-    QCOMPARE(licenceTop - icon.bottom() - 1, 18);
-
-    box->close();
-}
-
-void TestMainWindow::the_about_box_holds_only_the_licence_file()
-{
-    // **The whole licence, from the project's own LICENSE, and nothing
-    // else**, in a field that scrolls and cannot be changed (16.5).
-    Settings settings;
-    MainWindow window(settings);
-    window.show();
-    QVERIFY(QTest::qWaitForWindowExposed(&window));
-    AboutBox *box = theAboutBoxOf(window);
-    QVERIFY(box != nullptr);
-
-    QTextEdit *licence = box->licenceField();
-    QVERIFY(licence->isReadOnly());
-    QCOMPARE(licence->document()->firstBlock().text(),
-             QStringLiteral("GNU AFFERO GENERAL PUBLIC LICENSE Version 3, 19 November 2007"));
-    const QString text = licence->toPlainText();
-    QVERIFY(!text.contains(QStringLiteral("Chrono Viewer")));
-    QVERIFY(text.contains(QStringLiteral("END OF TERMS AND CONDITIONS")));
-
-    box->close();
-}
-
-void TestMainWindow::the_about_box_has_every_size_of_the_application_requirements()
-{
-    // **Every part where the application requirements 6.1 put it, at 100%**
-    // (16.5): 18 around, the icon 80 by 80 in the top-left corner, the text
-    // box 580 by 286 with its border, a gap of 6 and a scroll bar 18 wide as
-    // tall as the box, 24 down to the buttons, which are 36 high, 150 and 100
-    // wide, and the check's answer 16 after its button in a room 320 wide.
-    Settings settings;
-    MainWindow window(settings);
-    window.show();
-    QVERIFY(QTest::qWaitForWindowExposed(&window));
-    window.updater().setInstallKindForTests(InstallKind::Deb);
-    AboutBox *box = theAboutBoxOf(window);
-    QVERIFY(box != nullptr);
-    QVERIFY(QTest::qWaitForWindowExposed(box));
-    QCOMPARE(box->size(), QSize(640, 480));
-    const auto inTheBox = [box](const QWidget *part) { return QRect(part->mapTo(box, QPoint(0, 0)), part->size()); };
-
-    const QRect icon = whatShowsOf(box->iconLine(), box);
-    QCOMPARE(icon, QRect(18, 18, 80, 80));
-
-    const QRect field = inTheBox(box->licenceBox());
-    const QRect bar = inTheBox(box->licenceScrollBar());
-    QCOMPARE(field, QRect(18, 18 + 80 + 18, 580, 286));
-    QCOMPARE(bar, QRect(field.right() + 1 + 6, field.top(), 18, 286));
-    QCOMPARE(box->width() - 1 - bar.right(), 18);
-    QCOMPARE(box->licenceScrollBar()->isVisible(), true);
-
-    // The text stands 12 inside the border on every side.
-    const QRect text = inTheBox(box->licenceField());
-    QCOMPARE(text, field.adjusted(13, 13, -13, -13));
-
-    const QRect check = inTheBox(box->checkButton());
-    const QRect close = inTheBox(box->closeButton());
-    QCOMPARE(check, QRect(18, field.bottom() + 1 + 24, 150, 36));
-    QCOMPARE(close, QRect(box->width() - 18 - 100, check.top(), 100, 36));
-    QCOMPARE(box->height() - 1 - check.bottom(), 18);
-    QVERIFY(box->closeButton()->isDefault());
-
-    const QRect answer = inTheBox(box->answerLabel());
-    QCOMPARE(answer.left(), check.right() + 1);
-    QCOMPARE(box->answerLabel()->contentsMargins().left(), 16);
-    QCOMPARE(answer.width(), 16 + 320);
-    QVERIFY(box->answerLabel()->wordWrap());
-
-    // **Enlarged, the licence field takes all the room**; the icon stays
-    // top left and the buttons in the bottom corners.
-    box->resize(800, 600);
-    QTRY_COMPARE(inTheBox(box->licenceBox()).size(), QSize(580 + 800 - 640, 286 + 600 - 480));
-    QCOMPARE(whatShowsOf(box->iconLine(), box).topLeft(), QPoint(18, 18));
-    QCOMPARE(inTheBox(box->closeButton()).bottomRight(), QPoint(800 - 19, 600 - 19));
-    QCOMPARE(inTheBox(box->checkButton()).topLeft(), QPoint(18, 600 - 18 - 36));
-    box->close();
-}
-
-void TestMainWindow::the_about_box_first_opens_at_640_by_480_which_is_its_least_size()
-{
-    // **640 by 480 for the window's content at 100%, which is also its least
-    // size** (16.5): without the title bar and frame. It can be resized, and
-    // is remembered where it was left (6.6.1.1).
-    Settings settings;
-    MainWindow window(settings);
-    window.show();
-    QVERIFY(QTest::qWaitForWindowExposed(&window));
-    AboutBox *box = theAboutBoxOf(window);
-    QVERIFY(box != nullptr);
-    QVERIFY(QTest::qWaitForWindowExposed(box));
-    QCOMPARE(AboutBox::firstSizeAtAHundred(), QSize(640, 480));
-    QCOMPARE(box->size(), QSize(640, 480));
-    // A window that can be minimized (application-requirements.md 2.1).
-    QVERIFY(box->windowFlags() & Qt::WindowMinimizeButtonHint);
-    QCOMPARE(box->minimumSize(), QSize(640, 480));
-    QVERIFY(box->maximumWidth() > 640);
-    QVERIFY(box->maximumHeight() > 480);
-
-    // Made larger and closed, it comes back at that size.
-    box->resize(760, 540);
-    QCOMPARE(box->size(), QSize(760, 540));
-    box->closeButton()->click();
-    QTRY_VERIFY(window.aboutBox() == nullptr);
-    box = theAboutBoxOf(window);
-    QVERIFY(box != nullptr);
-    QCOMPARE(box->size(), QSize(760, 540));
-
-    // Never smaller than its least size.
-    box->resize(300, 200);
-    QCOMPARE(box->size(), QSize(640, 480));
-    box->close();
-}
-
-void TestMainWindow::the_licence_scroll_bar_and_the_keys_move_the_text()
-{
-    // **The scroll bar beside the field and the text move together**, and
-    // with the text holding the keyboard: Up and Down scroll a line, Page Up
-    // and Page Down a page, Home and End go to the start and the end; Escape
-    // closes the window (16.5).
-    Settings settings;
-    MainWindow window(settings);
-    window.show();
-    QVERIFY(QTest::qWaitForWindowExposed(&window));
-    AboutBox *box = theAboutBoxOf(window);
-    QVERIFY(box != nullptr);
-    QVERIFY(QTest::qWaitForWindowExposed(box));
-    QTextEdit *text = box->licenceField();
-    QScrollBar *bar = box->licenceScrollBar();
-    QScrollBar *own = text->verticalScrollBar();
-    QTRY_VERIFY(text->hasFocus());
-    QVERIFY(!own->isVisible());
-    QVERIFY(bar->maximum() > 0);
-    QCOMPARE(bar->maximum(), own->maximum());
-    QCOMPARE(bar->value(), 0);
-
-    const int line = text->fontMetrics().lineSpacing();
-    QTest::keyClick(text, Qt::Key_Down);
-    QCOMPARE(own->value(), line);
-    QCOMPARE(bar->value(), line);
-    QTest::keyClick(text, Qt::Key_Up);
-    QCOMPARE(bar->value(), 0);
-    QTest::keyClick(text, Qt::Key_PageDown);
-    QCOMPARE(bar->value(), own->pageStep());
-    QTest::keyClick(text, Qt::Key_PageUp);
-    QCOMPARE(bar->value(), 0);
-    QTest::keyClick(text, Qt::Key_End);
-    QCOMPARE(bar->value(), bar->maximum());
-    QTest::keyClick(text, Qt::Key_Home);
-    QCOMPARE(bar->value(), 0);
-
-    // The bar moves the text.
-    bar->setValue(bar->maximum() / 2);
-    QCOMPARE(own->value(), bar->maximum() / 2);
-
-    // Text selected with the mouse is copied with Ctrl+C.
-    QTextCursor selection(text->document());
-    selection.movePosition(QTextCursor::NextWord, QTextCursor::KeepAnchor);
-    text->setTextCursor(selection);
-    QGuiApplication::clipboard()->clear();
-    QTest::keyClick(text, Qt::Key_C, Qt::ControlModifier);
-    QCOMPARE(QGuiApplication::clipboard()->text(), selection.selectedText());
-    // And Ctrl+A selects the whole licence.
-    QTest::keyClick(text, Qt::Key_A, Qt::ControlModifier);
-    QCOMPARE(text->textCursor().selectedText().size(), text->document()->characterCount() - 1);
-
-    QTest::keyClick(text, Qt::Key_Escape);
-    QTRY_VERIFY(window.aboutBox() == nullptr);
-}
-
-void TestMainWindow::the_about_box_has_its_own_colours_and_11_points()
-{
-    // **11 points for every word, the name 1.4 times that and bold, and the
-    // colours of the theme in use, mandatory** (16.5).
-    Settings settings;
-    MainWindow window(settings);
-    window.show();
-    QVERIFY(QTest::qWaitForWindowExposed(&window));
-    AboutBox *box = theAboutBoxOf(window);
-    QVERIFY(box != nullptr);
-    QVERIFY(QTest::qWaitForWindowExposed(box));
-    QCOMPARE(box->font().pointSizeF(), 11.0);
-    QCOMPARE(box->copyrightLine()->font().pointSizeF(), 11.0);
-    QCOMPARE(box->licenceField()->font().pointSizeF(), 11.0);
-    QCOMPARE(box->nameLine()->font().pointSizeF(), 11.0 * 1.4);
-    QVERIFY(box->nameLine()->font().bold());
-
-    const AboutColours colours = AboutColours::ofTheThemeInUse();
-    const QImage drawn = box->grab().toImage();
-    const QRect field = QRect(box->licenceBox()->mapTo(box, QPoint(0, 0)), box->licenceBox()->size());
-    const QRect bar = QRect(box->licenceScrollBar()->mapTo(box, QPoint(0, 0)), box->licenceScrollBar()->size());
-    const auto at = [&drawn](int x, int y) { return QColor(drawn.pixel(x, y)); };
-    QCOMPARE(at(4, 4), colours.window);
-    QCOMPARE(at(field.left(), field.center().y()), colours.border);
-    QCOMPARE(at(field.left() + 5, field.bottom() - 5), colours.fieldBackground);
-    QCOMPARE(at(bar.right(), bar.center().y()), colours.border);
-    QCOMPARE(box->linkLine()->palette().color(QPalette::Link), colours.link);
-    QCOMPARE(box->licenceField()->palette().color(QPalette::Highlight), colours.selectedBackground);
-    QCOMPARE(box->licenceField()->palette().color(QPalette::HighlightedText), colours.selectedText);
-    QCOMPARE(box->copyrightLine()->palette().color(QPalette::WindowText), colours.text);
-
-    // The buttons: the outline, and the gradient from top to bottom.
-    const QRect close = QRect(box->closeButton()->mapTo(box, QPoint(0, 0)), box->closeButton()->size());
-    QCOMPARE(at(close.center().x(), close.top()), colours.buttonOutline);
-    // One row inside the outline the gradient has gone a step from its end.
-    const auto near = [](const QColor &one, const QColor &other) {
-        return qAbs(one.red() - other.red()) <= 3 && qAbs(one.green() - other.green()) <= 3
-               && qAbs(one.blue() - other.blue()) <= 3;
-    };
-    QVERIFY(near(at(close.left() + 6, close.top() + 1), colours.buttonTop));
-    QVERIFY(near(at(close.left() + 6, close.bottom() - 1), colours.buttonBottom));
-    box->close();
-}
-
-void TestMainWindow::check_for_update_answers_in_the_about_box_itself()
-{
-    // **The About box shows the other answers itself** (16.8.9). A copy run
-    // from a build folder was not installed with an installer and says so as
-    // the box opens, and nothing at all is asked of GitHub (16.8.4.2, OR-11).
+    // **Check for Update answers beside the button** (application-requirements.md 11.6.2). A copy run from a build
+    // folder was not installed with an installer and says so; nothing at all is asked of GitHub (OR-11).
     Settings settings;
     settings.setHowOftenToCheck(HowOftenToCheck::Never);
     MainWindow window(settings);
     window.show();
     QVERIFY(QTest::qWaitForWindowExposed(&window));
-    AboutBox *box = theAboutBoxOf(window);
+    window.updater().setInstallKindForTests(InstallKind::None);
+    CAboutBox *box = theAboutWindowOf(window);
     QVERIFY(box != nullptr);
-
     QVERIFY(QTest::qWaitForWindowExposed(box));
+    QVERIFY(!theLinesOf(*box).contains(Updater::notInstalledText()));
 
-    // **No Check for update at all**: the copy says at once that it cannot
-    // update itself, starting where the button would stand, and running to
-    // the same right edge as the answer of an installed copy (16.5.3).
-    QVERIFY(!box->checkButton()->isVisible());
-    QCOMPARE(box->answerLabel()->text(), Updater::notInstalledText());
-    QVERIFY(box->answerLabel()->text().contains(QStringLiteral("not installed from a package")));
-    const QRect answer(box->answerLabel()->mapTo(box, QPoint(0, 0)), box->answerLabel()->size());
-    QCOMPARE(answer.left(), 18);
-    QCOMPARE(box->answerLabel()->contentsMargins().left(), 0);
-    QCOMPARE(answer.width(), 150 + 16 + 320);
-    QVERIFY(box->closeButton()->isVisible());
+    theButtonOf(*box, QStringLiteral("Check for Update"))->click();
+    QVERIFY(theLinesOf(*box).contains(Updater::notInstalledText()));
 
-    // Its two or three lines stand centred on the row of buttons, and take
-    // nothing from the licence field or the buttons.
-    const QRect close(box->closeButton()->mapTo(box, QPoint(0, 0)), box->closeButton()->size());
-    QVERIFY(qAbs(answer.center().y() - close.center().y()) <= 1);
-    QCOMPARE(close.height(), 36);
-    QCOMPARE(box->licenceBox()->height(), 286);
-
-    // Should the system's package records answer later that it is
-    // installed after all, the button comes back, its answer after it.
-    window.updater().setInstallKindForTests(InstallKind::Rpm);
-    QVERIFY(box->checkButton()->isVisible());
-    QVERIFY(box->answerLabel()->text().isEmpty());
-    QCOMPARE(box->answerLabel()->contentsMargins().left(), 16);
-    box->close();
-}
-
-void TestMainWindow::an_installed_copy_shows_check_for_update_and_its_answer_beside_it()
-{
-    // **An installed copy keeps the button**, with its answer 16 after it
-    // (16.5.3); nothing is said before the person asks.
-    Settings settings;
-    settings.setHowOftenToCheck(HowOftenToCheck::Never);
-    MainWindow window(settings);
-    window.show();
-    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    // An installed copy that is up to date says so (the answer handed to the updater, never GitHub's).
     window.updater().setInstallKindForTests(InstallKind::Deb);
-    AboutBox *box = theAboutBoxOf(window);
-    QVERIFY(box != nullptr);
-    QVERIFY(QTest::qWaitForWindowExposed(box));
-    QVERIFY(box->checkButton()->isVisible());
-    QVERIFY(box->checkButton()->isEnabled());
-    QVERIFY(box->answerLabel()->text().isEmpty());
-    QCOMPARE(box->answerLabel()->contentsMargins().left(), 16);
-    QCOMPARE(box->answerLabel()->width(), 16 + 320);
+    window.updater().answerForTests(QByteArray("[]"), true);
+    QCOMPARE(window.updater().state(), Updater::State::Current);
+    QVERIFY(theLinesOf(*box).contains(window.updater().message()));
     box->close();
 }
 
-void TestMainWindow::an_update_found_by_hand_closes_the_about_box_and_comes_forward()
+void TestMainWindow::an_update_found_by_hand_closes_the_about_window_and_comes_forward()
 {
-    // **When Check for update finds one, the About box closes and the
-    // window comes forward** (16.8.5.2).
+    // **When Check for Update finds one, the About window closes and the update is offered** (11.6.3).
     Settings settings;
     MainWindow window(settings);
     window.show();
     QVERIFY(QTest::qWaitForWindowExposed(&window));
-    AboutBox *box = theAboutBoxOf(window);
+    CAboutBox *box = theAboutWindowOf(window);
     QVERIFY(box != nullptr);
     QVERIFY(QTest::qWaitForWindowExposed(box));
 
@@ -3205,11 +2882,33 @@ void TestMainWindow::an_update_found_by_hand_closes_the_about_box_and_comes_forw
     UpdateAvailableDialog *offer = window.updateDialog();
     QVERIFY(offer != nullptr);
     QVERIFY(offer->isVisible());
-    QCOMPARE(offer->windowTitle(), QStringLiteral("Update available"));
 
     offer->reject();
     QCOMPARE(updater.state(), Updater::State::Idle);
-    QVERIFY(!offer->isVisible());
+}
+
+void TestMainWindow::the_about_window_comes_back_at_the_size_it_was_left()
+{
+    // Its size and place are kept, as every window's (application-requirements.md 2.3, 16.6).
+    Settings settings;
+    settings.setHowOftenToCheck(HowOftenToCheck::Never);
+    MainWindow window(settings);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    CAboutBox *box = theAboutWindowOf(window);
+    QVERIFY(box != nullptr);
+    QVERIFY(QTest::qWaitForWindowExposed(box));
+    const QSize larger = box->size() + QSize(100, 60);
+    box->resize(larger);
+    QTRY_COMPARE(box->size(), larger);
+    QTest::keyClick(box, Qt::Key_Escape);
+    QTRY_VERIFY(window.aboutBox() == nullptr);
+
+    box = theAboutWindowOf(window);
+    QVERIFY(box != nullptr);
+    QVERIFY(QTest::qWaitForWindowExposed(box));
+    QCOMPARE(box->size(), larger);
+    box->close();
 }
 
 void TestMainWindow::the_right_click_menu_holds_the_small_list_of_chapter_eleven()

@@ -20,9 +20,10 @@
 #include <QProxyStyle>
 
 // --- Version ------------------------------------------------------------
-// scaled_style.h 2.0.74
+// scaled_style.h 2.0.81
 
 // --- Version history ----------------------------------------------------
+// v2.0.81: scrollBarPart: a scroll bar without arrows (application-requirements.md 2.6)
 // v2.0.74: Copied whole from Chrono IP Scanner 1.5.152 (application-requirements.md 9.3, 10.3)
 // v1.5.151: styledPart (changelist DI)
 // v1.5.134: roomForTheHandle (changelist CR)
@@ -75,6 +76,8 @@ public:
 private:
     // A slider grows until its handle fits inside it.
     QSize roomForTheHandle(const QStyleOptionSlider& slider, QSize size, const QWidget* widget) const;
+    // Where the parts of a scroll bar are: no arrows, the handle and the pages over its whole length.
+    QRect scrollBarPart(const QStyleOptionSlider& bar, SubControl part, const QWidget* widget) const;
     // Where the style puts a part of a complex control, asked at 100% and scaled.
     QRect styledPart(ComplexControl control, const QStyleOptionComplex* option, SubControl part,
                      const QWidget* widget) const;

@@ -4,9 +4,10 @@
 ; Copyright (C) 2026 Rob Vandenberg <RobVandenberg64@gmail.com>
 ;
 ; --- Version ------------------------------------------------------------
-; chrono-viewer.iss 2.0.74
+; chrono-viewer.iss 2.0.81
 ;
 ; --- Version history ----------------------------------------------------
+; v2.0.81: LICENSE beside the program, for the About window
 ; v2.0.74: The setup ends in -x64-setup.exe, and chooses the language of the person who installs
 ; v1.0.5: Microsoft's C++ runtime is brought along and installed, silently, where the machine's is missing or older
 ; v1.0.4: The icon entries of 1.0.3 are removed again: the blank icon was only Windows' cache
@@ -77,6 +78,8 @@ Name: "desktopicon"; Description: "Put a shortcut on the desktop"; GroupDescript
 ; plugin among it — without that one the program has no icon at all.
 Source: "{#Staging}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#ProjectRoot}\packaging\icons\chrono-viewer.ico"; DestDir: "{app}"; Flags: ignoreversion
+; The licence beside the program, where the About window reads it (application-requirements.md 16.5, 18.2).
+Source: "{#ProjectRoot}\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 ; Microsoft's own installer of the C++ runtime (17.2.4). It is never copied to the program's folder: the code below
 ; takes it out and runs it only where the machine's runtime is missing or older than the one the program needs.
 Source: "{#RuntimeInstaller}"; DestName: "vc_redist.x64.exe"; Flags: dontcopy

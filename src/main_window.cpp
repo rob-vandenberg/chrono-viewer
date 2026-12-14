@@ -27,7 +27,10 @@
 #include "scaled_sizes.h"
 #include "settings_window.h"
 #include "shortcuts.h"
-#include "about_box.h"
+#include "c_about_box.h"
+#include "license_path.h"
+#include "remembered_window.h"
+#include "update_check.h"
 #include "updater.h"
 #include "words_that_fit.h"
 
@@ -101,9 +104,10 @@
 using chrono_viewer::showTranslated;
 
 // --- Version ------------------------------------------------------------
-// main_window.cpp 2.0.74
+// main_window.cpp 2.0.81
 
 // --- Version history ----------------------------------------------------
+// v2.0.81: The About window is the shared CAboutBox
 // v2.0.74: Every text through showTranslated, CMessageBox, sizes in KB, the one restart, Keyboard shortcuts opens its page, Recent cut when written
 // v1.2.68: The update of Chrono IP Scanner and the About box of Chrono Vault; the line offering a newer version is gone
 // v1.0.40: Escape is fixed and backs out; Full screen toggle, Slideshow start/pause and Slideshow stop
@@ -977,12 +981,47 @@ void MainWindow::aboutThisProgram()
         return;
     }
 
-    // **It is not a message box** (16.5): it can be resized, it holds Check
-    // for update with its answer, and it **shuts out nothing else** while it
-    // stands.
-    m_aboutBox = new AboutBox(m_settings, *m_updater, this);
+    // **The shared About window of every Chrono program** (application-requirements.md 16): a window that can be
+    // resized, with Check for Update and its answer, and it shuts nothing else out while it stands.
+    CAboutBox::setScaling([](int pixelsAtFullSize) { return chrono_viewer::scaledSize(pixelsAtFullSize); });
+    CAboutBox::setFrameColour([] { return chrono_viewer::themeColour(chrono_viewer::ThemeColour::Frame); });
+    CAboutBox::setFrameRadius(0);  // the program's group frames are square
+
+    CAboutBox::Program program;
+    program.displayName = QStringLiteral("Chrono Viewer");
+    program.version = QStringLiteral(CHRONO_VIEWER_VERSION);
+    program.firstReleaseYear = 2026;
+    program.repositoryUrl = kTheRepositoryPage.toString();
+    program.icon = QIcon(QStringLiteral(":/chrono-viewer.svg"));
+    program.licenseFile = chrono_viewer::licenseFilePath(QCoreApplication::applicationDirPath());
+
+    m_aboutBox = new CAboutBox(program, this);
+    m_aboutBox->setObjectName(QStringLiteral("the_about_box"));
     m_aboutBox->setAttribute(Qt::WA_DeleteOnClose);
     connect(m_aboutBox, &QObject::destroyed, this, [this] { m_aboutBox = nullptr; });
+
+    // Check for Update checks by hand; the box shows the answers that are its own (application-requirements.md
+    // 11.6): checking, up to date, GitHub not reached, not installed with an installer. A found update is offered
+    // in its own box (offerUpdate).
+    connect(m_aboutBox, &CAboutBox::checkForUpdateRequested, m_updater, &Updater::checkNow);
+    const auto showTheAnswer = [this] {
+        using State = Updater::State;
+        const State state = m_updater->state();
+        const bool its = state == State::Checking || state == State::Current || state == State::Unreachable
+                         || state == State::NotInstalled;
+        m_aboutBox->setUpdateAnswer(its ? m_updater->message() : QString());
+    };
+    connect(m_updater, &Updater::stateChanged, m_aboutBox, showTheAnswer);
+    showTranslated(m_aboutBox, showTheAnswer);
+    chrono_viewer::whenScaled(m_aboutBox, [box = m_aboutBox] { box->rescale(); });
+
+    // Where it was left, at the size it was left (2.3), and remembered however it is closed: Close, Escape or the
+    // window's own cross.
+    RememberedWindow::putItBack(m_aboutBox, m_settings, QLatin1String(RememberedWindow::kTheAboutBox));
+    connect(m_aboutBox, &QDialog::finished, this, [this] {
+        if (m_aboutBox != nullptr)
+            RememberedWindow::rememberIt(m_aboutBox, m_settings, QLatin1String(RememberedWindow::kTheAboutBox));
+    });
     m_aboutBox->show();
 }
 

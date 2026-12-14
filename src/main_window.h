@@ -42,9 +42,10 @@
 #include <QStringList>
 
 // --- Version ------------------------------------------------------------
-// main_window.h 2.0.74
+// main_window.h 2.0.81
 
 // --- Version history ----------------------------------------------------
+// v2.0.81: The About window is the shared CAboutBox
 // v2.0.74: stopTheBusyWorkForARestart
 // v1.2.68: The update of Chrono IP Scanner and the About box of Chrono Vault; the line offering a newer version is gone
 // v1.0.27: The slideshow: Space starts, pauses and resumes it, its page, transitions, texts and details
@@ -87,7 +88,7 @@ class PixelSizes;
 class ThumbnailCache;
 class ThumbnailMaker;
 class ThumbnailStrip;
-class AboutBox;
+class CAboutBox;
 class UpdateAvailableDialog;
 class Updater;
 class QAction;
@@ -132,7 +133,7 @@ public:
     // stands.
     Updater &updater() const { return *m_updater; }
     UpdateAvailableDialog *updateDialog() const { return m_updateDialog; }
-    AboutBox *aboutBox() const { return m_aboutBox; }
+    CAboutBox *aboutBox() const { return m_aboutBox; }
 
     // Full screen (chapter 10): F11 and a double-click that no thumbnail
     // claimed enter and leave it; Escape leaves it (10.1, 10.1.1). Leaving
@@ -730,9 +731,8 @@ private:
     // it.
     SettingsWindow *m_settingsWindow = nullptr;
 
-    // The About box, which is not a message box: it can be resized, holds
-    // Check for update with its answer, and shuts nothing else out (16.5).
-    AboutBox *m_aboutBox = nullptr;
+    // The About window, the shared CAboutBox (application-requirements.md 16).
+    CAboutBox *m_aboutBox = nullptr;
 
     // **The update** (16.8): the automatic checks and the one by hand, and
     // the box that offers what was found. An update found by the automatic

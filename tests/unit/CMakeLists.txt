@@ -16,9 +16,10 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # --- Version ------------------------------------------------------------
-# tests/unit/CMakeLists.txt 2.0.77
+# tests/unit/CMakeLists.txt 2.0.81
 
 # --- Version history ----------------------------------------------------
+# v2.0.81: The shared CAboutBox in place of the own About box; test_license_path
 # v2.0.77: test_qt_arguments
 # v2.0.74: The shared look in every test, the restart test, a screen of 1920 x 1080 for every test
 # v1.2.70: The parts of the About box built into the tests that use it
@@ -354,8 +355,8 @@ chrono_viewer_test(test_main_window
     ${CMAKE_SOURCE_DIR}/src/update_check.cpp
     ${CMAKE_SOURCE_DIR}/src/updater.cpp
     ${CMAKE_SOURCE_DIR}/src/update_available_dialog.cpp
-    ${CMAKE_SOURCE_DIR}/src/about_box.cpp
-    ${CMAKE_SOURCE_DIR}/src/about_box_parts.cpp
+    ${CMAKE_SOURCE_DIR}/src/c_about_box.cpp
+    ${CMAKE_SOURCE_DIR}/src/license_path.cpp
     ${CMAKE_SOURCE_DIR}/src/main_window_updates.cpp
     ${CMAKE_SOURCE_DIR}/src/message_line.cpp
     ${CMAKE_SOURCE_DIR}/src/sheet_lookup.cpp
@@ -397,6 +398,10 @@ chrono_viewer_test(test_players_here
 
 # Every window of the program comes back where it was left (6.6.1.1), and
 # the pickers that are Qt's own and not the desktop's.
+chrono_viewer_test(test_license_path
+    ${CMAKE_SOURCE_DIR}/src/license_path.cpp
+)
+
 chrono_viewer_test(test_remembered_window
     ${CMAKE_SOURCE_DIR}/src/remembered_window.cpp
     ${CMAKE_SOURCE_DIR}/src/file_pickers.cpp
@@ -437,8 +442,8 @@ chrono_viewer_test(test_every_string_translatable
     ${CMAKE_SOURCE_DIR}/src/update_check.cpp
     ${CMAKE_SOURCE_DIR}/src/updater.cpp
     ${CMAKE_SOURCE_DIR}/src/update_available_dialog.cpp
-    ${CMAKE_SOURCE_DIR}/src/about_box.cpp
-    ${CMAKE_SOURCE_DIR}/src/about_box_parts.cpp
+    ${CMAKE_SOURCE_DIR}/src/c_about_box.cpp
+    ${CMAKE_SOURCE_DIR}/src/license_path.cpp
     ${CMAKE_SOURCE_DIR}/src/main_window_updates.cpp
     ${CMAKE_SOURCE_DIR}/src/message_line.cpp
     ${CMAKE_SOURCE_DIR}/src/sheet_lookup.cpp

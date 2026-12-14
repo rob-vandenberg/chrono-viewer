@@ -23,14 +23,17 @@
 #include <QApplication>
 #include <QComboBox>
 #include <QMenu>
+#include <QScrollBar>
+#include <QStyleOptionSlider>
 #include <QStyle>
 #include <QTemporaryDir>
 #include <QTest>
 
 // --- Version ------------------------------------------------------------
-// test_theme.cpp 2.0.74
+// test_theme.cpp 2.0.81
 
 // --- Version history ----------------------------------------------------
+// v2.0.81: A scroll bar has no arrows, and its handle and pages share its whole length
 // v2.0.74: The theme copied from Chrono IP Scanner: the 51 colours, light, dark and system, --dark and --light
 // v1.0.0: Initial release
 
@@ -48,6 +51,7 @@ private slots:
     void the_dark_theme_colours_every_window_and_every_menu();
     void a_theme_asked_for_at_the_start_wins_over_the_kept_one();
     void the_buttons_carry_icons_on_linux_alone();
+    void a_scroll_bar_has_no_arrows_and_its_parts_share_its_length();
 
 private:
     QTemporaryDir m_folder;
@@ -124,6 +128,48 @@ void TestTheme::the_buttons_carry_icons_on_linux_alone()
 #else
     QCOMPARE(hasIcons, 1);
 #endif
+}
+
+void TestTheme::a_scroll_bar_has_no_arrows_and_its_parts_share_its_length()
+{
+    // application-requirements.md 2.6: no arrows at the ends; the groove is the whole bar, and the handle with the
+    // two pages fills it from end to end, so a click anywhere lands on a part that is drawn.
+    Settings settings;
+    Appearance appearance(settings, Theme::Dark);
+    QScrollBar bar(Qt::Vertical);
+    bar.resize(18, 300);
+    bar.setRange(0, 900);
+    bar.setPageStep(100);
+    bar.setValue(450);
+    QStyleOptionSlider option;
+    option.initFrom(&bar);
+    option.subControls = QStyle::SC_All;
+    option.orientation = Qt::Vertical;
+    option.minimum = bar.minimum();
+    option.maximum = bar.maximum();
+    option.sliderPosition = bar.value();
+    option.sliderValue = bar.value();
+    option.pageStep = bar.pageStep();
+    option.singleStep = bar.singleStep();
+    const QStyle *style = QApplication::style();
+    const auto part = [&](QStyle::SubControl which) {
+        return style->subControlRect(QStyle::CC_ScrollBar, &option, which, &bar);
+    };
+    QVERIFY(part(QStyle::SC_ScrollBarSubLine).isEmpty());
+    QVERIFY(part(QStyle::SC_ScrollBarAddLine).isEmpty());
+    QCOMPARE(part(QStyle::SC_ScrollBarGroove), bar.rect());
+    const QRect handle = part(QStyle::SC_ScrollBarSlider);
+    QCOMPARE(handle.height(), 30);  // a page of 100 in 1000 is a tenth of 300
+    QCOMPARE(part(QStyle::SC_ScrollBarSubPage).top(), 0);
+    QCOMPARE(part(QStyle::SC_ScrollBarSubPage).bottom() + 1, handle.top());
+    QCOMPARE(part(QStyle::SC_ScrollBarAddPage).top(), handle.bottom() + 1);
+    QCOMPARE(part(QStyle::SC_ScrollBarAddPage).bottom(), 299);
+    QCOMPARE(style->hitTestComplexControl(QStyle::CC_ScrollBar, &option, QPoint(9, 1), &bar),
+             QStyle::SC_ScrollBarSubPage);
+    QCOMPARE(style->hitTestComplexControl(QStyle::CC_ScrollBar, &option, handle.center(), &bar),
+             QStyle::SC_ScrollBarSlider);
+    QCOMPARE(style->hitTestComplexControl(QStyle::CC_ScrollBar, &option, QPoint(9, 298), &bar),
+             QStyle::SC_ScrollBarAddPage);
 }
 
 QTEST_MAIN(TestTheme)

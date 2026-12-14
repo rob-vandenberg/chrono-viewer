@@ -17,12 +17,13 @@
 
 cmake_minimum_required(VERSION 3.21)
 
-project(chrono-viewer VERSION 2.0.80 LANGUAGES CXX)
+project(chrono-viewer VERSION 2.0.81 LANGUAGES CXX)
 
 # --- Version ------------------------------------------------------------
-# CMakeLists.txt 2.0.80
+# CMakeLists.txt 2.0.81
 
 # --- Version history ----------------------------------------------------
+# v2.0.81: Version 2.0.81: the About window is the shared CAboutBox; scroll bars without arrows
 # v2.0.80: Version 2.0.80: scroll bars as the application requirements style them
 # v2.0.79: Version 2.0.79: the Check Now answer measured at its real width
 # v2.0.78: Version 2.0.78: a check for updates is no pending change; Page Up and Page Down in Settings
@@ -228,8 +229,8 @@ set(CHRONO_VIEWER_SOURCES
     src/scaled_sizes.cpp
     src/theme_painter.cpp
     src/toolbar_icon.cpp
-    src/about_box.cpp
-    src/about_box_parts.cpp
+    src/c_about_box.cpp
+    src/license_path.cpp
     src/decode_budget.cpp
     src/display_text.cpp
     src/edge_bands.cpp
@@ -290,7 +291,7 @@ set(CHRONO_VIEWER_SOURCES
 
 # The program's own icon, built in, so that it is there however the program
 # was started (17.0). The same file is installed for the menu by the
-# packaging. The licence is built in beside it, for the About box (16.5).
+# packaging.
 qt_add_resources(CHRONO_VIEWER_RESOURCES packaging/chrono-viewer.qrc)
 
 # WIN32: a picture viewer started from the file manager must not open a

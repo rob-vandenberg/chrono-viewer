@@ -2280,27 +2280,21 @@ library's — go in a folder named `licences` beside the program, in every packa
 is met honestly, and it is the only place a person can read those terms, so it is never left out. Because the packages carry Qt's libraries themselves
 (3.3), that folder is the only place a person can read those terms, so it is never left out.
 
-16.5 The About box follows **section 6 of the owner's application requirements** for every chrono program (the
-owner, 7 December 2026), and F1 opens it. It is a window: it can be resized and is remembered where it was left.
-16.5.1 It shows the program's icon, 80 by 80 pixels at 100%, in the top-left corner; beside it the name and version in
-bold at 1.4 times 11 points, the copyright notice, and the link to `https://github.com/rob-vandenberg/chrono-viewer`,
-the three lines together exactly as tall as the icon, measured by what shows.
-16.5.2 Below them the licence field: **only the text of the `LICENSE` file**, its hard breaks taken out, in a text
-box of 580 by 286 pixels including its 1-pixel border, the text 12 pixels inside the border, and beside it, 6 pixels
-away and outside the border, a scroll bar 18 pixels wide, as tall as the box, always shown, with arrows at both ends.
-16.5.3 **Check for Update** (16.8.3), 150 by 36, at the bottom left, its answer 16 pixels after it in a room 320
-pixels wide that wraps; **Close**, 100 by 36 and the default button, at the bottom right. The answer stands centred on
-the row of buttons and never makes the row taller. **A copy not installed from a package has no Check for Update**
-(the owner, 7 December 2026): as the box opens it says that it cannot update itself, starting at the left margin where
-the button would stand, in a room as wide as the button, the gap and the answer together (486 pixels at 100%).
-16.5.4 The room: 18 pixels around the content and between the icon and the lines, 18 between the icon and the licence
-field, 24 between the licence field and the buttons. The content first opens at 640 by 480 pixels, which is also its
-least size; made larger, the licence field takes all the extra room. Every size is at 100% and grows with UI scaling.
-16.5.5 Every word is 11 points, grown with UI scaling. The colours are the named colours of the program's theme, as
-the application requirements give them for the About window: the window, the text, the field, the borders, the scroll
-bar's groove and handle, the buttons, the link and selected text. It has a minimize button, like every window.
-16.5.6 The licence text has the keyboard when the box opens: Up and Down scroll a line, Page Up and Page Down a page,
-Home and End go to the start and the end, and Escape closes the window.
+16.5 The About window is **CAboutBox, shared by every Chrono program**, copied unchanged from the owner's shared code
+and never changed here; it follows **chapter 16 of the owner's application requirements** (the owner, 14 December
+2026). F1 and Help > About Chrono Viewer open it. It is a window: it can be resized, shuts nothing else out, and is
+remembered where it was left, at the size it was left (2.3 of the application requirements).
+16.5.1 The program gives it its display name, its version without "v", 2026 as the year of its first release, the link
+to `https://github.com/rob-vandenberg/chrono-viewer`, its icon, and the full path of the file `LICENSE` of the
+installation: beside the program on Windows, `/usr/share/doc/chrono-viewer/LICENSE` on Linux, the project's own when
+the program runs from its source. `LICENSE` has no hard breaks inside sentences, and nothing reworks it while the
+program runs.
+16.5.2 **Check for Update** checks by hand (16.8.3). Its answer stands beside it: checking, up to date, GitHub could
+not be reached, or, for a copy not installed from a package, that it cannot update itself. A newer version found
+closes the About window and is offered in its own window.
+16.5.3 It is drawn at the program's UI scaling and follows a change of it, with the group frames' `frame` colour and
+square corners; its scroll bar is drawn by the program's style, as every scroll bar (2.6 and 9.2 of the application
+requirements).
 
 16.6 Credit to the project that inspired this one goes on the owner's website, in his own words. It is not in the
 source and not in the About box (0.4).
@@ -2428,8 +2422,7 @@ reaches the network, and the person turns the automatic check off in one place (
 #### Answers in the About box
 
 16.8.9 The About box shows the other answers itself: checking, already up to date, GitHub could not be reached, and
-not installed with an installer. The last is said as the box opens, in place of the Check for Update button, which
-such a copy does not have (16.5.3).
+not installed with an installer, each said when Check for Update is pressed (16.5.2).
 
 ---
 

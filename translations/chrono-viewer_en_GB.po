@@ -7,6 +7,22 @@ msgstr ""
 "Language: en_GB\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+#: ../src/c_about_box.cpp:347
+#, qt-format
+msgctxt "CAboutBox|"
+msgid "About %1"
+msgstr ""
+
+#: ../src/c_about_box.cpp:349
+msgctxt "CAboutBox|"
+msgid "Check for Update"
+msgstr ""
+
+#: ../src/c_about_box.cpp:350
+msgctxt "CAboutBox|"
+msgid "Close"
+msgstr ""
+
 #: ../src/shortcuts_page.cpp:67
 msgctxt "CatchAKey|"
 msgid "Press the new key"
@@ -211,16 +227,6 @@ msgstr ""
 #, qt-format
 msgctxt "MainWindow|"
 msgid "No picture open (%1 to open one)"
-msgstr ""
-
-#: ../src/main_window.cpp:896
-msgctxt "MainWindow|"
-msgid "Check for update"
-msgstr ""
-
-#: ../src/main_window.cpp:901
-msgctxt "MainWindow|"
-msgid "Close"
 msgstr ""
 
 #: ../src/main_window.cpp:928

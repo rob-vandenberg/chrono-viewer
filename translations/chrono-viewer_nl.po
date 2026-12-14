@@ -7,6 +7,22 @@ msgstr ""
 "X-Qt-Contexts: true\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+#: ../src/c_about_box.cpp:347
+#, qt-format
+msgctxt "CAboutBox|"
+msgid "About %1"
+msgstr "Over %1"
+
+#: ../src/c_about_box.cpp:349
+msgctxt "CAboutBox|"
+msgid "Check for Update"
+msgstr "Op updates controleren"
+
+#: ../src/c_about_box.cpp:350
+msgctxt "CAboutBox|"
+msgid "Close"
+msgstr "Sluiten"
+
 #: ../src/shortcuts_page.cpp:67
 msgctxt "CatchAKey|"
 msgid "Press the new key"
@@ -212,16 +228,6 @@ msgstr "Tien afbeeldingen vooruit"
 msgctxt "MainWindow|"
 msgid "No picture open (%1 to open one)"
 msgstr "Geen afbeelding geopend (%1 om er een te openen)"
-
-#: ../src/main_window.cpp:896
-msgctxt "MainWindow|"
-msgid "Check for update"
-msgstr "Controleren op update"
-
-#: ../src/main_window.cpp:901
-msgctxt "MainWindow|"
-msgid "Close"
-msgstr "Sluiten"
 
 #: ../src/main_window.cpp:928
 msgctxt "MainWindow|"

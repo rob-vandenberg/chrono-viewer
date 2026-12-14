@@ -31,9 +31,10 @@
 #include <QWidget>
 
 // --- Version ------------------------------------------------------------
-// theme_painter.cpp 2.0.80
+// theme_painter.cpp 2.0.81
 
 // --- Version history ----------------------------------------------------
+// v2.0.81: The scroll bar without arrows, its groove with 4 pixels of rounding at its end corners
 // v2.0.80: The scroll bar's handle has 2 pixels of margin on its sides and none at its ends
 // v2.0.74: Copied whole from Chrono IP Scanner 1.5.152 (application-requirements.md 9.3, 10.3)
 // v1.5.151: The slider as in Chrono Thumbnails: groove, tick marks and handle (changelist DI)
@@ -226,38 +227,32 @@ void paintArrow(QPainter& painter, const QRectF& area, Qt::ArrowType direction, 
 
 void paintScrollBar(const QStyle& style, const QStyleOptionSlider& bar, QPainter& painter, const QWidget* widget)
 {
+    // No border and no arrows; the groove over the whole bar with 4 pixels of rounding at its end corners; the
+    // handle a pill, 2 pixels in from the sides and reaching the ends (application-requirements.md 2.6, 9.2).
     const QRect handle = style.subControlRect(QStyle::CC_ScrollBar, &bar, QStyle::SC_ScrollBarSlider, widget);
-    const QRect less = style.subControlRect(QStyle::CC_ScrollBar, &bar, QStyle::SC_ScrollBarSubLine, widget);
-    const QRect more = style.subControlRect(QStyle::CC_ScrollBar, &bar, QStyle::SC_ScrollBarAddLine, widget);
     const bool horizontal = bar.orientation == Qt::Horizontal;
-    const QColor arrows = enabled(bar) ? colour(ThemeColour::Icon) : colour(ThemeColour::DisabledText);
+    painter.save();
+    painter.setRenderHint(QPainter::Antialiasing);
     {
         const RealPixels real(painter, bar.rect);
-        painter.setPen(Qt::NoPen);
-        painter.setBrush(colour(ThemeColour::ScrollbarGroove));
-        painter.drawRect(QRectF(real.rect()));
-    }
-    if (!less.isEmpty()) {
-        const RealPixels real(painter, less);
-        paintArrow(painter, QRectF(real.rect()), horizontal ? Qt::LeftArrow : Qt::UpArrow, arrows);
-    }
-    if (!more.isEmpty()) {
-        const RealPixels real(painter, more);
-        paintArrow(painter, QRectF(real.rect()), horizontal ? Qt::RightArrow : Qt::DownArrow, arrows);
+        const qreal corner = scaledSize(4);
+        QPainterPath groove;
+        groove.addRoundedRect(QRectF(real.rect()), corner, corner);
+        painter.fillPath(groove, colour(ThemeColour::ScrollbarGroove));
     }
     if (!handle.isEmpty() && bar.maximum > bar.minimum) {
         const RealPixels real(painter, handle);
         const bool active = (bar.activeSubControls & QStyle::SC_ScrollBarSlider) != 0
                             && (bar.state & (QStyle::State_MouseOver | QStyle::State_Sunken)) != 0;
-        // 2 pixels of margin on the sides, none at the ends (application-requirements.md 2.6).
         const qreal side = scaledSize(2);
         const QRectF shown = horizontal ? QRectF(real.rect()).adjusted(0, side, 0, -side)
                                         : QRectF(real.rect()).adjusted(side, 0, -side, 0);
-        painter.setPen(Qt::NoPen);
-        painter.setBrush(active ? colour(ThemeColour::ScrollbarHandleHover) : colour(ThemeColour::ScrollbarHandle));
         const qreal rounding = qMin(shown.width(), shown.height()) / 2;
-        painter.drawRoundedRect(shown, rounding, rounding);
+        QPainterPath pill;
+        pill.addRoundedRect(shown, rounding, rounding);
+        painter.fillPath(pill, active ? colour(ThemeColour::ScrollbarHandleHover) : colour(ThemeColour::ScrollbarHandle));
     }
+    painter.restore();
 }
 
 void paintSlider(const QStyle& style, const QStyleOptionSlider& slider, QPainter& painter, const QWidget* widget)
